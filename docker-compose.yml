@@ -38,6 +38,9 @@ services:
       timeout: 1m
       retries: 5
       start_period: 15s
+    networks:
+      - default
+      - feature-flags-net
   db:
     expose:
       - "5432"

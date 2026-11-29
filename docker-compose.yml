@@ -60,3 +60,7 @@ services:
       timeout: 1m
       retries: 5
       start_period: 10s
+
+networks:
+  feature-flags-net:
+    external: true

@@ -347,7 +347,11 @@ export const routes: IRoute[] = [
         title: 'Release templates',
         component: ReleaseManagement,
         type: 'protected',
-        menu: { main: true, mode: ['enterprise'] },
+        menu: {
+            main: true,
+            mode: ['enterprise'],
+            includeWhenPlanLocked: true,
+        },
     },
     {
         path: '/release-templates/create-template',

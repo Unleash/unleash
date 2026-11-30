@@ -71,11 +71,22 @@ describe('RemoteMcpAdmin', () => {
         ).toBeInTheDocument();
     });
 
-    test('shows an upgrade prompt instead of the page on a non-enterprise plan', async () => {
-        testServerRoute(server, '/api/admin/ui-config', {
-            environment: 'Pro',
-            versionInfo: { current: { enterprise: 'version' } },
-        });
+    test.each([
+        {
+            plan: 'Pro',
+            uiConfig: {
+                environment: 'Pro',
+                versionInfo: { current: { enterprise: 'version' } },
+            },
+        },
+        {
+            plan: 'OSS',
+            uiConfig: { versionInfo: { current: { oss: 'version' } } },
+        },
+    ])('shows an upgrade prompt instead of the page on $plan', async ({
+        uiConfig,
+    }) => {
+        testServerRoute(server, '/api/admin/ui-config', uiConfig);
 
         renderPage();
 
@@ -83,6 +94,9 @@ describe('RemoteMcpAdmin', () => {
             await screen.findByText('Enterprise feature'),
         ).toBeInTheDocument();
         expect(screen.queryByText('Remote MCP Server')).not.toBeInTheDocument();
+        expect(
+            screen.getByRole('link', { name: 'Read about Remote MCP server' }),
+        ).toBeInTheDocument();
     });
 
     test('shows both toggles as enabled when the server has them enabled', async () => {

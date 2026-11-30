@@ -230,7 +230,6 @@ test('shows no breadcrumbs on an admin page outside the admin settings menu', as
 
 test.each([
     '/admin/impact-metrics',
-    '/release-templates',
     '/change-requests',
     '/insights',
     '/impact-views',
@@ -238,6 +237,26 @@ test.each([
     mockUiConfig({ ...oss, flags: { impactViews: true } });
 
     expect(await loadPageBreadcrumbs(pathname)).toEqual([]);
+});
+
+test('shows the breadcrumbs of a workspace setting that offers an upgrade on oss', async () => {
+    mockUiConfig(oss);
+
+    expect(await loadPageBreadcrumbs('/release-templates')).toEqual([
+        home,
+        configureWorkspace,
+        { label: 'Release templates', to: '/release-templates' },
+    ]);
+});
+
+test('shows the breadcrumbs of an admin setting that offers an upgrade on oss', async () => {
+    mockUiConfig(oss);
+
+    expect(await loadPageBreadcrumbs('/admin/auth/saml')).toEqual([
+        home,
+        adminSettings,
+        { label: 'SAML 2.0', to: '/admin/auth/saml' },
+    ]);
 });
 
 test('shows no breadcrumbs on change requests on the Pro plan', async () => {

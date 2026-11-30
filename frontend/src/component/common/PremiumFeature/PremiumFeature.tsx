@@ -135,7 +135,7 @@ const PremiumFeatures = {
     },
     releaseManagement: {
         plan: FeaturePlan.ENTERPRISE,
-        url: '',
+        url: 'https://docs.getunleash.io/concepts/release-templates',
         label: 'Release templates',
     },
     'remote-mcp': {

@@ -244,6 +244,7 @@ exports[`returns all baseRoutes 1`] = `
   },
   {
     "menu": {
+      "includeWhenPlanLocked": true,
       "main": true,
       "mode": [
         "enterprise",

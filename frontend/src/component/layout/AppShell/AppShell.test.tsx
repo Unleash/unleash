@@ -589,17 +589,9 @@ test('lists the Enterprise-only admin settings that offer an upgrade on OSS, wit
         'SAML 2.0 (Enterprise feature)',
         'Password login (Enterprise feature)',
         'SCIM (Enterprise feature)',
+        'Remote MCP server (Enterprise feature)',
         'Event log',
     ]);
-});
-
-test('shows the breadcrumbs of an admin setting that offers an upgrade on OSS', async () => {
-    mockOss();
-    render(<AppShell>content</AppShell>, { route: '/admin/auth/saml' });
-
-    await screen.findByRole('group', { name: 'Single sign-on' });
-
-    expect(breadcrumbTrail()).toEqual(['Home', 'Admin settings', 'SAML 2.0']);
 });
 
 test('explains the Enterprise badge in a tooltip on hover', async () => {
@@ -636,6 +628,34 @@ test('marks Enterprise-only workspace settings with an Enterprise badge on Pro',
     expect(
         configureWorkspace.getByRole('link', { name: 'Environments' }),
     ).toBeInTheDocument();
+});
+
+test('lists the Enterprise-only workspace settings that offer an upgrade on OSS, with an Enterprise badge', async () => {
+    mockOss();
+    render(<AppShell>content</AppShell>);
+    await openConfigureWorkspace();
+
+    const configureWorkspace = within(
+        screen.getByRole('region', { name: 'Configure workspace' }),
+    );
+    await configureWorkspace.findByRole('link', {
+        name: 'Release templates (Enterprise feature)',
+    });
+
+    expect(
+        configureWorkspace
+            .getAllByRole('link')
+            .map((link) => [link.textContent, link.getAttribute('href')]),
+    ).toEqual([
+        ['Applications', '/applications'],
+        ['Context fields', '/context'],
+        ['Feature flag types', '/feature-toggle-type'],
+        ['Strategy types', '/strategies'],
+        ['Release templates (Enterprise feature)', '/release-templates'],
+        ['Tag types', '/tag-types'],
+        ['Integrations', '/integrations'],
+        ['Segments', '/segments'],
+    ]);
 });
 
 test('highlights the current admin page and its group', async () => {

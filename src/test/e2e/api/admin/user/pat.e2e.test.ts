@@ -473,7 +473,7 @@ test('should not get user with expired token', async () => {
         .expect(401);
 });
 
-test('should refuse an MCP token creating a PAT', async () => {
+test('should refuse an MCP token creating a PAT or using an admin route', async () => {
     const appWithoutSession = await setupAppWithAuth(
         db.stores,
         { experimental: { flags: { restrictMcpToken: true } } },
@@ -483,6 +483,12 @@ test('should refuse an MCP token creating a PAT', async () => {
         { description: 'MCP token', expiresAt: tomorrow.toISOString() },
         1,
         'mcp',
+        TEST_AUDIT_USER,
+    );
+    const personalToken = await app.services.patService.createPat(
+        { description: 'personal token', expiresAt: tomorrow.toISOString() },
+        1,
+        'personal',
         TEST_AUDIT_USER,
     );
 
@@ -499,8 +505,42 @@ test('should refuse an MCP token creating a PAT', async () => {
         expect(body.message).toBe(
             'A token from MCP sign-in cannot create PATs. Sign in to Unleash and create one there.',
         );
+
+        const userList = await appWithoutSession.request
+            .get('/api/admin/user-admin')
+            .set('Authorization', mcpToken.secret!);
+        const apiTokens = await appWithoutSession.request
+            .get('/api/admin/api-tokens')
+            .set('Authorization', mcpToken.secret!);
+        const apiTokensWithPersonalToken = await appWithoutSession.request
+            .get('/api/admin/api-tokens')
+            .set('Authorization', personalToken.secret!);
+        const projectApiTokens = await appWithoutSession.request
+            .get('/api/admin/projects/default/api-tokens')
+            .set('Authorization', mcpToken.secret!);
+
+        const refused = {
+            status: 403,
+            body: {
+                name: 'ForbiddenError',
+                message:
+                    'A token from MCP sign-in cannot perform actions that need the admin permission. Sign in to Unleash and do it there.',
+            },
+        };
+        expect({
+            userList,
+            apiTokens,
+            apiTokensWithPersonalToken,
+            projectApiTokens,
+        }).toMatchObject({
+            userList: refused,
+            apiTokens: refused,
+            apiTokensWithPersonalToken: { status: 200 },
+            projectApiTokens: { status: 200 },
+        });
     } finally {
         await patStore.delete(mcpToken.id);
+        await patStore.delete(personalToken.id);
         await appWithoutSession.destroy();
     }
 });

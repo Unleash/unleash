@@ -6,10 +6,16 @@ import {
     type RequestHandler,
 } from 'express';
 import type { Logger } from '../logger.js';
-import { type IUnleashConfig, NONE } from '../types/index.js';
+import {
+    ADMIN,
+    type IFlagResolver,
+    type IUnleashConfig,
+    type IUser,
+    NONE,
+} from '../types/index.js';
 import { handleErrors } from './util.js';
 import requireContentType from '../middleware/content_type_checker.js';
-import { PermissionError } from '../error/index.js';
+import { ForbiddenError, PermissionError } from '../error/index.js';
 import { fromOpenApiValidationErrors } from '../error/bad-data-error.js';
 import { storeRequestedRoute } from '../middleware/response-time-metrics.js';
 
@@ -40,7 +46,7 @@ interface IRouteOptionsNonGet extends IRouteOptionsBase {
 type IRouteOptions = IRouteOptionsNonGet | IRouteOptionsGet;
 
 const checkPermission =
-    (permission: Permission = []) =>
+    (permission: Permission = [], flagResolver: IFlagResolver) =>
     async (req, res, next) => {
         const permissions = (
             Array.isArray(permission) ? permission : [permission]
@@ -48,6 +54,21 @@ const checkPermission =
 
         if (!permissions.length) {
             return next();
+        }
+        const user: IUser | undefined = req.user;
+        if (
+            permissions.includes(ADMIN) &&
+            user?.accountToken?.type === 'mcp' &&
+            flagResolver.isEnabled('restrictMcpToken')
+        ) {
+            return res
+                .status(403)
+                .json(
+                    new ForbiddenError(
+                        'A token from MCP sign-in cannot perform actions that need the admin permission. Sign in to Unleash and do it there.',
+                    ),
+                )
+                .end();
         }
         if (req.checkRbac && (await req.checkRbac(permissions))) {
             return next();
@@ -120,7 +141,7 @@ export default class Controller {
         this.app[options.method](
             options.path,
             storeRequestedRoute,
-            checkPermission(options.permission),
+            checkPermission(options.permission, this.config.flagResolver),
             checkPrivateProjectPermissions(),
             this.useContentTypeMiddleware(options),
             this.useRouteErrorHandler(options.handler.bind(this)),
@@ -210,7 +231,7 @@ export default class Controller {
         this.app.post(
             path,
             storeRequestedRoute,
-            checkPermission(permission),
+            checkPermission(permission, this.config.flagResolver),
             checkPrivateProjectPermissions(),
             filehandler.bind(this),
             this.useRouteErrorHandler(handler.bind(this)),

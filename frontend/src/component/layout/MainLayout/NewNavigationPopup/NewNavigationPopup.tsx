@@ -15,14 +15,14 @@ export const NewNavigationPopup = () => {
         <NavigationPopup
             icon={<SvgIcon component={SideNavigationIcon} inheritViewBox />}
             iconTone='primary'
-            title='New layout available'
+            title='New navigation available'
             description='Simpler navigation and room for new features. You can switch back any time.'
             actions={
                 <Button variant='contained' onClick={() => setEnabled(true)}>
                     Try it now
                 </Button>
             }
-            dismissLabel='Dismiss new layout popup'
+            dismissLabel='Dismiss new navigation popup'
             onDismiss={dismissOptInPopup}
         />
     );

@@ -15,7 +15,7 @@ export const SwitchBackPopup = () => {
         <NavigationPopup
             icon={<CheckIcon />}
             iconTone='success'
-            title='You are on the new layout'
+            title='You are using the new navigation'
             description='Changed your mind? Switch back here or from your settings menu.'
             actions={
                 <Button

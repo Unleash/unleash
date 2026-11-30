@@ -120,18 +120,18 @@ test('switches back to the classic navigation from the settings menu', async () 
     );
 });
 
-const newLayoutPopup = () =>
-    screen.findByRole('region', { name: 'New layout available' });
+const newNavigationPopup = () =>
+    screen.findByRole('region', { name: 'New navigation available' });
 
 const switchBackPopup = () =>
-    screen.findByRole('region', { name: 'You are on the new layout' });
+    screen.findByRole('region', { name: 'You are using the new navigation' });
 
-test('switches to the new navigation from the new layout popup', async () => {
+test('switches to the new navigation from the opt-in popup', async () => {
     setupNewNavigationAvailable();
     render(<LayoutPicker>content</LayoutPicker>);
 
     await userEvent.click(
-        within(await newLayoutPopup()).getByRole('button', {
+        within(await newNavigationPopup()).getByRole('button', {
             name: 'Try it now',
         }),
     );
@@ -142,10 +142,10 @@ test('switches to the new navigation from the new layout popup', async () => {
     expect(await switchBackPopup()).toBeInTheDocument();
 });
 
-test('stops showing the new layout popup once the user has tried the new navigation', async () => {
+test('stops showing the new navigation popup once the user has tried the new navigation', async () => {
     setupNewNavigationAvailable();
     render(<LayoutPicker>content</LayoutPicker>);
-    await newLayoutPopup();
+    await newNavigationPopup();
     await userEvent.click(await screen.findByTestId(HEADER_USER_AVATAR));
     await userEvent.click(await newNavigationToggle());
 
@@ -156,17 +156,17 @@ test('stops showing the new layout popup once the user has tried the new navigat
     await screen.findByTestId(HEADER_USER_AVATAR);
 
     expect(
-        screen.queryByRole('region', { name: 'New layout available' }),
+        screen.queryByRole('region', { name: 'New navigation available' }),
     ).not.toBeInTheDocument();
 });
 
-test('keeps the new layout popup closed after a reload once dismissed', async () => {
+test('keeps the new navigation popup closed after a reload once dismissed', async () => {
     setupNewNavigationAvailable();
     const { unmount } = render(<LayoutPicker>content</LayoutPicker>);
-    const popup = await newLayoutPopup();
+    const popup = await newNavigationPopup();
     await userEvent.click(
         within(popup).getByRole('button', {
-            name: 'Dismiss new layout popup',
+            name: 'Dismiss new navigation popup',
         }),
     );
     expect(popup).not.toBeInTheDocument();
@@ -180,7 +180,7 @@ test('keeps the new layout popup closed after a reload once dismissed', async ()
     // the menu is modal, so it marks the rest of the page `aria-hidden`.
     expect(
         screen.queryByRole('region', {
-            name: 'New layout available',
+            name: 'New navigation available',
             hidden: true,
         }),
     ).not.toBeInTheDocument();
@@ -221,6 +221,8 @@ test('keeps the switch back popup closed after a reload once dismissed', async (
 
     await screen.findByRole('region', { name: 'Workspace' });
     expect(
-        screen.queryByRole('region', { name: 'You are on the new layout' }),
+        screen.queryByRole('region', {
+            name: 'You are using the new navigation',
+        }),
     ).not.toBeInTheDocument();
 });

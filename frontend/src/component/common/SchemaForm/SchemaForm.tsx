@@ -9,18 +9,11 @@ import {
 import { visuallyHidden } from '@mui/utils';
 import Input from 'component/common/Input/Input';
 import GeneralSelect from 'component/common/GeneralSelect/GeneralSelect';
+import { isNumericSchema, withoutNull } from './schemaMatchers.ts';
 import {
-    isArraySchema,
-    isBooleanSchema,
-    isDateTimeSchema,
-    isDictionarySchema,
-    isEnumSchema,
-    isNumericSchema,
-    isObjectWithPropertiesSchema,
-    isPlainStringOrNumberSchema,
-    type SchemaMatcher,
-    withoutNull,
-} from './schemaMatchers.ts';
+    type SchemaRendererName,
+    schemaRendererName,
+} from './schemaRenderers.ts';
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema';
 import {
     SchemaFormArrayField,
@@ -88,158 +81,9 @@ export const SchemaFormField = ({
     const onInputChange = (input: string) =>
         onChange(valueFromInput(declaredSchema, input));
 
-    const renderers: {
-        matches: SchemaMatcher;
-        render: () => ReactNode;
-    }[] = [
-        {
-            matches: isObjectWithPropertiesSchema,
-            render: () => (
-                <StyledGroup>
-                    <Typography component='legend' variant='subtitle2'>
-                        {label}
-                    </Typography>
-                    <SchemaFieldDescription description={schema.description} />
-                    <SchemaFormFields
-                        schema={schema}
-                        value={asRecord(value)}
-                        onChange={onChange}
-                    />
-                </StyledGroup>
-            ),
-        },
-        {
-            matches: isArraySchema,
-            render: () => (
-                <SchemaFormArrayField
-                    name={name}
-                    schema={schema}
-                    value={value}
-                    onChange={onChange}
-                />
-            ),
-        },
-        {
-            matches: isDictionarySchema,
-            render: () => (
-                <SchemaFormDictionaryField
-                    name={name}
-                    schema={schema}
-                    value={value}
-                    onChange={onChange}
-                />
-            ),
-        },
-        {
-            matches: isBooleanSchema,
-            render: () => (
-                <div>
-                    <FormControlLabel
-                        control={
-                            <Checkbox
-                                checked={Boolean(value)}
-                                disabled={Boolean(schema.readOnly)}
-                                aria-describedby={
-                                    schema.description
-                                        ? descriptionId
-                                        : undefined
-                                }
-                                onChange={(event) =>
-                                    onChange(event.target.checked)
-                                }
-                            />
-                        }
-                        label={
-                            hideLabel ? (
-                                <Box component='span' sx={visuallyHidden}>
-                                    {label}
-                                </Box>
-                            ) : (
-                                label
-                            )
-                        }
-                    />
-                    <SchemaFieldDescription
-                        id={descriptionId}
-                        description={schema.description}
-                    />
-                </div>
-            ),
-        },
-        {
-            matches: isDateTimeSchema,
-            render: () => (
-                <Input
-                    label={label}
-                    visuallyHideLabel={hideLabel}
-                    description={schema.description}
-                    required={required}
-                    disabled={Boolean(schema.readOnly)}
-                    type='datetime-local'
-                    value={toDateTimeInputValue(value)}
-                    onChange={(event) => onInputChange(event.target.value)}
-                    fullWidth
-                />
-            ),
-        },
-        {
-            matches: isEnumSchema,
-            render: () => {
-                const enumValues = schema.enum ?? [];
-                const enumOptions = enumValues.map((option) => ({
-                    key: String(option),
-                    label: String(option) || 'None',
-                }));
-                const noneValue = enumNoneValue(declaredSchema);
-                const options =
-                    noneValue === '' || (required && emptyValue === undefined)
-                        ? enumOptions
-                        : [{ key: '', label: 'None' }, ...enumOptions];
-                return (
-                    <GeneralSelect
-                        label={label}
-                        visuallyHideLabel={hideLabel}
-                        description={schema.description}
-                        options={options}
-                        value={String(value ?? '')}
-                        onChange={onInputChange}
-                        disabled={Boolean(schema.readOnly)}
-                        fullWidth
-                    />
-                );
-            },
-        },
-        {
-            matches: isPlainStringOrNumberSchema,
-            render: () => (
-                <Input
-                    label={label}
-                    visuallyHideLabel={hideLabel}
-                    description={schema.description}
-                    required={required}
-                    disabled={Boolean(schema.readOnly)}
-                    type={htmlInputType(schema)}
-                    value={(value as string | number) ?? ''}
-                    onChange={(event) => onInputChange(event.target.value)}
-                    fullWidth
-                    slotProps={{
-                        htmlInput: {
-                            min: schema.minimum,
-                            max: schema.maximum,
-                            step: schema.multipleOf,
-                            minLength: schema.minLength,
-                            maxLength: schema.maxLength,
-                            pattern: schema.pattern,
-                        },
-                    }}
-                />
-            ),
-        },
-    ];
+    const rendererName = schemaRendererName(declaredSchema);
 
-    const strategy = renderers.find(({ matches }) => matches(schema));
-
-    if (!strategy) {
+    if (!rendererName) {
         return (
             <StyledUnsupported>
                 <strong>{label}:</strong> not supported in a form view.
@@ -247,7 +91,128 @@ export const SchemaFormField = ({
         );
     }
 
-    return strategy.render();
+    const renderers: Record<SchemaRendererName, () => ReactNode> = {
+        group: () => (
+            <StyledGroup>
+                <Typography component='legend' variant='subtitle2'>
+                    {label}
+                </Typography>
+                <SchemaFieldDescription description={schema.description} />
+                <SchemaFormFields
+                    schema={schema}
+                    value={asRecord(value)}
+                    onChange={onChange}
+                />
+            </StyledGroup>
+        ),
+        array: () => (
+            <SchemaFormArrayField
+                name={name}
+                schema={schema}
+                value={value}
+                onChange={onChange}
+            />
+        ),
+        dictionary: () => (
+            <SchemaFormDictionaryField
+                name={name}
+                schema={schema}
+                value={value}
+                onChange={onChange}
+            />
+        ),
+        boolean: () => (
+            <div>
+                <FormControlLabel
+                    control={
+                        <Checkbox
+                            checked={Boolean(value)}
+                            disabled={Boolean(schema.readOnly)}
+                            aria-describedby={
+                                schema.description ? descriptionId : undefined
+                            }
+                            onChange={(event) => onChange(event.target.checked)}
+                        />
+                    }
+                    label={
+                        hideLabel ? (
+                            <Box component='span' sx={visuallyHidden}>
+                                {label}
+                            </Box>
+                        ) : (
+                            label
+                        )
+                    }
+                />
+                <SchemaFieldDescription
+                    id={descriptionId}
+                    description={schema.description}
+                />
+            </div>
+        ),
+        dateTime: () => (
+            <Input
+                label={label}
+                visuallyHideLabel={hideLabel}
+                description={schema.description}
+                required={required}
+                disabled={Boolean(schema.readOnly)}
+                type='datetime-local'
+                value={toDateTimeInputValue(value)}
+                onChange={(event) => onInputChange(event.target.value)}
+                fullWidth
+            />
+        ),
+        enum: () => {
+            const enumValues = schema.enum ?? [];
+            const enumOptions = enumValues.map((option) => ({
+                key: String(option),
+                label: String(option) || 'None',
+            }));
+            const noneValue = enumNoneValue(declaredSchema);
+            const options =
+                noneValue === '' || (required && emptyValue === undefined)
+                    ? enumOptions
+                    : [{ key: '', label: 'None' }, ...enumOptions];
+            return (
+                <GeneralSelect
+                    label={label}
+                    visuallyHideLabel={hideLabel}
+                    description={schema.description}
+                    options={options}
+                    value={String(value ?? '')}
+                    onChange={onInputChange}
+                    disabled={Boolean(schema.readOnly)}
+                    fullWidth
+                />
+            );
+        },
+        text: () => (
+            <Input
+                label={label}
+                visuallyHideLabel={hideLabel}
+                description={schema.description}
+                required={required}
+                disabled={Boolean(schema.readOnly)}
+                type={htmlInputType(schema)}
+                value={(value as string | number) ?? ''}
+                onChange={(event) => onInputChange(event.target.value)}
+                fullWidth
+                slotProps={{
+                    htmlInput: {
+                        min: schema.minimum,
+                        max: schema.maximum,
+                        step: schema.multipleOf,
+                        minLength: schema.minLength,
+                        maxLength: schema.maxLength,
+                        pattern: schema.pattern,
+                    },
+                }}
+            />
+        ),
+    };
+
+    return renderers[rendererName]();
 };
 
 interface ISchemaFormFieldsProps {

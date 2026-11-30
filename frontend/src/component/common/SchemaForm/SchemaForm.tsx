@@ -130,9 +130,13 @@ export const SchemaFormField = ({
                         <Checkbox
                             checked={Boolean(value)}
                             disabled={Boolean(schema.readOnly)}
-                            aria-describedby={
-                                schema.description ? descriptionId : undefined
-                            }
+                            slotProps={{
+                                input: {
+                                    'aria-describedby': schema.description
+                                        ? descriptionId
+                                        : undefined,
+                                },
+                            }}
                             onChange={(event) => onChange(event.target.checked)}
                         />
                     }

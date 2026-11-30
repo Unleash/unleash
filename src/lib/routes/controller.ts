@@ -8,10 +8,12 @@ import {
 import type { Logger } from '../logger.js';
 import {
     ADMIN,
+    CREATE_PROJECT_API_TOKEN,
     type IFlagResolver,
     type IUnleashConfig,
     type IUser,
     NONE,
+    READ_PROJECT_API_TOKEN,
 } from '../types/index.js';
 import { handleErrors } from './util.js';
 import requireContentType from '../middleware/content_type_checker.js';
@@ -45,6 +47,13 @@ interface IRouteOptionsNonGet extends IRouteOptionsBase {
 
 type IRouteOptions = IRouteOptionsNonGet | IRouteOptionsGet;
 
+// Routes with these permissions hand out a credential without the MCP type, or act as admin.
+const PERMISSIONS_REFUSED_TO_MCP_TOKENS = [
+    ADMIN,
+    READ_PROJECT_API_TOKEN,
+    CREATE_PROJECT_API_TOKEN,
+];
+
 const checkPermission =
     (permission: Permission = [], flagResolver: IFlagResolver) =>
     async (req, res, next) => {
@@ -56,8 +65,11 @@ const checkPermission =
             return next();
         }
         const user: IUser | undefined = req.user;
+        const refused = permissions.find((p) =>
+            PERMISSIONS_REFUSED_TO_MCP_TOKENS.includes(p),
+        );
         if (
-            permissions.includes(ADMIN) &&
+            refused &&
             user?.accountToken?.type === 'mcp' &&
             flagResolver.isEnabled('restrictMcpToken')
         ) {
@@ -65,7 +77,7 @@ const checkPermission =
                 .status(403)
                 .json(
                     new ForbiddenError(
-                        'A token from MCP sign-in cannot perform actions that need the admin permission. Sign in to Unleash and do it there.',
+                        `A token from MCP sign-in cannot perform actions that need the ${refused} permission. Sign in to Unleash and do it there.`,
                     ),
                 )
                 .end();

@@ -473,7 +473,7 @@ test('should not get user with expired token', async () => {
         .expect(401);
 });
 
-test('should refuse an MCP token creating a PAT or using an admin route', async () => {
+test('should refuse an MCP token creating a PAT, using an admin route, or listing or creating project API tokens', async () => {
     const appWithoutSession = await setupAppWithAuth(
         db.stores,
         { experimental: { flags: { restrictMcpToken: true } } },
@@ -518,25 +518,46 @@ test('should refuse an MCP token creating a PAT or using an admin route', async 
         const projectApiTokens = await appWithoutSession.request
             .get('/api/admin/projects/default/api-tokens')
             .set('Authorization', mcpToken.secret!);
+        const projectApiTokensWithPersonalToken =
+            await appWithoutSession.request
+                .get('/api/admin/projects/default/api-tokens')
+                .set('Authorization', personalToken.secret!);
+        const createdProjectApiToken = await appWithoutSession.request
+            .post('/api/admin/projects/default/api-tokens')
+            .set('Authorization', mcpToken.secret!)
+            .send({ tokenName: 'created by an MCP token', type: 'client' });
+        const createdProjectApiTokenWithPersonalToken =
+            await appWithoutSession.request
+                .post('/api/admin/projects/default/api-tokens')
+                .set('Authorization', personalToken.secret!)
+                .send({
+                    tokenName: 'created by a personal token',
+                    type: 'client',
+                });
 
-        const refused = {
+        const refusal = (permission: string) => ({
             status: 403,
             body: {
                 name: 'ForbiddenError',
-                message:
-                    'A token from MCP sign-in cannot perform actions that need the admin permission. Sign in to Unleash and do it there.',
+                message: `A token from MCP sign-in cannot perform actions that need the ${permission} permission. Sign in to Unleash and do it there.`,
             },
-        };
+        });
         expect({
             userList,
             apiTokens,
             apiTokensWithPersonalToken,
             projectApiTokens,
+            projectApiTokensWithPersonalToken,
+            createdProjectApiToken,
+            createdProjectApiTokenWithPersonalToken,
         }).toMatchObject({
-            userList: refused,
-            apiTokens: refused,
+            userList: refusal('ADMIN'),
+            apiTokens: refusal('ADMIN'),
             apiTokensWithPersonalToken: { status: 200 },
-            projectApiTokens: { status: 200 },
+            projectApiTokens: refusal('READ_PROJECT_API_TOKEN'),
+            projectApiTokensWithPersonalToken: { status: 200 },
+            createdProjectApiToken: refusal('CREATE_PROJECT_API_TOKEN'),
+            createdProjectApiTokenWithPersonalToken: { status: 201 },
         });
     } finally {
         await patStore.delete(mcpToken.id);

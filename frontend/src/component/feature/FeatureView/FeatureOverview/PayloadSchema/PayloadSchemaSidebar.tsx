@@ -292,10 +292,8 @@ const PayloadSchemaForm = ({
             {isCreateMode ? (
                 <>
                     <Alert severity='info' sx={{ mb: 2 }}>
-                        <strong>Where you use this schema:</strong> when you add
-                        a strategy to a flag, add a variant, set its payload
-                        type to JSON and choose this schema. The variant's
-                        payload is then checked against it.
+                        JSON variant payloads of this flag are checked against
+                        this schema when a strategy is saved.
                     </Alert>
                     <StyledSchemaSourceRow>
                         <Typography variant='body2'>Start from</Typography>

@@ -1,10 +1,5 @@
 import { chipClasses, styled } from '@mui/material';
-import {
-    forwardRef,
-    type PropsWithChildren,
-    useImperativeHandle,
-    useRef,
-} from 'react';
+import { forwardRef, useImperativeHandle, useRef } from 'react';
 import { FeatureStrategyChip } from 'component/feature/FeatureStrategy/FeatureStrategyChip/FeatureStrategyChip';
 import { HtmlTooltip } from 'component/common/HtmlTooltip/HtmlTooltip';
 
@@ -40,10 +35,7 @@ export type ValueListHandle = {
     focusValue: (index: number) => void;
 };
 
-export const ValueList = forwardRef<
-    ValueListHandle,
-    PropsWithChildren<ValueListProps>
->(
+export const ValueList = forwardRef<ValueListHandle, ValueListProps>(
     (
         {
             values = [],
@@ -52,7 +44,6 @@ export const ValueList = forwardRef<
             getValueTitle,
             getValueLabel,
             onEditValue,
-            children,
         },
         ref,
     ) => {
@@ -81,7 +72,6 @@ export const ValueList = forwardRef<
 
         return (
             <ValueListWrapper>
-                {children}
                 <StyledList>
                     {values.map((value, index) => {
                         const chip = (

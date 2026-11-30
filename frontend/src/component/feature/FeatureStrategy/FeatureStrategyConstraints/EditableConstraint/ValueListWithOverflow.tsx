@@ -17,15 +17,14 @@ export const ValueListWithOverflow = forwardRef<
 
     return (
         <>
-            <ValueList ref={ref} values={visibleValues} {...props}>
-                {children}
-            </ValueList>
+            <ValueList ref={ref} values={visibleValues} {...props} />
             {overflowCount > 0 ? (
                 <FeatureStrategyChip
                     label={`and ${overflowCount} more`}
                     aria-label={`and ${overflowCount} more value${overflowCount === 1 ? '' : 's'}`}
                 />
             ) : null}
+            {children}
         </>
     );
 });

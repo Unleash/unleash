@@ -1,7 +1,9 @@
+import { useState } from 'react';
 import { styled } from '@mui/material';
 import { useNavigate } from 'react-router';
 import EditIcon from '@mui/icons-material/Edit';
 import PermissionButton from 'component/common/PermissionButton/PermissionButton';
+import { Dialogue } from 'component/common/Dialogue/Dialogue';
 import { UPDATE_FEATURE } from 'component/providers/AccessProvider/permissions';
 import { usePayloadSchemaApi } from 'hooks/api/actions/usePayloadSchemaApi/usePayloadSchemaApi';
 import { useFeature } from 'hooks/api/getters/useFeature/useFeature';
@@ -11,7 +13,6 @@ import { formatUnknownError } from 'utils/formatUnknownError';
 import { ExtraActions } from '../FeatureOverviewMetaData/ExtraActions.tsx';
 import { formatPayloadSchemaPath } from './payloadSchemaPaths.ts';
 import { deletePayloadSchemaTracking } from './payloadSchemaTracking.ts';
-import { useTracking } from 'hooks/useTracking';
 import { schemaFields } from './schemaFields.ts';
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema';
 import {
@@ -49,17 +50,12 @@ const useRemovePayloadSchema = (projectId: string, featureId: string) => {
         feature: featureId,
     });
     const { refetchFeature } = useFeature(projectId, featureId);
-    const { setToastData, setToastApiError } = useToast();
-    const trackDelete = useTracking(deletePayloadSchemaTracking);
+    const { setToastData } = useToast();
 
     return async () => {
-        try {
-            await trackDelete.mutation(deletePayloadSchema);
-            setToastData({ type: 'success', text: 'Payload schema removed' });
-            await refetchFeature();
-        } catch (error) {
-            setToastApiError(formatUnknownError(error));
-        }
+        await deletePayloadSchema();
+        setToastData({ type: 'success', text: 'Payload schema removed' });
+        await refetchFeature();
     };
 };
 
@@ -78,6 +74,8 @@ export const PayloadSchemaOverview = ({
     const { fieldNames, hasAdditionalProperties } = schemaFields(payloadSchema);
     const checkPermissions = useCheckProjectPermissions(projectId);
     const removeSchema = useRemovePayloadSchema(projectId, featureId);
+    const { setToastApiError } = useToast();
+    const [deleteOpen, setDeleteOpen] = useState(false);
 
     const openEditor = () =>
         navigate(formatPayloadSchemaPath(projectId, featureId));
@@ -91,7 +89,7 @@ export const PayloadSchemaOverview = ({
                         <ExtraActions
                             tooltipTitle='Payload schema actions'
                             onEdit={openEditor}
-                            onDelete={removeSchema}
+                            onDelete={() => setDeleteOpen(true)}
                         />
                     ) : null
                 ) : (
@@ -126,6 +124,22 @@ export const PayloadSchemaOverview = ({
                     validated before they're saved
                 </StyledCaptionText>
             )}
+            <Dialogue
+                open={deleteOpen}
+                title='Delete payload schema?'
+                primaryButtonText='Delete schema'
+                secondaryButtonText='Cancel'
+                tracking={deletePayloadSchemaTracking}
+                onSubmit={async () => {
+                    await removeSchema();
+                    setDeleteOpen(false);
+                }}
+                onError={(error) => setToastApiError(formatUnknownError(error))}
+                onClose={() => setDeleteOpen(false)}
+            >
+                Variant payloads will no longer be validated, and the payload
+                form will be replaced with a plain JSON editor.
+            </Dialogue>
         </StyledContainer>
     );
 };

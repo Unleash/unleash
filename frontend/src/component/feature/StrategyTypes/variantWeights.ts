@@ -5,11 +5,10 @@ export const TOTAL_WEIGHT = 1000;
 
 export const SLIDER_STEP = 10; // one whole percent
 
-export const FIXED_WEIGHT_EXPLANATION =
-    "This weight was set manually, so it's not automatically redistributed.";
+export const FIXED_WEIGHT_EXPLANATION = 'This weight is set manually.';
 
 export const VARIABLE_WEIGHT_EXPLANATION =
-    'This weight adjusts automatically when other weights change.';
+    'This weight is automatically distributed';
 
 export const splitPositionsFromWeights = (weights: number[]): number[] => {
     const positions: number[] = [];

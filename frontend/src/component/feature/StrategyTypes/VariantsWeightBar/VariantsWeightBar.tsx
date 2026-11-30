@@ -9,6 +9,7 @@ import {
     TOTAL_WEIGHT,
     SLIDER_STEP,
     weightsAfterHandleDrag,
+    VARIABLE_WEIGHT_EXPLANATION,
 } from '../variantWeights.ts';
 import { calculateVariantWeight } from 'component/common/util.ts';
 
@@ -242,7 +243,7 @@ const VariantsWeightBarComponent = ({
                         title={
                             variant.hasFixedWeight
                                 ? FIXED_WEIGHT_EXPLANATION
-                                : ''
+                                : VARIABLE_WEIGHT_EXPLANATION
                         }
                         placement='top'
                         arrow

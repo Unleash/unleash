@@ -4,7 +4,7 @@ import { Button, styled } from '@mui/material';
 import { forwardRef } from 'react';
 
 type Props = {
-    hasValues: boolean;
+    showMissingValuesWarning: boolean;
     onClick: () => void;
 };
 
@@ -13,15 +13,15 @@ const StyledButton = styled(Button)(({ theme }) => ({
     padding: theme.spacing(0, 1),
     minWidth: 'auto',
     borderRadius: theme.shape.borderRadiusSmall,
-    color: theme.palette.warning.dark,
+    color: theme.palette.primary.main,
     '&:hover': {
-        backgroundColor: theme.palette.warning.container,
-    },
-    '&[data-has-values="true"]': {
-        color: theme.palette.primary.main,
-    },
-    '&[data-has-values="true"]:hover': {
         backgroundColor: theme.palette.primary.container,
+    },
+    '&[data-warning="true"]': {
+        color: theme.palette.warning.dark,
+    },
+    '&[data-warning="true"]:hover': {
+        backgroundColor: theme.palette.warning.container,
     },
 }));
 
@@ -30,27 +30,26 @@ const Content = styled('span')(({ theme }) => ({
     alignItems: 'center',
     gap: theme.spacing(0.5),
     lineHeight: 1,
-    borderBottom: `1px dashed ${theme.palette.warning.dark}`,
-    '[data-has-values="true"] &': {
-        borderBottom: 'none',
+    '[data-warning="true"] &': {
+        borderBottom: `1px dashed ${theme.palette.warning.dark}`,
     },
 }));
 
 export const AddValueButton = forwardRef<HTMLButtonElement, Props>(
-    ({ hasValues, onClick }, ref) => (
+    ({ showMissingValuesWarning, onClick }, ref) => (
         <StyledButton
             ref={ref}
-            data-has-values={hasValues}
+            data-warning={showMissingValuesWarning}
             variant='text'
             size='medium'
             onClick={onClick}
             data-testid='CONSTRAINT_ADD_VALUES_BUTTON'
         >
             <Content>
-                {hasValues ? (
-                    <Add sx={{ fontSize: 14 }} />
-                ) : (
+                {showMissingValuesWarning ? (
                     <WarningIcon sx={{ fontSize: 14 }} />
+                ) : (
+                    <Add sx={{ fontSize: 14 }} />
                 )}
                 Add value
             </Content>

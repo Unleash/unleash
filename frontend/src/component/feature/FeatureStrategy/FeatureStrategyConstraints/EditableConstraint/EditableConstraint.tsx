@@ -106,6 +106,7 @@ const TopRowInput: FC<{
     toggleValue: (value: string) => void;
     selectedValues: Set<string>;
     legalValueData?: LegalValueData;
+    showMissingValuesWarning: boolean;
 }> = ({
     addValues,
     localConstraint,
@@ -117,6 +118,7 @@ const TopRowInput: FC<{
     toggleValue,
     selectedValues,
     legalValueData,
+    showMissingValuesWarning,
 }) => {
     const [draftValue, setDraftValue] = useState('');
     const pendingButtonFocus = useRef(false);
@@ -179,7 +181,7 @@ const TopRowInput: FC<{
     ) : (
         <AddValueButton
             ref={addValuesButtonRef}
-            hasValues={selectedValues.size > 0}
+            showMissingValuesWarning={showMissingValuesWarning}
             onClick={() => setEditingOpen(true)}
         />
     );
@@ -205,6 +207,12 @@ export const EditableConstraint: FC<Props> = ({
         invertedDisabled,
     } = useEditableConstraint(constraint, onUpdate);
     const [editingOpen, setEditingOpen] = useState(false);
+    const hasValues = selectedValues.size > 0;
+    const [hasHadValues, setHasHadValues] = useState(hasValues);
+    if (hasValues && !hasHadValues) {
+        setHasHadValues(true);
+    }
+    const valuesWereRemoved = hasHadValues && !hasValues;
 
     const valueListRef = useRef<ValueListHandle>(null);
     const addValuesButtonRef = useRef<HTMLButtonElement>(null);
@@ -388,6 +396,7 @@ export const EditableConstraint: FC<Props> = ({
                             toggleValue={toggleValue}
                             selectedValues={selectedValues}
                             legalValueData={legalValueData}
+                            showMissingValuesWarning={valuesWereRemoved}
                         />
                     </ValueListWithOverflow>
                 </ConstraintDetails>

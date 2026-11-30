@@ -21,46 +21,6 @@ export const splitPositionsFromWeights = (weights: number[]): number[] => {
     return positions;
 };
 
-export const absorbWeightChange = ({
-    weights,
-    changedIndex,
-    fixedIndices = [],
-}: {
-    weights: number[];
-    changedIndex: number;
-    fixedIndices?: number[];
-}): number[] => {
-    const allIndices = weights.map((_, index) => index);
-    const indicesAfter = allIndices.slice(changedIndex + 1);
-    const indicesBefore = allIndices.slice(0, changedIndex).reverse();
-    const absorberIndices = [...indicesAfter, ...indicesBefore].filter(
-        (index) => !fixedIndices.includes(index),
-    );
-    if (absorberIndices.length === 0) {
-        return weights;
-    }
-
-    const currentTotal = weights.reduce((sum, weight) => sum + weight, 0);
-    const excess = currentTotal - TOTAL_WEIGHT;
-    const nextWeights = [...weights];
-
-    if (excess <= 0) {
-        nextWeights[absorberIndices[0]] += -excess;
-        return nextWeights;
-    }
-
-    let leftToTake = excess;
-    for (const index of absorberIndices) {
-        const taken = Math.min(leftToTake, nextWeights[index]);
-        nextWeights[index] -= taken;
-        leftToTake -= taken;
-        if (leftToTake === 0) {
-            break;
-        }
-    }
-    return nextWeights;
-};
-
 export const weightsAfterHandleDrag = ({
     previousWeights,
     targetPosition,
@@ -101,36 +61,31 @@ export const weightsAfterHandleDrag = ({
     return nextWeights;
 };
 
-const distributeWholeParts = (total: number, count: number): number[] => {
-    const base = Math.floor(total / count);
-    const extraPoints = total - base * count;
-    return Array.from({ length: count }, (_, index) =>
-        index < extraPoints ? base + 1 : base,
-    );
-};
-
-export const splitWeightsEvenly = (
+// copied from the server impl; will be shared soon; removes the sorting (handled outside this function for better UX)
+export const distributeWeights = (
     variants: StrategyVariantEdit[],
 ): StrategyVariantEdit[] => {
-    const fixedVariants = variants.filter(
-        (variant) => variant.weightType === WeightType.FIX,
-    );
-    const fixedWeight = fixedVariants.reduce(
-        (sum, variant) => sum + variant.weight,
-        0,
-    );
-    const variableCount = variants.length - fixedVariants.length;
-    const shares = distributeWholeParts(
-        TOTAL_WEIGHT - fixedWeight,
-        variableCount,
-    );
-    let shareIndex = 0;
+    let variableCount = 0;
+    let fixedWeight = 0;
+    for (const variant of variants) {
+        if (variant.weightType === WeightType.VARIABLE) {
+            variableCount += 1;
+        } else {
+            fixedWeight += variant.weight;
+        }
+    }
+
+    const averageWeight = Math.floor((1000 - fixedWeight) / variableCount);
+    const remainder = (1000 - fixedWeight) % variableCount;
+    let remainingVariables = variableCount;
+
     return variants.map((variant) => {
         if (variant.weightType === WeightType.FIX) {
-            return variant;
+            return { ...variant };
         }
-        const weight = shares[shareIndex];
-        shareIndex += 1;
+        const weight =
+            averageWeight + (remainingVariables <= remainder ? 1 : 0);
+        remainingVariables -= 1;
         return { ...variant, weight };
     });
 };

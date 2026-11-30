@@ -3,9 +3,11 @@ import { VariantForm, variantNameInputId } from './VariantForm/VariantForm.tsx';
 import type React from 'react';
 import {
     type ReactNode,
+    type SetStateAction,
     useCallback,
     useEffect,
     useMemo,
+    useReducer,
     useRef,
     useState,
 } from 'react';
@@ -23,11 +25,11 @@ import { useEventTracker } from 'hooks/useEventTracker';
 import Add from '@mui/icons-material/Add';
 import { VariantPill } from './VariantPill/VariantPill.tsx';
 import { VariantsWeightBar } from './VariantsWeightBar/VariantsWeightBar.tsx';
-import { absorbWeightChange, splitWeightsEvenly } from './variantWeights.ts';
 import {
     isValidVariant,
     weightsAddUpTo100,
 } from './strategyVariantsValidation.ts';
+import { distributeWeights } from './variantWeights.ts';
 
 const EmptyStateDescription = styled('p')(({ theme }) => ({
     marginBottom: theme.spacing(2),
@@ -78,6 +80,14 @@ const indicesToFixAroundHandle = (
     return [];
 };
 
+export const compareVariantNames = (
+    a: { name: string },
+    b: { name: string },
+) =>
+    !a.name || !b.name
+        ? Number(!a.name) - Number(!b.name)
+        : a.name.localeCompare(b.name);
+
 export const StrategyVariants = <T extends StrategyFormState>({
     strategy,
     setStrategy,
@@ -88,16 +98,26 @@ export const StrategyVariants = <T extends StrategyFormState>({
     variantsNotice,
 }: StrategyVariantsProps<T>) => {
     const { trackEvent } = useEventTracker();
-    const initialVariants = (strategy.variants || []).map(
-        (variant, _, allVariants) => ({
+    const initialVariants = (strategy.variants || [])
+        .toSorted(compareVariantNames)
+        .map((variant, _, allVariants) => ({
             ...variant,
             new: canRenamePreexistingVariants || false,
             isValid: isValidVariant(variant, allVariants),
             id: createUuid(),
-        }),
+        }));
+    const [variantsEdit, setVariantsEdit] = useReducer(
+        (
+            prev: StrategyVariantEdit[],
+            update: SetStateAction<StrategyVariantEdit[]>,
+        ) =>
+            distributeWeights(
+                typeof update === 'function' ? update(prev) : update,
+            ),
+        initialVariants,
+        distributeWeights,
     );
-    const [variantsEdit, setVariantsEdit] =
-        useState<StrategyVariantEdit[]>(initialVariants);
+
     const [selectedVariantId, setSelectedVariantId] = useState(
         initialVariants[0]?.id,
     );
@@ -147,48 +167,33 @@ export const StrategyVariants = <T extends StrategyFormState>({
         );
     };
 
-    const changeVariantWeight = (weight: number, id: string) => {
+    const setVariantWeight = (weight: number, id: string) => {
         setVariantsEdit((prevVariants) => {
-            const changedIndex = prevVariants.findIndex(
-                (variant) => variant.id === id,
-            );
-            const fixedIndices = prevVariants.flatMap((variant, index) =>
-                variant.weightType === WeightType.FIX ? [index] : [],
-            );
-            const nextWeights = absorbWeightChange({
-                weights: prevVariants.map((variant, index) =>
-                    index === changedIndex ? weight : variant.weight,
-                ),
-                changedIndex,
-                fixedIndices,
+            return prevVariants.map((variant) => {
+                if (variant.id !== id) return variant;
+                return {
+                    ...variant,
+                    weight,
+                    weightType: WeightType.FIX,
+                };
             });
-            return prevVariants.map((variant, index) => ({
-                ...variant,
-                weight: nextWeights[index],
-                weightType:
-                    index === changedIndex
-                        ? WeightType.FIX
-                        : variant.weightType,
-            }));
         });
     };
 
     const addVariant = () => {
         const id = createUuid();
-        setVariantsEdit((variantsEdit) =>
-            splitWeightsEvenly([
-                ...variantsEdit,
-                {
-                    name: '',
-                    weightType: WeightType.VARIABLE,
-                    weight: 0,
-                    stickiness,
-                    new: true,
-                    isValid: false,
-                    id,
-                },
-            ]),
-        );
+        setVariantsEdit((variantsEdit) => [
+            ...variantsEdit,
+            {
+                name: '',
+                weightType: WeightType.VARIABLE,
+                weight: 0,
+                stickiness,
+                new: true,
+                isValid: false,
+                id,
+            },
+        ]);
         setSelectedVariantId(id);
         setFocusRequest({ target: 'nameInput', variantId: id });
         trackEvent('strategy-variants', {
@@ -235,7 +240,7 @@ export const StrategyVariants = <T extends StrategyFormState>({
             (variant) => variant.id === id,
         );
         const remaining = variantsEdit.filter((variant) => variant.id !== id);
-        setVariantsEdit(splitWeightsEvenly(remaining));
+        setVariantsEdit(remaining);
         setSelectedVariantId(remaining[Math.max(removedIndex - 1, 0)]?.id);
         setFocusRequest({ target: 'pill' });
     };
@@ -360,12 +365,17 @@ export const StrategyVariants = <T extends StrategyFormState>({
             </PillRow>
 
             <VariantForm
+                onNameBlur={() => {
+                    setVariantsEdit((prev) =>
+                        prev.toSorted(compareVariantNames),
+                    );
+                }}
                 key={selectedVariant.id}
                 variant={selectedVariant}
                 variants={variantsEdit}
                 payloadSchema={payloadSchema}
                 changeWeight={(weight) =>
-                    changeVariantWeight(weight, selectedVariant.id)
+                    setVariantWeight(weight, selectedVariant.id)
                 }
                 updateVariant={(updatedVariant) =>
                     updateVariant(updatedVariant, selectedVariant.id)

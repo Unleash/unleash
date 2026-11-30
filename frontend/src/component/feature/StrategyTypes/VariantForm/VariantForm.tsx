@@ -173,6 +173,7 @@ interface IVariantFormProps {
     failedVariantsSubmit?: FailedVariantsSubmit;
     // a fresh object asks the form to focus its first errored field
     erroredFieldFocusRequest?: Record<string, never>;
+    onNameBlur?: () => void;
 }
 
 export const VariantForm = ({
@@ -186,6 +187,7 @@ export const VariantForm = ({
     payloadSchema,
     failedVariantsSubmit,
     erroredFieldFocusRequest,
+    onNameBlur,
 }: IVariantFormProps) => {
     const { isEnterprise } = useUiConfig();
     const payloadSchemasEnabled = useUiFlag('payloadSchemas') && isEnterprise();
@@ -386,6 +388,7 @@ export const VariantForm = ({
                         </>
                     }
                     fullWidth
+                    onBlur={onNameBlur}
                     error={Boolean(errors.name)}
                     errorText={errors.name}
                     value={name}

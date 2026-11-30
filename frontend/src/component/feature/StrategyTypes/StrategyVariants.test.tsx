@@ -5,11 +5,8 @@ import { render } from 'utils/testRenderer';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
 import type { StrategyFormState } from 'interfaces/strategy';
 import type { StrategyVariantSchema } from 'openapi';
-import { StrategyVariants } from './StrategyVariants.tsx';
-import {
-    absorbWeightChange,
-    weightsAfterHandleDrag,
-} from './variantWeights.ts';
+import { compareVariantNames, StrategyVariants } from './StrategyVariants.tsx';
+import { weightsAfterHandleDrag } from './variantWeights.ts';
 import { strategyVariantsAreValid } from './strategyVariantsValidation.ts';
 
 const server = testServerSetup();
@@ -18,14 +15,10 @@ const setupContextApi = () => {
     testServerRoute(server, '/api/admin/context', [{ name: 'appName' }]);
 };
 
-const variant = (
-    name: string,
-    weight: number,
-    weightType: StrategyVariantSchema['weightType'] = 'variable',
-): StrategyVariantSchema => ({
+const variant = (name: string, weight?: number): StrategyVariantSchema => ({
     name,
-    weight,
-    weightType,
+    weight: weight ?? 0, // dummy value for variable weights. Will be overwritten by weight distribution.
+    weightType: weight === undefined ? 'variable' : 'fix',
     stickiness: 'default',
 });
 
@@ -68,7 +61,7 @@ const fixedWeightsOnBar = () => {
     });
 };
 
-test('adding a variant splits 100% as evenly as the percents allow, with the leftover going to the first variants', async () => {
+test('adding a variant splits 100% as evenly as the percents allow, with the leftover going to the last variants', async () => {
     setupContextApi();
     render(<VariantsEditor />);
 
@@ -76,7 +69,7 @@ test('adding a variant splits 100% as evenly as the percents allow, with the lef
     fireEvent.click(screen.getByTestId('ADD_STRATEGY_VARIANT_BUTTON'));
     fireEvent.click(screen.getByTestId('ADD_STRATEGY_VARIANT_BUTTON'));
 
-    expect(pillLabels()).toEqual(['33.4%', '33.3%', '33.3%']);
+    expect(pillLabels()).toEqual(['33.3%', '33.3%', '33.4%']);
 });
 
 test('dragging a handle rounds the dragged weight to a whole percent and trades only within the two variants it separates', async () => {
@@ -84,10 +77,10 @@ test('dragging a handle rounds the dragged weight to a whole percent and trades 
     render(
         <VariantsEditor
             variants={[
-                variant('a', 253),
-                variant('b', 252),
-                variant('c', 248),
-                variant('d', 247),
+                variant('a', 335),
+                variant('b'),
+                variant('c'),
+                variant('d'),
             ]}
         />,
     );
@@ -98,16 +91,16 @@ test('dragging a handle rounds the dragged weight to a whole percent and trades 
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
 
-    expect(pillLabels()).toEqual(['a27%', 'b23.5%', 'c24.8%', 'd24.7%']);
-    expect(fixedWeightsOnBar()).toEqual(['27%', '23.5%']);
-    expect(await screen.findByLabelText('Weight')).toHaveValue(27);
+    expect(pillLabels()).toEqual(['a36%', 'b19.6%', 'c22.2%', 'd22.2%']);
+    expect(fixedWeightsOnBar()).toEqual(['36%', '19.6%']);
+    expect(await screen.findByLabelText('Weight')).toHaveValue(36);
 });
 
-test('a weight typed in the variant form flows to the pills, the neighbour absorbing the change first', async () => {
+test('a weight typed in the variant form flows to the pills, redistributing the weight evenly', async () => {
     setupContextApi();
     render(
         <VariantsEditor
-            variants={[variant('a', 340), variant('b', 330), variant('c', 330)]}
+            variants={[variant('a'), variant('b'), variant('c')]}
         />,
     );
 
@@ -115,7 +108,7 @@ test('a weight typed in the variant form flows to the pills, the neighbour absor
         target: { value: '50' },
     });
 
-    expect(pillLabels()).toEqual(['a50%', 'b17%', 'c33%']);
+    expect(pillLabels()).toEqual(['a50%', 'b25%', 'c25%']);
     expect(fixedWeightsOnBar()).toEqual(['50%']);
 });
 
@@ -123,11 +116,7 @@ test('a typed weight is capped at what the fixed weights of the other variants l
     setupContextApi();
     render(
         <VariantsEditor
-            variants={[
-                variant('a', 400, 'fix'),
-                variant('b', 300),
-                variant('c', 300),
-            ]}
+            variants={[variant('a', 400), variant('b'), variant('c')]}
         />,
     );
 
@@ -141,25 +130,9 @@ test('a typed weight is capped at what the fixed weights of the other variants l
     expect(fixedWeightsOnBar()).toEqual(['40%', '60%']);
 });
 
-test('a changed weight trades with its following neighbours first, draining each before the next, and trades leftward only from the last variant', () => {
-    expect(
-        absorbWeightChange({ weights: [340, 200, 330], changedIndex: 1 }),
-    ).toEqual([340, 200, 460]);
-    expect(
-        absorbWeightChange({ weights: [950, 100, 100], changedIndex: 0 }),
-    ).toEqual([950, 0, 50]);
-    expect(
-        absorbWeightChange({ weights: [330, 330, 500], changedIndex: 2 }),
-    ).toEqual([330, 170, 500]);
-});
-
 test('a fixed-weight variant keeps its weight while others are added and retyped', async () => {
     setupContextApi();
-    render(
-        <VariantsEditor
-            variants={[variant('a', 400, 'fix'), variant('b', 600)]}
-        />,
-    );
+    render(<VariantsEditor variants={[variant('a', 400), variant('b')]} />);
 
     expect(
         await screen.findByLabelText('Weight'),
@@ -200,12 +173,7 @@ test('a drag stops when the shrinking neighbor runs out of weight instead of mov
     setupContextApi();
     render(
         <VariantsEditor
-            variants={[
-                variant('a', 250),
-                variant('b', 250),
-                variant('c', 250),
-                variant('d', 250),
-            ]}
+            variants={[variant('a'), variant('b'), variant('c'), variant('d')]}
         />,
     );
 
@@ -223,9 +191,7 @@ test('a drag stops when the shrinking neighbor runs out of weight instead of mov
 
 test('dragging fixes the weights of the two variants it separates, always leaving at least one variable variant', async () => {
     setupContextApi();
-    render(
-        <VariantsEditor variants={[variant('a', 500), variant('b', 500)]} />,
-    );
+    render(<VariantsEditor variants={[variant('a'), variant('b')]} />);
 
     fireEvent.keyDown(
         screen.getByRole('slider', { name: 'Split between a and b' }),
@@ -240,11 +206,7 @@ test('with the last variant already fixed, only the left side of the pair gets f
     setupContextApi();
     render(
         <VariantsEditor
-            variants={[
-                variant('a', 300),
-                variant('b', 350),
-                variant('c', 350, 'fix'),
-            ]}
+            variants={[variant('a'), variant('b'), variant('c', 400)]}
         />,
     );
 
@@ -253,8 +215,8 @@ test('with the last variant already fixed, only the left side of the pair gets f
         { key: 'ArrowRight' },
     );
 
-    expect(pillLabels()).toEqual(['a31%', 'b34%', 'c35%']);
-    expect(fixedWeightsOnBar()).toEqual(['31%', '35%']);
+    expect(pillLabels()).toEqual(['a31%', 'b29%', 'c40%']);
+    expect(fixedWeightsOnBar()).toEqual(['31%', '40%']);
 });
 
 test('strategyVariantsAreValid accepts an empty list and rejects duplicate names and wrong weight sums', () => {
@@ -277,4 +239,35 @@ test('a notice passed to the variants is shown with them', async () => {
     );
 
     expect(await screen.findByText('Mind the variants')).toBeInTheDocument();
+});
+
+describe('variant sorting', () => {
+    test('sorts variants alphabetically, empty variants at the end', () => {
+        const input = [variant(''), variant('b'), variant(''), variant('a')];
+        const sorted = input.toSorted(compareVariantNames);
+        expect(sorted).toEqual([
+            variant('a'),
+            variant('b'),
+            variant(''),
+            variant(''),
+        ]);
+    });
+    test('empty variants are not reordered on sorting', () => {
+        const nameless = (n: number) => variant('', n);
+        const input = [
+            nameless(1),
+            variant('b'),
+            nameless(2),
+            nameless(3),
+            variant('a'),
+        ];
+        const sorted = input.toSorted(compareVariantNames);
+        expect(sorted).toEqual([
+            variant('a'),
+            variant('b'),
+            nameless(1),
+            nameless(2),
+            nameless(3),
+        ]);
+    });
 });

@@ -8,6 +8,7 @@ import {
     isEnumSchema,
     isNumericSchema,
     isObjectWithPropertiesSchema,
+    rootJsonTypeOf,
     withoutNull,
 } from 'component/common/SchemaForm/schemaMatchers.ts';
 import { isPlainObject } from 'utils/plainObject';
@@ -97,7 +98,7 @@ const firstArray = (...candidates: unknown[]): unknown[] =>
 export const formValueWithExamplesAsDefaults = (
     schema: JsonSchemaProperty,
 ): unknown =>
-    schema.type === 'array'
+    rootJsonTypeOf(schema) === 'array'
         ? firstArray(schema.default, firstExample(schema))
         : resolvedFormValue(
               schema,
@@ -106,7 +107,7 @@ export const formValueWithExamplesAsDefaults = (
           );
 
 export const defaultPayloadValue = (schema: JsonSchemaProperty): unknown =>
-    schema.type === 'array'
+    rootJsonTypeOf(schema) === 'array'
         ? firstArray(schema.default)
         : resolvedFormValue(schema, ({ propSchema, required }) =>
               required ? emptyValueForProperty(propSchema) : undefined,

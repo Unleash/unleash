@@ -4,7 +4,8 @@ import { ErrorBoundary } from 'react-error-boundary';
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema';
 import { SchemaForm } from 'component/common/SchemaForm/SchemaForm.tsx';
 import { formValueWithExamplesAsDefaults } from 'component/common/SchemaForm/schemaFormValues.ts';
-import { isStructuredSchema } from 'component/common/SchemaForm/schemaMatchers.ts';
+import { rootJsonTypeOf } from 'component/common/SchemaForm/schemaMatchers.ts';
+import { isPlainObject } from 'utils/plainObject';
 import type { SchemaParseResult } from './schemaParseResult.ts';
 
 const StyledPreview = styled('div')(({ theme }) => ({
@@ -60,7 +61,7 @@ export const PayloadSchemaPreview = ({
     }
 
     const schema = parseResult.value;
-    if (!isStructuredSchema(schema)) {
+    if (!isPlainObject(schema) || !rootJsonTypeOf(schema)) {
         return <UnsupportedSchemaFallback />;
     }
 

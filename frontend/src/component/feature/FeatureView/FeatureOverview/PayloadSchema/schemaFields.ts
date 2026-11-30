@@ -1,4 +1,5 @@
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema';
+import { withoutNull } from 'component/common/SchemaForm/schemaMatchers.ts';
 
 export interface SchemaFields {
     fieldNames: string[];
@@ -9,7 +10,9 @@ export const schemaFields = (schema?: JsonSchemaProperty): SchemaFields => {
     return Object.entries(schema?.properties ?? {}).reduce<SchemaFields>(
         (summary, [name, property]) => {
             const nested =
-                property.type === 'object' ? schemaFields(property) : null;
+                withoutNull(property).schema.type === 'object'
+                    ? schemaFields(property)
+                    : null;
 
             return {
                 fieldNames: [

@@ -47,6 +47,23 @@ test('a nested object counts as its leaf fields, not as a field itself', () => {
     });
 });
 
+test('a nullable nested object counts as its leaf fields too', () => {
+    const schema: JsonSchemaProperty = {
+        type: 'object',
+        properties: {
+            address: {
+                type: ['object', 'null'],
+                properties: { city: { type: 'string' } },
+            },
+        },
+    };
+
+    expect(schemaFields(schema)).toEqual({
+        fieldNames: ['city'],
+        hasAdditionalProperties: false,
+    });
+});
+
 test('an empty nested object is not a field', () => {
     const schema: JsonSchemaProperty = {
         type: 'object',

@@ -158,6 +158,22 @@ test('under a root array schema, only an array payload can be edited as a form',
     expect(screen.getByRole('button', { name: 'Form' })).toBeDisabled();
 });
 
+test('under a nullable root array schema, an array payload is edited as a form', () => {
+    render(
+        <PayloadValueField
+            {...defaultProps}
+            payloadSchema={{
+                type: ['array', 'null'],
+                items: { type: 'string' },
+            }}
+            value={{ type: 'json', value: '["eu"]' }}
+            onChange={() => {}}
+        />,
+    );
+
+    expect(screen.getByLabelText('Items 1')).toHaveValue('eu');
+});
+
 test('shows the raw JSON editor instead of the toggle when no schema is given', () => {
     render(
         <PayloadValueField

@@ -357,6 +357,40 @@ test('previews a root array schema as a list seeded with its first example', () 
     expect(screen.getByLabelText('Items 2')).toHaveValue('us');
 });
 
+test('previews a nullable root array schema as a list', () => {
+    render(
+        <PayloadSchemaPreview
+            parseResult={{
+                state: 'parsed',
+                value: {
+                    type: ['array', 'null'],
+                    items: { type: 'string' },
+                    examples: [['eu']],
+                },
+            }}
+        />,
+    );
+
+    expect(screen.getByLabelText('Items 1')).toHaveValue('eu');
+});
+
+test('previews a nullable root object schema as a form of its properties', () => {
+    render(
+        <PayloadSchemaPreview
+            parseResult={{
+                state: 'parsed',
+                value: {
+                    type: ['object', 'null'],
+                    properties: { name: { type: 'string', title: 'Name' } },
+                    examples: [{ name: 'Ada' }],
+                },
+            }}
+        />,
+    );
+
+    expect(screen.getByLabelText('Name')).toHaveValue('Ada');
+});
+
 test('explains the missing preview differently for an empty schema, broken JSON and a schema that is neither an object nor an array', () => {
     const { rerender } = render(
         <PayloadSchemaPreview parseResult={{ state: 'empty' }} />,

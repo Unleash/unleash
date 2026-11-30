@@ -11,6 +11,10 @@ import {
 import Input from 'component/common/Input/Input.tsx';
 import type { EditorStyle } from 'component/common/ReactJSONEditor/ReactJSONEditor.tsx';
 import { SchemaForm } from 'component/common/SchemaForm/SchemaForm.tsx';
+import {
+    type RootJsonType,
+    rootJsonTypeOf,
+} from 'component/common/SchemaForm/schemaMatchers.ts';
 import { isPlainObject } from 'utils/plainObject';
 import type { IPayload } from 'interfaces/featureToggle.ts';
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema.ts';
@@ -93,11 +97,6 @@ const CompactToggleButton = styled(ToggleButton)(({ theme }) => ({
     padding: theme.spacing(0.25, 1),
     lineHeight: 1.5,
 }));
-
-type RootJsonType = 'object' | 'array';
-
-const rootJsonTypeOf = (schema?: JsonSchemaProperty): RootJsonType =>
-    schema?.type === 'array' ? 'array' : 'object';
 
 const rootJsonTypes: Record<
     RootJsonType,
@@ -226,7 +225,8 @@ export const PayloadValueField = ({
     onBlur,
 }: PayloadValueFieldProps) => {
     const schemaActive = Boolean(payloadSchema);
-    const rootJsonType = rootJsonTypeOf(payloadSchema);
+    const rootJsonType =
+        (payloadSchema && rootJsonTypeOf(payloadSchema)) ?? 'object';
     const jsonFormValue = jsonFormValueFor(value, rootJsonType);
 
     const [jsonEditMode, setJsonEditMode] = useState<JsonEditMode>(

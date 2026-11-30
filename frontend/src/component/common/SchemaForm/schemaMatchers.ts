@@ -1,13 +1,5 @@
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema';
 
-export const isStructuredSchema = (
-    schema: unknown,
-): schema is JsonSchemaProperty & { type: 'object' | 'array' } => {
-    if (typeof schema !== 'object' || schema === null) return false;
-    const { type } = schema as { type?: unknown };
-    return type === 'object' || type === 'array';
-};
-
 export type SchemaMatcher = (schema: JsonSchemaProperty) => boolean;
 
 export const withoutNull = (
@@ -27,6 +19,15 @@ export const withoutNull = (
         },
         emptyValue: null,
     };
+};
+
+export type RootJsonType = 'object' | 'array';
+
+export const rootJsonTypeOf = (
+    schema: JsonSchemaProperty,
+): RootJsonType | undefined => {
+    const { type } = withoutNull(schema).schema;
+    return type === 'object' || type === 'array' ? type : undefined;
 };
 
 export const isPlainStringOrNumberSchema: SchemaMatcher = (schema) =>

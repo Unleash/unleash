@@ -220,18 +220,21 @@ test('a root array starts from its default, then its first example, then no item
     );
 });
 
-test('defaultPayloadValue starts a root array from its default, ignoring examples', () => {
+test.each([
+    ['array'],
+    [['array', 'null']],
+])('defaultPayloadValue starts a root array of type %j from its default, ignoring examples', (type) => {
     const items = { type: 'string' };
 
     expect(
         defaultPayloadValue({
-            type: 'array',
+            type,
             items,
             default: ['default'],
         }),
     ).toEqual(['default']);
     expect(
-        defaultPayloadValue({ type: 'array', items, examples: [['example']] }),
+        defaultPayloadValue({ type, items, examples: [['example']] }),
     ).toEqual([]);
 });
 

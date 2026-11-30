@@ -9,7 +9,11 @@ import {
 import { visuallyHidden } from '@mui/utils';
 import Input from 'component/common/Input/Input';
 import GeneralSelect from 'component/common/GeneralSelect/GeneralSelect';
-import { isNumericSchema, withoutNull } from './schemaMatchers.ts';
+import {
+    isNumericSchema,
+    rootJsonTypeOf,
+    withoutNull,
+} from './schemaMatchers.ts';
 import {
     type SchemaRendererName,
     schemaRendererName,
@@ -251,7 +255,7 @@ interface ISchemaFormProps {
 }
 
 export const SchemaForm = ({ schema, value, onChange }: ISchemaFormProps) =>
-    schema.type === 'array' ? (
+    rootJsonTypeOf(schema) === 'array' ? (
         <SchemaFormField
             name='Items'
             schema={schema}

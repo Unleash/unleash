@@ -31,7 +31,7 @@ import {
 } from '../../FeatureStrategy/FeatureStrategyForm/formFocus.tsx';
 
 const SliderArea = styled('div')(({ theme }) => ({
-    padding: theme.spacing(1, 3, 3),
+    padding: theme.spacing(1, 2, 3),
 }));
 
 const AdvancedSettingsAccordion = styled(Accordion)({
@@ -49,7 +49,7 @@ const advancedSettingsSummarySlotProps = {
         sx: {
             flexDirection: 'row-reverse',
             gap: 1.5,
-            paddingInline: 3,
+            paddingInline: 2,
             minHeight: 0,
             color: 'text.secondary',
             fontSize: 'body1.fontSize',
@@ -71,7 +71,7 @@ const Settings = styled(AccordionDetails)(({ theme }) => ({
     columnGap: theme.spacing(4),
     rowGap: theme.spacing(3),
     alignItems: 'start',
-    padding: theme.spacing(1, 3, 3),
+    padding: theme.spacing(1, 2, 3),
     '@container (max-width: 600px)': {
         gridTemplateColumns: '1fr',
     },

@@ -17,11 +17,20 @@ const StyledSlider = withStyles(Slider, (theme) => ({
     valueLabel: {},
     track: {
         height: 8,
+        border: 'none',
         borderRadius: theme.shape.borderRadius,
     },
     rail: {
         height: 8,
         borderRadius: theme.shape.borderRadius,
+    },
+    markLabel: {
+        '&[data-index="0"]': {
+            transform: 'none',
+        },
+        [`&[data-index="${marks.length - 1}"]`]: {
+            transform: 'translateX(-100%)',
+        },
     },
 }));
 
@@ -29,14 +38,19 @@ const StyledSliderContainer = styled(Box)(({ theme }) => ({
     display: 'flex',
     alignItems: 'center',
     width: '100%',
-    gap: theme.spacing(4),
+    gap: theme.spacing(2),
     marginBottom: theme.spacing(1),
+    [theme.breakpoints.down('sm')]: {
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        gap: theme.spacing(1.5),
+    },
 }));
 
 const StyledInputBox = styled(Box)(({ theme }) => ({
     display: 'flex',
     alignItems: 'center',
-    width: '100px',
+    width: '90px',
     flexShrink: 0,
 }));
 
@@ -152,6 +166,10 @@ export const RolloutSlider = ({
 
     const valuetext = (value: number) => `${value}%`;
 
+    const thumbInsideTrack = {
+        transform: `translate(-${displayedValue}%, -50%)`,
+    };
+
     return (
         <StyledSliderContainer>
             <SliderContent>
@@ -167,6 +185,7 @@ export const RolloutSlider = ({
                     onChange={handleSliderDrag}
                     onChangeCommitted={handleSliderRelease}
                     disabled={disabled}
+                    slotProps={{ thumb: { style: thumbInsideTrack } }}
                 />
             </SliderContent>
             <StyledInputBox>
@@ -186,7 +205,8 @@ export const RolloutSlider = ({
                             sx: {
                                 position: 'absolute',
                                 top: '100%',
-                                right: 0,
+                                left: { xs: 0, sm: 'auto' },
+                                right: { xs: 'auto', sm: 0 },
                                 whiteSpace: 'nowrap',
                             },
                         },

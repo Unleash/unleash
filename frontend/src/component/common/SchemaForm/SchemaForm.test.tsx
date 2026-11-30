@@ -26,6 +26,7 @@ const schema = {
             title: 'Region',
             enum: ['eu', 'us', null],
         },
+        mixed: { title: 'Mixed' },
     },
 };
 
@@ -63,7 +64,7 @@ test('editing one field keeps the value of every other field, including fields n
     expect(screen.getByLabelText('Zip')).toHaveValue('0150');
 });
 
-test('each field stores and shows its input as its schema declares, offering a single None option for an enum that can be empty or null', async () => {
+test('each field stores and shows its input as its schema declares, offering a single None option for an enum that can be empty or null and no input for a property without a type', async () => {
     let saved: unknown;
     render(
         <StatefulSchemaForm
@@ -93,6 +94,7 @@ test('each field stores and shows its input as its schema declares, offering a s
         size: '',
         region: null,
     });
+    expect(screen.queryByLabelText('Mixed')).not.toBeInTheDocument();
     expect(screen.getByLabelText('Until')).toHaveValue('2026-10-09T04:00');
     await userEvent.click(screen.getByLabelText('Region'));
     expect(screen.getByRole('option', { name: 'None' })).toHaveAttribute(

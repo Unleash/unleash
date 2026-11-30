@@ -33,8 +33,7 @@ export const isPlainStringOrNumberSchema: SchemaMatcher = (schema) =>
     !Array.isArray(schema.enum) &&
     !Array.isArray(schema.anyOf) &&
     !Array.isArray(schema.oneOf) &&
-    (schema.type === undefined ||
-        schema.type === 'string' ||
+    (schema.type === 'string' ||
         schema.type === 'number' ||
         schema.type === 'integer');
 

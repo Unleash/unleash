@@ -391,6 +391,27 @@ test('previews a nullable root object schema as a form of its properties', () =>
     expect(screen.getByLabelText('Name')).toHaveValue('Ada');
 });
 
+test('previews a root dictionary schema as key/value entries seeded with its first example', () => {
+    render(
+        <PayloadSchemaPreview
+            parseResult={{
+                state: 'parsed',
+                value: {
+                    type: 'object',
+                    additionalProperties: { type: 'string' },
+                    examples: [{ api: 'debug' }],
+                },
+            }}
+        />,
+    );
+
+    expect(screen.getByLabelText('Key')).toHaveValue('api');
+    expect(screen.getByLabelText('Value')).toHaveValue('debug');
+    expect(
+        screen.getByRole('button', { name: 'Remove Entries 1' }),
+    ).toBeInTheDocument();
+});
+
 test('explains the missing preview differently for an empty schema, broken JSON and a schema that is neither an object nor an array', () => {
     const { rerender } = render(
         <PayloadSchemaPreview parseResult={{ state: 'empty' }} />,

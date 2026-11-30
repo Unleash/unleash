@@ -238,6 +238,51 @@ test.each([
     ).toEqual([]);
 });
 
+test('a root dictionary starts from its default, then its first example, then no entries', () => {
+    const additionalProperties = { type: 'string' };
+
+    expect(
+        formValueWithExamplesAsDefaults({
+            type: 'object',
+            additionalProperties,
+            default: { a: 'default' },
+            examples: [{ a: 'example' }],
+        }),
+    ).toEqual({ a: 'default' });
+    expect(
+        formValueWithExamplesAsDefaults({
+            type: 'object',
+            additionalProperties,
+            examples: [{ a: 'example' }],
+        }),
+    ).toEqual({ a: 'example' });
+    expect(
+        formValueWithExamplesAsDefaults({
+            type: 'object',
+            additionalProperties,
+        }),
+    ).toEqual({});
+});
+
+test('defaultPayloadValue starts a root dictionary from its default, ignoring examples', () => {
+    const additionalProperties = { type: 'string' };
+
+    expect(
+        defaultPayloadValue({
+            type: 'object',
+            additionalProperties,
+            default: { a: 'default' },
+        }),
+    ).toEqual({ a: 'default' });
+    expect(
+        defaultPayloadValue({
+            type: 'object',
+            additionalProperties,
+            examples: [{ a: 'example' }],
+        }),
+    ).toEqual({});
+});
+
 test('a cleared field stores an empty string where its schema accepts one', () => {
     expect(valueFromInput({ type: 'string' }, '')).toBe('');
     expect(valueFromInput({ type: 'string', enum: ['', 's'] }, '')).toBe('');

@@ -9,12 +9,10 @@ import {
 import { visuallyHidden } from '@mui/utils';
 import Input from 'component/common/Input/Input';
 import GeneralSelect from 'component/common/GeneralSelect/GeneralSelect';
+import { isNumericSchema, withoutNull } from './schemaMatchers.ts';
 import {
-    isNumericSchema,
-    rootJsonTypeOf,
-    withoutNull,
-} from './schemaMatchers.ts';
-import {
+    type RootRendererName,
+    rootRendererName,
     type SchemaRendererName,
     schemaRendererName,
 } from './schemaRenderers.ts';
@@ -254,10 +252,16 @@ interface ISchemaFormProps {
     onChange: (value: unknown) => void;
 }
 
-export const SchemaForm = ({ schema, value, onChange }: ISchemaFormProps) =>
-    rootJsonTypeOf(schema) === 'array' ? (
+const rootCollectionNames: Partial<Record<RootRendererName, string>> = {
+    array: 'Items',
+    dictionary: 'Entries',
+};
+
+export const SchemaForm = ({ schema, value, onChange }: ISchemaFormProps) => {
+    const collectionName = rootCollectionNames[rootRendererName(schema)];
+    return collectionName ? (
         <SchemaFormField
-            name='Items'
+            name={collectionName}
             schema={schema}
             value={value}
             onChange={onChange}
@@ -269,3 +273,4 @@ export const SchemaForm = ({ schema, value, onChange }: ISchemaFormProps) =>
             onChange={onChange}
         />
     );
+};

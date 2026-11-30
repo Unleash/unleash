@@ -7,6 +7,7 @@ import {
     isEnumSchema,
     isObjectWithPropertiesSchema,
     isPlainStringOrNumberSchema,
+    rootJsonTypeOf,
     type SchemaMatcher,
     withoutNull,
 } from './schemaMatchers.ts';
@@ -44,4 +45,17 @@ export const schemaRendererName = (
         return undefined;
     }
     return schemaRenderers.find(({ matches }) => matches(schema))?.name;
+};
+
+export type RootRendererName = Extract<
+    SchemaRendererName,
+    'group' | 'array' | 'dictionary'
+>;
+
+export const rootRendererName = (
+    schema: JsonSchemaProperty,
+): RootRendererName => {
+    if (rootJsonTypeOf(schema) === 'array') return 'array';
+    if (schemaRendererName(schema) === 'dictionary') return 'dictionary';
+    return 'group';
 };

@@ -8,9 +8,9 @@ import {
     isEnumSchema,
     isNumericSchema,
     isObjectWithPropertiesSchema,
-    rootJsonTypeOf,
     withoutNull,
 } from 'component/common/SchemaForm/schemaMatchers.ts';
+import { rootRendererName } from 'component/common/SchemaForm/schemaRenderers.ts';
 import { isPlainObject } from 'utils/plainObject';
 import { parseDateValue, parseValidDate } from 'component/common/util.ts';
 
@@ -95,23 +95,38 @@ const resolvedFormValue = (
 const firstArray = (...candidates: unknown[]): unknown[] =>
     candidates.find(Array.isArray) ?? [];
 
+const firstRecord = (...candidates: unknown[]): Record<string, unknown> =>
+    candidates.find(isPlainObject) ?? {};
+
 export const formValueWithExamplesAsDefaults = (
     schema: JsonSchemaProperty,
-): unknown =>
-    rootJsonTypeOf(schema) === 'array'
-        ? firstArray(schema.default, firstExample(schema))
-        : resolvedFormValue(
-              schema,
-              ({ propSchema, key, rootExample }) =>
-                  firstExample(propSchema) ?? rootExample[key],
-          );
+): unknown => {
+    switch (rootRendererName(schema)) {
+        case 'array':
+            return firstArray(schema.default, firstExample(schema));
+        case 'dictionary':
+            return firstRecord(schema.default, firstExample(schema));
+        case 'group':
+            return resolvedFormValue(
+                schema,
+                ({ propSchema, key, rootExample }) =>
+                    firstExample(propSchema) ?? rootExample[key],
+            );
+    }
+};
 
-export const defaultPayloadValue = (schema: JsonSchemaProperty): unknown =>
-    rootJsonTypeOf(schema) === 'array'
-        ? firstArray(schema.default)
-        : resolvedFormValue(schema, ({ propSchema, required }) =>
-              required ? emptyValueForProperty(propSchema) : undefined,
-          );
+export const defaultPayloadValue = (schema: JsonSchemaProperty): unknown => {
+    switch (rootRendererName(schema)) {
+        case 'array':
+            return firstArray(schema.default);
+        case 'dictionary':
+            return firstRecord(schema.default);
+        case 'group':
+            return resolvedFormValue(schema, ({ propSchema, required }) =>
+                required ? emptyValueForProperty(propSchema) : undefined,
+            );
+    }
+};
 
 export const toDateTimeInputValue = (value: unknown): string =>
     typeof value === 'string' && parseValidDate(value)

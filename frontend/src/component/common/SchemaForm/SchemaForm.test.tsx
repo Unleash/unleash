@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { fireEvent, screen } from '@testing-library/react';
+import { fireEvent, screen, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { expect, test } from 'vitest';
 import { render } from 'utils/testRenderer';
@@ -120,4 +120,67 @@ test('a root array schema is edited as a list of items', async () => {
     await userEvent.type(screen.getByLabelText('Items 2'), 'u');
 
     expect(saved).toEqual(['eu', 'u']);
+});
+
+test('an array item is rendered and added like a property with the same schema', async () => {
+    let saved: unknown;
+    render(
+        <SchemaForm
+            schema={{
+                type: 'object',
+                properties: {
+                    offices: {
+                        type: 'array',
+                        title: 'Offices',
+                        items: {
+                            type: ['object', 'null'],
+                            properties: {
+                                city: { type: 'string', title: 'City' },
+                            },
+                        },
+                    },
+                    branches: {
+                        type: 'array',
+                        title: 'Branches',
+                        items: {
+                            type: 'object',
+                            properties: {
+                                town: { type: 'string', title: 'Town' },
+                                postcode: {
+                                    type: 'string',
+                                    title: 'Postcode',
+                                },
+                            },
+                            oneOf: [
+                                { required: ['town'] },
+                                { required: ['postcode'] },
+                            ],
+                        },
+                    },
+                },
+            }}
+            value={{ offices: [null], branches: [{}] }}
+            onChange={(next) => {
+                saved = next;
+            }}
+        />,
+    );
+
+    expect(
+        screen.queryByRole('group', { name: 'Offices 1' }),
+    ).not.toBeInTheDocument();
+    expect(screen.queryByLabelText('Town')).not.toBeInTheDocument();
+    expect(screen.getByText('Branches 1:')).toBeInTheDocument();
+    await userEvent.type(screen.getByLabelText('City'), 'O');
+    await userEvent.click(
+        within(screen.getByRole('group', { name: 'Offices' })).getByRole(
+            'button',
+            { name: 'Add item' },
+        ),
+    );
+
+    expect(saved).toEqual({
+        offices: [{ city: 'O' }, {}],
+        branches: [{}],
+    });
 });

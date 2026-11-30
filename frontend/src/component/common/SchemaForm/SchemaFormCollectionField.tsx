@@ -4,7 +4,7 @@ import { visuallyHidden } from '@mui/utils';
 import AddIcon from '@mui/icons-material/Add';
 import DeleteOutlinedIcon from '@mui/icons-material/DeleteOutlined';
 import Input from 'component/common/Input/Input';
-import { isObjectWithPropertiesSchema } from './schemaMatchers.ts';
+import { schemaRendererName } from './schemaRenderers.ts';
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema';
 import { SchemaFormField, SchemaFormFields } from './SchemaForm.tsx';
 import { SchemaFieldDescription } from './SchemaFieldDescription.tsx';
@@ -71,7 +71,7 @@ const RemoveButton = styled(IconButton)(({ theme }) => ({
 
 const defaultItemValue = (itemSchema: JsonSchemaProperty): unknown => {
     if (itemSchema.default !== undefined) return itemSchema.default;
-    if (isObjectWithPropertiesSchema(itemSchema)) return {};
+    if (schemaRendererName(itemSchema) === 'group') return {};
     return undefined;
 };
 
@@ -186,7 +186,7 @@ const SchemaFormArrayItem = ({
     onChange,
     removeButton,
 }: ISchemaFormArrayItemProps) => {
-    if (isObjectWithPropertiesSchema(itemSchema)) {
+    if (schemaRendererName(itemSchema) === 'group') {
         return (
             <StyledArrayItem>
                 <StyledArrayItemRow>

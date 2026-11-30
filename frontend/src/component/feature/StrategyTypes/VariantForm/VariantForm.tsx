@@ -111,13 +111,22 @@ const payloadOptions = [
     { key: 'number', label: 'number' },
 ];
 
-const emptyPayload = (isNew: boolean, schema?: JsonSchemaProperty): IPayload =>
-    isNew && schema
-        ? {
-              type: 'json',
-              value: JSON.stringify(defaultPayloadValue(schema), null, 2),
-          }
-        : { type: 'string', value: '' };
+const emptyPayload = (
+    isNew: boolean,
+    schema?: JsonSchemaProperty,
+): IPayload => {
+    if (!isNew || !schema) {
+        return { type: 'string', value: '' };
+    }
+    const defaultValue = defaultPayloadValue(schema);
+    return {
+        type: 'json',
+        value:
+            defaultValue === undefined
+                ? ''
+                : JSON.stringify(defaultValue, null, 2),
+    };
+};
 
 enum ErrorField {
     NAME = 'name',

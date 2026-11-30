@@ -412,7 +412,7 @@ test('previews a root dictionary schema as key/value entries seeded with its fir
     ).toBeInTheDocument();
 });
 
-test('explains the missing preview differently for an empty schema, broken JSON and a schema that is neither an object nor an array', () => {
+test('explains the missing preview differently for an empty schema, broken JSON and a schema the form cannot display', () => {
     const { rerender } = render(
         <PayloadSchemaPreview parseResult={{ state: 'empty' }} />,
     );
@@ -423,7 +423,7 @@ test('explains the missing preview differently for an empty schema, broken JSON 
 
     rerender(
         <PayloadSchemaPreview
-            parseResult={{ state: 'parsed', value: { type: 'string' } }}
+            parseResult={{ state: 'parsed', value: { type: 'array' } }}
         />,
     );
     expect(

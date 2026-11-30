@@ -125,6 +125,8 @@ export const defaultPayloadValue = (schema: JsonSchemaProperty): unknown => {
             return resolvedFormValue(schema, ({ propSchema, required }) =>
                 required ? emptyValueForProperty(propSchema) : undefined,
             );
+        case undefined:
+            return undefined;
     }
 };
 

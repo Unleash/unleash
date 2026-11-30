@@ -87,6 +87,31 @@ test("initializes a new variant's JSON payload from the schema's default values"
     });
 });
 
+test("a new variant starts with no payload when the schema can't be shown as a form", async () => {
+    enablePayloadSchemas();
+    let updatedVariant: StrategyVariantEdit | undefined;
+    render(
+        <GatedVariantForm
+            variant={defaultVariant}
+            variants={[defaultVariant]}
+            updateVariant={(updated) => {
+                updatedVariant = updated;
+            }}
+            changeWeight={() => {}}
+            removeVariant={() => {}}
+            payloadSchema={{
+                type: 'object',
+                properties: { name: { type: 'string' } },
+                required: ['name'],
+                oneOf: [{ const: 'Alice' }, { const: 'Bob' }],
+            }}
+        />,
+    );
+
+    await screen.findByRole('button', { name: 'Form' });
+    expect(updatedVariant).toMatchObject({ payload: undefined });
+});
+
 test("keeps an existing variant's missing payload as a plain string when a payload schema is active", async () => {
     enablePayloadSchemas();
     const variant = { ...defaultVariant, new: false };

@@ -262,7 +262,8 @@ const rootCollectionNames: Partial<Record<RootRendererName, string>> = {
 };
 
 export const SchemaForm = ({ schema, value, onChange }: ISchemaFormProps) => {
-    const collectionName = rootCollectionNames[rootRendererName(schema)];
+    const rootName = rootRendererName(schema);
+    const collectionName = rootName && rootCollectionNames[rootName];
     return collectionName ? (
         <SchemaFormField
             name={collectionName}

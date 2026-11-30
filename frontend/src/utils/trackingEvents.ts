@@ -108,7 +108,8 @@ export type CustomEvents =
     | 'prod-guard'
     | 'list-filters'
     | 'event-log'
-    | 'tags';
+    | 'tags'
+    | 'flag-payload-schema';
 
 /**
  * One verb per meaning. A new verb is only added when it is not a synonym of one already here:

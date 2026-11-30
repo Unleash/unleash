@@ -15,6 +15,7 @@ import {
     useInferredPayloadSchema,
 } from 'hooks/api/getters/useInferredPayloadSchema/useInferredPayloadSchema';
 import { useRequiredPathParam } from 'hooks/useRequiredPathParam';
+import { useTracking } from 'hooks/useTracking';
 import useToast from 'hooks/useToast';
 import type { IFeatureToggle } from 'interfaces/featureToggle';
 import { formatUnknownError } from 'utils/formatUnknownError';
@@ -24,6 +25,11 @@ import type { PayloadSchemaTemplate } from './payloadSchemaTemplates';
 import { PayloadSchemaVariantExamples } from './PayloadSchemaVariantExamples.tsx';
 import { parseJson, type SchemaParseResult } from './schemaParseResult.ts';
 import { usePayloadSchemaForm } from './usePayloadSchemaForm.ts';
+import {
+    createPayloadSchemaTracking,
+    editPayloadSchemaTracking,
+    selectPayloadSchemaSourceTracking,
+} from './payloadSchemaTracking.ts';
 
 const LazyReactJSONEditor = React.lazy(
     () => import('component/common/ReactJSONEditor/ReactJSONEditor'),
@@ -137,6 +143,10 @@ const PayloadSchemaForm = ({
     const navigate = useNavigate();
     const staged = usePayloadSchemaForm(feature.payloadSchema);
     const isCreateMode = !feature.payloadSchema;
+    const trackForm = useTracking(
+        isCreateMode ? createPayloadSchemaTracking : editPayloadSchemaTracking,
+    );
+    const trackSelectSource = useTracking(selectPayloadSchemaSourceTracking);
     const [selection, setSelection] = useState<
         ActiveSource | { source: false }
     >(isCreateMode ? { source: 'examples', drafts: {} } : { source: false });
@@ -170,11 +180,13 @@ const PayloadSchemaForm = ({
     const canApplyDraft =
         draftSchema !== undefined && !dequal(draftSchema, staged.parsedSchema);
 
-    const selectSource = (source: SchemaSource) =>
+    const selectSource = (source: SchemaSource) => {
+        trackSelectSource('succeeded', { source });
         setSelection({
             source,
             drafts: selection.source ? selection.drafts : {},
         });
+    };
 
     const closeSource = () => setSelection({ source: false });
 
@@ -192,9 +204,16 @@ const PayloadSchemaForm = ({
     const closeSidebar = () =>
         navigate(formatFeaturePath(projectId, featureId));
 
+    const cancelSidebar = () => {
+        trackForm('dismissed', { method: 'cancel-button' });
+        closeSidebar();
+    };
+
     const saveAndClose = async () => {
         try {
-            const next = await staged.save(upsertPayloadSchema);
+            const next = await staged.save((schema) =>
+                trackForm.mutation(() => upsertPayloadSchema(schema)),
+            );
             if (next.status === 'saved') {
                 setToastData({ type: 'success', text: 'Payload schema saved' });
                 refetchFeature();
@@ -258,7 +277,7 @@ const PayloadSchemaForm = ({
             description=''
             footer={
                 <StyledButtons>
-                    <Button onClick={closeSidebar}>Cancel</Button>
+                    <Button onClick={cancelSidebar}>Cancel</Button>
                     <PermissionButton
                         permission={UPDATE_FEATURE}
                         projectId={projectId}

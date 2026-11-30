@@ -24,6 +24,10 @@ import { FeatureSetupBanner } from './FeatureSetupBanner.tsx';
 import { getFeatureSetupStage } from './getFeatureSetupStage.ts';
 import { useUiFlag } from 'hooks/useUiFlag';
 import { PayloadSchemaSidebar } from './PayloadSchema/PayloadSchemaSidebar.tsx';
+import {
+    createPayloadSchemaTracking,
+    editPayloadSchemaTracking,
+} from './PayloadSchema/payloadSchemaTracking.ts';
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig.ts';
 
 const StyledContainer = styled('div')(({ theme }) => ({
@@ -179,6 +183,11 @@ export const FeatureOverview = ({ header }: FeatureOverviewProps) => {
                                         feature.payloadSchema
                                             ? 'Edit payload schema'
                                             : 'Add payload schema'
+                                    }
+                                    tracking={
+                                        feature.payloadSchema
+                                            ? editPayloadSchemaTracking
+                                            : createPayloadSchemaTracking
                                     }
                                     onClose={onSidebarClose}
                                     open

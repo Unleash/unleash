@@ -10,6 +10,8 @@ import useToast from 'hooks/useToast';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import { ExtraActions } from '../FeatureOverviewMetaData/ExtraActions.tsx';
 import { formatPayloadSchemaPath } from './payloadSchemaPaths.ts';
+import { deletePayloadSchemaTracking } from './payloadSchemaTracking.ts';
+import { useTracking } from 'hooks/useTracking';
 import { schemaFields } from './schemaFields.ts';
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema';
 import {
@@ -48,10 +50,11 @@ const useRemovePayloadSchema = (projectId: string, featureId: string) => {
     });
     const { refetchFeature } = useFeature(projectId, featureId);
     const { setToastData, setToastApiError } = useToast();
+    const trackDelete = useTracking(deletePayloadSchemaTracking);
 
     return async () => {
         try {
-            await deletePayloadSchema();
+            await trackDelete.mutation(deletePayloadSchema);
             setToastData({ type: 'success', text: 'Payload schema removed' });
             await refetchFeature();
         } catch (error) {

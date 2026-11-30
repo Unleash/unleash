@@ -14,6 +14,8 @@ import { SchemaForm } from 'component/common/SchemaForm/SchemaForm.tsx';
 import { isPlainObject } from 'utils/plainObject';
 import type { IPayload } from 'interfaces/featureToggle.ts';
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema.ts';
+import { useTracking } from 'hooks/useTracking';
+import { toggleVariantPayloadEditModeTracking } from 'component/feature/FeatureView/FeatureOverview/PayloadSchema/payloadSchemaTracking.ts';
 
 const LazyReactJSONEditor = React.lazy(
     () => import('component/common/ReactJSONEditor/ReactJSONEditor.tsx'),
@@ -230,6 +232,13 @@ export const PayloadValueField = ({
     const [jsonEditMode, setJsonEditMode] = useState<JsonEditMode>(
         schemaActive ? 'form' : 'json',
     );
+    const trackToggleEditMode = useTracking(
+        toggleVariantPayloadEditModeTracking,
+    );
+    const changeJsonEditMode = (next: JsonEditMode) => {
+        trackToggleEditMode('succeeded', { newState: next });
+        setJsonEditMode(next);
+    };
     const labelId = `${id}-label`;
     const hintId = `${id}-hint`;
 
@@ -246,7 +255,7 @@ export const PayloadValueField = ({
                         </FieldLabelGroup>
                         <JsonEditModeToggle
                             value='form'
-                            onChange={setJsonEditMode}
+                            onChange={changeJsonEditMode}
                         />
                     </>
                 }
@@ -281,7 +290,7 @@ export const PayloadValueField = ({
                         </FieldLabel>
                         <JsonEditModeToggle
                             value='json'
-                            onChange={setJsonEditMode}
+                            onChange={changeJsonEditMode}
                             formOptionDisabledReason={
                                 jsonFormValue === undefined
                                     ? `The value must be a valid JSON ${rootJsonType} to edit it as a form`

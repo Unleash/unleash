@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { createLocalStorage } from '../utils/createLocalStorage.js';
 
 export const useLocalStorageState = <T extends object | string>(
@@ -7,22 +7,31 @@ export const useLocalStorageState = <T extends object | string>(
     timeToLive?: number,
 ) => {
     const initialValueRef = useRef(initialValue);
-    const { value: initialStoredValue, setValue: setStoredValue } = useMemo(
+    const storage = useMemo(
         () => createLocalStorage<T>(key, initialValueRef.current, timeToLive),
         [key, timeToLive],
     );
 
-    const [localValue, setLocalValue] = useState<T>(initialStoredValue);
+    const [value, setValue] = useState<T>(storage.value);
+    const latestValueRef = useRef(value);
 
     useEffect(() => {
-        setStoredValue(localValue);
-    }, [localValue, setStoredValue]);
+        storage.setValue(latestValueRef.current);
+    }, [storage]);
 
-    return [
-        localValue,
-        (value: T | ((prevState: T) => T)) => {
-            setStoredValue(value);
-            setLocalValue(value);
+    const setAndStoreValue = useCallback(
+        (update: T | ((previousValue: T) => T)) => {
+            const nextValue =
+                update instanceof Function
+                    ? update(latestValueRef.current)
+                    : update;
+
+            latestValueRef.current = nextValue;
+            storage.setValue(nextValue);
+            setValue(nextValue);
         },
-    ] as const;
+        [storage],
+    );
+
+    return [value, setAndStoreValue] as const;
 };

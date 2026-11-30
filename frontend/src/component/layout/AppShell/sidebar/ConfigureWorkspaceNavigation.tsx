@@ -2,9 +2,11 @@ import type { FC } from 'react';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { getNavRoutes } from 'component/menu/routes';
 import { normalizeRoutePath } from 'component/common/util';
+import { useShowBadge } from 'component/layout/components/EnterprisePlanBadge/useShowBadge';
 import { useRoutes } from '../../MainLayout/NavigationSidebar/useRoutes.ts';
 import { IconRenderer } from '../../MainLayout/NavigationSidebar/IconRenderer.tsx';
 import { SidebarButton } from './SidebarButton.tsx';
+import { SidebarEnterpriseBadge } from './SidebarEnterpriseBadge.tsx';
 import { SidebarLink } from './SidebarLink.tsx';
 import { SidebarSection } from './SidebarSection.tsx';
 import { sidebarSectionLabels } from './sidebarSectionLabels.ts';
@@ -20,7 +22,8 @@ export const isConfigureWorkspacePage = createPageMatcher(
 export const ConfigureWorkspaceNavigation: FC<{ onBack: () => void }> = ({
     onBack,
 }) => {
-    const { routes } = useRoutes();
+    const { routes } = useRoutes({ includePlanLocked: true });
+    const showBadge = useShowBadge();
 
     return (
         <>
@@ -36,6 +39,11 @@ export const ConfigureWorkspaceNavigation: FC<{ onBack: () => void }> = ({
                         to={route.path}
                         icon={<IconRenderer path={route.path} />}
                         label={route.title}
+                        badge={
+                            showBadge(route.menu.mode) ? (
+                                <SidebarEnterpriseBadge />
+                            ) : null
+                        }
                     />
                 ))}
             </SidebarSection>

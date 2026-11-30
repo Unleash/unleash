@@ -61,6 +61,11 @@ const mockEnterprise = () =>
         environment: 'Enterprise',
     });
 
+const mockOss = () =>
+    testServerRoute(server, '/api/admin/ui-config', {
+        versionInfo: { current: { oss: 'version' } },
+    });
+
 const sidebarHomeLink = () =>
     within(screen.getByRole('navigation', { name: 'Main' })).queryByRole(
         'link',
@@ -564,6 +569,73 @@ test('links every admin setting on enterprise', async () => {
         ['Impact Metrics', '/admin/impact-metrics'],
         ['Event log', '/history'],
     ]);
+});
+
+test('lists the Enterprise-only admin settings that offer an upgrade on OSS, with an Enterprise badge', async () => {
+    mockOss();
+    render(<AppShell>content</AppShell>, { route: '/admin/auth/saml' });
+
+    await screen.findByRole('group', { name: 'Single sign-on' });
+    const adminSettings = within(
+        screen.getByRole('region', { name: 'Admin settings' }),
+    );
+
+    expect(
+        adminSettings.getAllByRole('link').map((link) => link.textContent),
+    ).toEqual([
+        'Admin home',
+        'Service accounts (Enterprise feature)',
+        'Open ID Connect (Enterprise feature)',
+        'SAML 2.0 (Enterprise feature)',
+        'Password login (Enterprise feature)',
+        'SCIM (Enterprise feature)',
+        'Event log',
+    ]);
+});
+
+test('shows the breadcrumbs of an admin setting that offers an upgrade on OSS', async () => {
+    mockOss();
+    render(<AppShell>content</AppShell>, { route: '/admin/auth/saml' });
+
+    await screen.findByRole('group', { name: 'Single sign-on' });
+
+    expect(breadcrumbTrail()).toEqual(['Home', 'Admin settings', 'SAML 2.0']);
+});
+
+test('explains the Enterprise badge in a tooltip on hover', async () => {
+    mockOss();
+    render(<AppShell>content</AppShell>, { route: '/admin/auth/saml' });
+
+    const samlLink = await screen.findByRole('link', {
+        name: 'SAML 2.0 (Enterprise feature)',
+    });
+    await userEvent.hover(within(samlLink).getByText('(Enterprise feature)'));
+
+    expect(await screen.findByRole('tooltip')).toHaveTextContent(
+        'This is an Enterprise feature',
+    );
+});
+
+test('marks Enterprise-only workspace settings with an Enterprise badge on Pro', async () => {
+    testServerRoute(server, '/api/admin/ui-config', {
+        versionInfo: { current: { enterprise: 'version' } },
+        environment: 'Pro',
+    });
+    render(<AppShell>content</AppShell>);
+    await openConfigureWorkspace();
+
+    const configureWorkspace = within(
+        screen.getByRole('region', { name: 'Configure workspace' }),
+    );
+
+    expect(
+        await configureWorkspace.findByRole('link', {
+            name: 'Release templates (Enterprise feature)',
+        }),
+    ).toHaveAttribute('href', '/release-templates');
+    expect(
+        configureWorkspace.getByRole('link', { name: 'Environments' }),
+    ).toBeInTheDocument();
 });
 
 test('highlights the current admin page and its group', async () => {

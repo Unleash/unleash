@@ -6,8 +6,12 @@ import { useAdminRoutes } from './useAdminRoutes.js';
 
 const server = testServerSetup();
 
-const AdminRoutesProbe = () => {
-    const paths = useAdminRoutes().map((r) => r.path);
+const AdminRoutesProbe = ({
+    includePlanLocked,
+}: {
+    includePlanLocked?: boolean;
+}) => {
+    const paths = useAdminRoutes({ includePlanLocked }).map((r) => r.path);
     return (
         <ul>
             {paths.map((p) => (
@@ -51,4 +55,28 @@ test('/admin/license is hidden on cloud', async () => {
     await settleProviders();
 
     expect(screen.queryByText('/admin/license')).not.toBeInTheDocument();
+});
+
+test('waits for ui-config before listing plan-locked items, so Enterprise does not flash them', async () => {
+    testServerRoute(server, '/api/admin/ui-config', {
+        environment: 'Enterprise',
+        versionInfo: { current: { enterprise: 'version' } },
+    });
+    testServerRoute(server, '/api/instance/status', {});
+
+    render(<AdminRoutesProbe includePlanLocked />);
+
+    expect(screen.queryByText('/admin/groups')).not.toBeInTheDocument();
+    expect(await screen.findByText('/admin/groups')).toBeInTheDocument();
+});
+
+test('lists plan-locked items on OSS when asked to', async () => {
+    testServerRoute(server, '/api/admin/ui-config', {
+        versionInfo: { current: { oss: 'version' } },
+    });
+    testServerRoute(server, '/api/instance/status', {});
+
+    render(<AdminRoutesProbe includePlanLocked />);
+
+    expect(await screen.findByText('/admin/groups')).toBeInTheDocument();
 });

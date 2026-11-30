@@ -4,6 +4,7 @@ import { Link, useLocation } from 'react-router';
 import ArrowBackIcon from '@mui/icons-material/ArrowBack';
 import { adminGroups, adminRoutes } from 'component/admin/adminRoutes';
 import { useAdminRoutes } from 'component/admin/useAdminRoutes';
+import { useShowBadge } from 'component/layout/components/EnterprisePlanBadge/useShowBadge';
 import type { INavigationMenuItem } from 'interfaces/route';
 import { IconRenderer as AdminIconRenderer } from '../../MainLayout/AdminMenu/AdminMenuIcons.tsx';
 import { SidebarButton } from './SidebarButton.tsx';
@@ -14,6 +15,7 @@ import {
     sidebarItemStyles,
     SUB_ITEM_INDENT,
 } from './SidebarItem.styles.ts';
+import { SidebarEnterpriseBadge } from './SidebarEnterpriseBadge.tsx';
 import { SidebarList } from './SidebarList.tsx';
 import { SidebarSection } from './SidebarSection.tsx';
 import { sidebarSectionLabels } from './sidebarSectionLabels.ts';
@@ -79,6 +81,7 @@ const AdminNavGroup: FC<{ group: AdminGroup; currentPath?: string }> = ({
     group,
     currentPath,
 }) => {
+    const showBadge = useShowBadge();
     const containsCurrent = group.routes.some(
         (route) => route.path === currentPath,
     );
@@ -115,6 +118,9 @@ const AdminNavGroup: FC<{ group: AdminGroup; currentPath?: string }> = ({
                             {route.path === '/admin/users' ? (
                                 <SidebarPendingAccessRequestsIndicator />
                             ) : null}
+                            {showBadge(route.menu.mode) ? (
+                                <SidebarEnterpriseBadge />
+                            ) : null}
                         </StyledSubLink>
                     ))}
                 </SidebarList>
@@ -127,7 +133,10 @@ export const AdminSettingsNavigation: FC<{ onBack: () => void }> = ({
     onBack,
 }) => {
     const { pathname } = useLocation();
-    const routes = useAdminRoutes().filter((route) => route.menu.adminSettings);
+    const routes = useAdminRoutes({ includePlanLocked: true }).filter(
+        (route) => route.menu.adminSettings,
+    );
+    const showBadge = useShowBadge();
     const currentPath = findCurrentRoute(pathname, routes)?.path;
 
     return (
@@ -162,6 +171,9 @@ export const AdminSettingsNavigation: FC<{ onBack: () => void }> = ({
                                 />
                             </SidebarItemIcon>
                             {entry.route.title}
+                            {showBadge(entry.route.menu.mode) ? (
+                                <SidebarEnterpriseBadge />
+                            ) : null}
                         </StyledLink>
                     ),
                 )}

@@ -112,7 +112,9 @@ const getAppBreadcrumbs = (
 };
 
 const useMenuBreadcrumbs = (pathname: string): PageBreadcrumb[] => {
-    const { mainNavRoutes, adminRoutes } = useRoutes().routes;
+    const { mainNavRoutes, adminRoutes } = useRoutes({
+        includePlanLocked: true,
+    }).routes;
     const visibleLinks = useVisibleAppNavigationLinks();
     const projectBreadcrumbs = useProjectBreadcrumbs(pathname);
 

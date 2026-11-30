@@ -36,5 +36,8 @@ interface IRouteMenu {
     primary?: boolean;
     adminSettings?: boolean;
     mode?: Array<'pro' | 'enterprise'>;
+    // Listed with a badge even when the plan doesn't include the page, because
+    // the page itself shows the upgrade banner then.
+    includeWhenPlanLocked?: boolean;
     billing?: boolean;
 }

@@ -1,12 +1,12 @@
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
 import { getNavRoutes, getPrimaryRoutes } from 'component/menu/routes';
 import { useAdminRoutes } from 'component/admin/useAdminRoutes';
+import { usePlanData } from 'component/admin/usePlanData';
 import { filterByConfig, normalizeRoutePath } from 'component/common/util';
 import {
     filterRoutesByPlanData,
     type PlanData,
 } from 'component/admin/filterRoutesByPlanData';
-import { useInstanceStatus } from 'hooks/api/getters/useInstanceStatus/useInstanceStatus';
 import type { INavigationMenuItem } from 'interfaces/route';
 import type { IUiConfig } from 'interfaces/uiConfig';
 import { useUiFlagEvaluator } from 'hooks/useUiFlag';
@@ -24,19 +24,17 @@ const filterMapRoutes =
             .map(normalizeRoutePath);
     };
 
-export const useRoutes = () => {
-    const { uiConfig, isPro, isEnterprise } = useUiConfig();
-    const { isBilling } = useInstanceStatus();
+export const useRoutes = ({
+    includePlanLocked = false,
+}: {
+    includePlanLocked?: boolean;
+} = {}) => {
+    const { uiConfig } = useUiConfig();
     const routes = getNavRoutes();
-    const adminRoutes = useAdminRoutes();
+    const adminRoutes = useAdminRoutes({ includePlanLocked });
     const primaryRoutes = getPrimaryRoutes();
     const evaluateFlag = useUiFlagEvaluator();
-
-    const planData: PlanData = {
-        enterprise: isEnterprise(),
-        pro: isPro(),
-        billing: isBilling,
-    };
+    const planData = usePlanData({ includePlanLocked });
 
     const processRoutes = filterMapRoutes(uiConfig, evaluateFlag, planData);
 

@@ -3,17 +3,17 @@ import type { INavigationMenuItem } from 'interfaces/route';
 import { useCallback } from 'react';
 
 export const useShowBadge = () => {
-    const { isPro } = useUiConfig();
+    const { isEnterprise } = useUiConfig();
 
     const showBadge = useCallback(
         (mode?: INavigationMenuItem['menu']['mode']) => {
-            return !!(
-                isPro() &&
+            return (
+                !isEnterprise() &&
                 !mode?.includes('pro') &&
-                mode?.includes('enterprise')
+                Boolean(mode?.includes('enterprise'))
             );
         },
-        [isPro],
+        [isEnterprise],
     );
     return showBadge;
 };

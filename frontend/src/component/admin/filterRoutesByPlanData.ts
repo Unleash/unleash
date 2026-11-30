@@ -1,14 +1,16 @@
 import type { INavigationMenuItem } from 'interfaces/route';
 
+export type Plan = 'unknown' | 'oss' | 'pro' | 'enterprise';
+
 export type PlanData = {
-    enterprise: boolean;
-    pro: boolean;
+    plan: Plan;
     billing: boolean;
+    includePlanLocked: boolean;
 };
 
 export const filterRoutesByPlanData = (
     menu: INavigationMenuItem['menu'],
-    { pro, enterprise, billing }: PlanData,
+    { plan, billing, includePlanLocked }: PlanData,
 ): boolean => {
     const mode = menu?.mode;
     if (menu?.billing && !billing) return false;
@@ -17,19 +19,15 @@ export const filterRoutesByPlanData = (
         return true;
     }
 
-    if (pro) {
-        if (mode.includes('pro')) {
+    switch (plan) {
+        case 'unknown':
+            return false;
+        case 'oss':
+            return Boolean(includePlanLocked && menu?.includeWhenPlanLocked);
+        case 'pro':
+            // Pro lists Enterprise-only items too, to show the Enterprise badge.
             return true;
-        }
-
-        if (mode.includes('enterprise')) {
-            return true;
-        }
+        case 'enterprise':
+            return mode.includes('enterprise');
     }
-
-    if (enterprise && mode.includes('enterprise')) {
-        return true;
-    }
-
-    return false;
 };

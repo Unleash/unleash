@@ -30,6 +30,7 @@ export const adminRoutes: INavigationMenuItem[] = [
         menu: {
             adminSettings: true,
             mode: ['enterprise'],
+            includeWhenPlanLocked: true,
         },
         group: 'users',
     },
@@ -39,6 +40,7 @@ export const adminRoutes: INavigationMenuItem[] = [
         menu: {
             adminSettings: true,
             mode: ['enterprise'],
+            includeWhenPlanLocked: true,
         },
         group: 'users',
     },
@@ -48,6 +50,7 @@ export const adminRoutes: INavigationMenuItem[] = [
         menu: {
             adminSettings: true,
             mode: ['enterprise'],
+            includeWhenPlanLocked: true,
         },
         group: 'users',
     },
@@ -57,6 +60,7 @@ export const adminRoutes: INavigationMenuItem[] = [
         menu: {
             adminSettings: true,
             mode: ['enterprise'],
+            includeWhenPlanLocked: true,
         },
         group: 'users',
     },
@@ -66,6 +70,7 @@ export const adminRoutes: INavigationMenuItem[] = [
         menu: {
             adminSettings: true,
             mode: ['enterprise'],
+            includeWhenPlanLocked: true,
         },
         group: 'users',
     },
@@ -77,6 +82,7 @@ export const adminRoutes: INavigationMenuItem[] = [
         menu: {
             adminSettings: true,
             mode: ['enterprise'],
+            includeWhenPlanLocked: true,
         },
     },
 
@@ -98,25 +104,41 @@ export const adminRoutes: INavigationMenuItem[] = [
     {
         path: '/admin/auth/oidc',
         title: 'Open ID Connect',
-        menu: { adminSettings: true, mode: ['enterprise'] },
+        menu: {
+            adminSettings: true,
+            mode: ['enterprise'],
+            includeWhenPlanLocked: true,
+        },
         group: 'sso',
     },
     {
         path: '/admin/auth/saml',
         title: 'SAML 2.0',
-        menu: { adminSettings: true, mode: ['enterprise'] },
+        menu: {
+            adminSettings: true,
+            mode: ['enterprise'],
+            includeWhenPlanLocked: true,
+        },
         group: 'sso',
     },
     {
         path: '/admin/auth/password',
         title: 'Password login',
-        menu: { adminSettings: true, mode: ['enterprise'] },
+        menu: {
+            adminSettings: true,
+            mode: ['enterprise'],
+            includeWhenPlanLocked: true,
+        },
         group: 'sso',
     },
     {
         path: '/admin/auth/scim',
         title: 'SCIM',
-        menu: { adminSettings: true, mode: ['enterprise'] },
+        menu: {
+            adminSettings: true,
+            mode: ['enterprise'],
+            includeWhenPlanLocked: true,
+        },
         group: 'sso',
     },
 
@@ -194,7 +216,11 @@ export const adminRoutes: INavigationMenuItem[] = [
     {
         path: '/admin/banners',
         title: 'Banners',
-        menu: { adminSettings: true, mode: ['enterprise'] },
+        menu: {
+            adminSettings: true,
+            mode: ['enterprise'],
+            includeWhenPlanLocked: true,
+        },
         group: 'instance',
     },
     {

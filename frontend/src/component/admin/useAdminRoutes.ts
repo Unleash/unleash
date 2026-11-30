@@ -1,13 +1,17 @@
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
 import { adminRoutes } from './adminRoutes.js';
-import { useInstanceStatus } from 'hooks/api/getters/useInstanceStatus/useInstanceStatus';
 import { filterRoutesByPlanData } from './filterRoutesByPlanData.js';
+import { usePlanData } from './usePlanData.js';
 import { filterByConfig, normalizeRoutePath } from 'component/common/util';
 import { useUiFlagEvaluator } from 'hooks/useUiFlag';
 
-export const useAdminRoutes = () => {
-    const { uiConfig, isPro, isEnterprise } = useUiConfig();
-    const { isBilling } = useInstanceStatus();
+export const useAdminRoutes = ({
+    includePlanLocked = false,
+}: {
+    includePlanLocked?: boolean;
+} = {}) => {
+    const { uiConfig } = useUiConfig();
+    const planData = usePlanData({ includePlanLocked });
     const evaluateFlag = useUiFlagEvaluator();
     const isCloud = Boolean(evaluateFlag('UNLEASH_CLOUD'));
 
@@ -18,12 +22,6 @@ export const useAdminRoutes = () => {
             return true;
         })
         .filter(filterByConfig(uiConfig, evaluateFlag))
-        .filter((route) =>
-            filterRoutesByPlanData(route?.menu, {
-                enterprise: isEnterprise(),
-                pro: isPro(),
-                billing: isBilling,
-            }),
-        )
+        .filter((route) => filterRoutesByPlanData(route?.menu, planData))
         .map(normalizeRoutePath);
 };

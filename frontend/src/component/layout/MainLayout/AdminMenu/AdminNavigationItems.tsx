@@ -17,10 +17,10 @@ import {
 } from './AdminListItem.tsx';
 import { IconRenderer } from './AdminMenuIcons.tsx';
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
-import { useInstanceStatus } from 'hooks/api/getters/useInstanceStatus/useInstanceStatus';
 import { Link, useLocation } from 'react-router';
 import { filterByConfig } from 'component/common/util';
 import { filterRoutesByPlanData } from 'component/admin/filterRoutesByPlanData';
+import { usePlanData } from 'component/admin/usePlanData';
 import { adminGroups, adminRoutes } from 'component/admin/adminRoutes';
 import { useEffect, useState, type ReactNode } from 'react';
 import type { INavigationMenuItem } from 'interfaces/route';
@@ -155,21 +155,15 @@ export const AdminNavigationItems = ({
     onClick: () => void;
     staticExpanded?: true | undefined;
 }) => {
-    const { uiConfig, isPro, isEnterprise } = useUiConfig();
-    const { isBilling } = useInstanceStatus();
+    const { uiConfig } = useUiConfig();
+    const planData = usePlanData();
     const location = useLocation();
     const showBadge = useShowBadge();
     const evaluateFlag = useUiFlagEvaluator();
 
     const routes = adminRoutes
         .filter(filterByConfig(uiConfig, evaluateFlag))
-        .filter((route) =>
-            filterRoutesByPlanData(route?.menu, {
-                enterprise: isEnterprise(),
-                pro: isPro(),
-                billing: isBilling,
-            }),
-        );
+        .filter((route) => filterRoutesByPlanData(route?.menu, planData));
 
     const findActiveItem = () => {
         const activeItem = routes.find(

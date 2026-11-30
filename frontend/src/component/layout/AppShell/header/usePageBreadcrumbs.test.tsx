@@ -229,7 +229,7 @@ test('shows no breadcrumbs on an admin page outside the admin settings menu', as
 });
 
 test.each([
-    '/admin/groups',
+    '/admin/impact-metrics',
     '/release-templates',
     '/change-requests',
     '/insights',

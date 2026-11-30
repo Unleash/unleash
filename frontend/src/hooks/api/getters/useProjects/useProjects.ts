@@ -6,9 +6,10 @@ import handleErrorResponses from '../httpErrorResponseHandler.js';
 import type { GetProjectsParams, ProjectsSchema } from 'openapi';
 
 export const PROJECTS_KEY = 'api/admin/projects';
+export const ARCHIVED_PROJECTS_KEY = `${PROJECTS_KEY}?archived=true`;
 
 const useProjects = (options: SWRConfiguration & GetProjectsParams = {}) => {
-    const KEY = `${PROJECTS_KEY}${options.archived ? '?archived=true' : ''}`;
+    const KEY = options.archived ? ARCHIVED_PROJECTS_KEY : PROJECTS_KEY;
 
     const fetcher = () => {
         const path = formatApiPath(KEY);

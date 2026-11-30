@@ -2,7 +2,6 @@ import { Dialogue } from 'component/common/Dialogue/Dialogue';
 import type React from 'react';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import useProjectApi from 'hooks/api/actions/useProjectApi/useProjectApi';
-import useProjects from 'hooks/api/getters/useProjects/useProjects';
 import useToast from 'hooks/useToast';
 import { Typography } from '@mui/material';
 import type { Tracking } from 'utils/trackingEvents';
@@ -25,14 +24,12 @@ export const ArchiveProjectDialogue = ({
 }: IDeleteProjectDialogueProps) => {
     const { archiveProject, loading } = useProjectApi();
     const trackArchive = useTracking(tracking);
-    const { refetch: refetchProjectOverview } = useProjects();
     const { setToastData, setToastApiError } = useToast();
 
     const onClick = async (e: React.SyntheticEvent) => {
         e.preventDefault();
         try {
             await trackArchive.mutation(() => archiveProject(project));
-            refetchProjectOverview();
             setToastData({
                 text: 'Project archived',
                 type: 'success',

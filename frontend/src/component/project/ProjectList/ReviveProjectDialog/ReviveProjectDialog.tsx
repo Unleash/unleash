@@ -2,7 +2,6 @@ import { styled, Typography } from '@mui/material';
 import { Dialogue } from 'component/common/Dialogue/Dialogue';
 import { ProjectId } from 'component/project/ProjectId/ProjectId';
 import useProjectApi from 'hooks/api/actions/useProjectApi/useProjectApi';
-import useProjects from 'hooks/api/getters/useProjects/useProjects';
 import useToast from 'hooks/useToast';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import { useNavigate } from 'react-router';
@@ -25,8 +24,6 @@ export const ReviveProjectDialog = ({
     onClose,
 }: ReviveProjectDialogProps) => {
     const { reviveProject } = useProjectApi();
-    const { refetch: refetchProjects } = useProjects();
-    const { refetch: refetchProjectArchive } = useProjects({ archived: true });
     const { setToastData, setToastApiError } = useToast();
     const navigate = useNavigate();
 
@@ -35,8 +32,6 @@ export const ReviveProjectDialog = ({
         if (!id) return;
         try {
             await reviveProject(id);
-            refetchProjects();
-            refetchProjectArchive();
             navigate(`/projects/${id}`);
             setToastData({
                 text: 'Project revived',

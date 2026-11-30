@@ -2,7 +2,6 @@ import { Dialogue } from 'component/common/Dialogue/Dialogue';
 import type React from 'react';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import useProjectApi from 'hooks/api/actions/useProjectApi/useProjectApi';
-import useProjects from 'hooks/api/getters/useProjects/useProjects';
 import useToast from 'hooks/useToast';
 import { ConditionallyRender } from 'component/common/ConditionallyRender/ConditionallyRender';
 import { useUiFlag } from 'hooks/useUiFlag';
@@ -35,8 +34,6 @@ export const DeleteProjectDialogue = ({
 }: IDeleteProjectDialogueProps) => {
     const { deleteProject, loading } = useProjectApi();
     const trackDelete = useTracking(tracking);
-    const { refetch: refetchProjects } = useProjects();
-    const { refetch: refetchProjectArchive } = useProjects({ archived: true });
     const { setToastData, setToastApiError } = useToast();
     const { isEnterprise } = useUiConfig();
     const automatedActionsEnabled = useUiFlag('automatedActions');
@@ -45,8 +42,6 @@ export const DeleteProjectDialogue = ({
         e.preventDefault();
         try {
             await trackDelete.mutation(() => deleteProject(projectId));
-            refetchProjects();
-            refetchProjectArchive();
             setToastData({
                 text: 'Project deleted',
                 type: 'success',

@@ -8,6 +8,12 @@ import type {
 } from 'openapi';
 import useAPI from '../useApi/useApi.js';
 import { useCallback } from 'react';
+import { useSWRConfig } from 'swr';
+import {
+    ARCHIVED_PROJECTS_KEY,
+    PROJECTS_KEY,
+} from 'hooks/api/getters/useProjects/useProjects';
+import { PROFILE_KEY } from 'hooks/api/getters/useProfile/useProfile';
 
 interface IAccessPayload {
     roles: number[];
@@ -19,6 +25,13 @@ const useProjectApi = () => {
     const { makeRequest, createRequest, errors, loading } = useAPI({
         propagateErrors: true,
     });
+    const { mutate } = useSWRConfig();
+
+    const refreshProjectLists = () => {
+        mutate(PROJECTS_KEY);
+        mutate(ARCHIVED_PROJECTS_KEY);
+        mutate(PROFILE_KEY);
+    };
 
     const createProject = async (
         payload: CreateProjectSchema,
@@ -30,6 +43,7 @@ const useProjectApi = () => {
         });
 
         const res = await makeRequest(req.caller, req.id);
+        refreshProjectLists();
 
         return res.json();
     };
@@ -77,6 +91,7 @@ const useProjectApi = () => {
         const req = createRequest(path, { method: 'DELETE' });
 
         const res = await makeRequest(req.caller, req.id);
+        refreshProjectLists();
 
         return res;
     };
@@ -86,6 +101,7 @@ const useProjectApi = () => {
         const req = createRequest(path, { method: 'POST' });
 
         const res = await makeRequest(req.caller, req.id);
+        refreshProjectLists();
 
         return res;
     };
@@ -95,6 +111,7 @@ const useProjectApi = () => {
         const req = createRequest(path, { method: 'POST' });
 
         const res = await makeRequest(req.caller, req.id);
+        refreshProjectLists();
 
         return res;
     };

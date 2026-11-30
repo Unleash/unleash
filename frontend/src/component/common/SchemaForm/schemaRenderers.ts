@@ -11,6 +11,19 @@ import {
     withoutNull,
 } from './schemaMatchers.ts';
 
+const unresolvedKeywords = [
+    '$ref',
+    'oneOf',
+    'anyOf',
+    'allOf',
+    'not',
+    'if',
+    'then',
+    'else',
+    'prefixItems',
+    'patternProperties',
+];
+
 const schemaRenderers = [
     { name: 'group', matches: isObjectWithPropertiesSchema },
     { name: 'array', matches: isArraySchema },
@@ -27,5 +40,8 @@ export const schemaRendererName = (
     declaredSchema: JsonSchemaProperty,
 ): SchemaRendererName | undefined => {
     const { schema } = withoutNull(declaredSchema);
+    if (unresolvedKeywords.some((keyword) => keyword in schema)) {
+        return undefined;
+    }
     return schemaRenderers.find(({ matches }) => matches(schema))?.name;
 };

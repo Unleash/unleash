@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { autocompleteClasses, Popover, styled } from '@mui/material';
+import { autocompleteClasses, Popover, styled, useTheme } from '@mui/material';
 import { SelectSearchInput } from './SelectSearchInput.tsx';
 import { SelectOptionsList } from './SelectOptionsList.tsx';
 import { SelectPopoverFooter } from './SelectPopoverFooter.tsx';
@@ -33,10 +33,11 @@ type SelectPopoverContentProps<T extends string | number> = Omit<
 const SelectPopoverContent = <T extends string | number>(
     props: SelectPopoverContentProps<T>,
 ) => {
+    const theme = useTheme();
     const {
         onClose,
         searchPlaceholderText,
-        listMaxHeight,
+        listMaxHeight = theme.spacing(40),
         renderBelowOptions,
         multiple,
         id,

@@ -139,3 +139,28 @@ test("keeps an existing variant's missing payload as a plain string when a paylo
         value: 'hello',
     });
 });
+
+test("after a failed submit, shows the JSON parser's own error for an invalid JSON payload", async () => {
+    enablePayloadSchemas();
+    render(
+        <GatedVariantForm
+            variant={{
+                ...defaultVariant,
+                new: false,
+                payload: { type: 'json', value: '{cta}' },
+            }}
+            variants={[defaultVariant]}
+            updateVariant={() => {}}
+            changeWeight={() => {}}
+            removeVariant={() => {}}
+            payloadSchema={samplePayloadSchema}
+            failedVariantsSubmit={{}}
+        />,
+    );
+
+    expect(
+        await screen.findByText(
+            "Expected property name or '}' in JSON at position 1 (line 1 column 2)",
+        ),
+    ).toBeInTheDocument();
+});

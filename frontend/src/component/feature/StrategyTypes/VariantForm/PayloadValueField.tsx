@@ -2,6 +2,7 @@ import React, { Suspense, useState } from 'react';
 import {
     type ButtonProps,
     Divider,
+    FormHelperText,
     styled,
     type Theme,
     ToggleButton,
@@ -193,6 +194,7 @@ interface PayloadJsonEditorProps {
     value: IPayload;
     onChange: (payload: IPayload) => void;
     editorStyle?: EditorStyle;
+    error?: string;
 }
 
 const PayloadJsonEditor = ({
@@ -201,6 +203,7 @@ const PayloadJsonEditor = ({
     value,
     onChange,
     editorStyle,
+    error,
 }: PayloadJsonEditorProps) => (
     <Suspense fallback={null}>
         <LazyReactJSONEditor
@@ -210,6 +213,7 @@ const PayloadJsonEditor = ({
             placeholder='{"cta" : "Start free trial"}'
             formatButtonProps={formatButtonProps}
             editorStyle={editorStyle}
+            validationError={error}
             onChange={(text) => {
                 onChange({
                     ...value,
@@ -259,6 +263,7 @@ export const PayloadValueField = ({
     };
     const labelId = `${id}-label`;
     const hintId = `${id}-hint`;
+    const errorId = `${id}-error`;
 
     if (
         jsonEditMode === 'form' &&
@@ -289,7 +294,7 @@ export const PayloadValueField = ({
                 <PayloadEditorBody
                     role='group'
                     aria-labelledby={labelId}
-                    aria-describedby={hintId}
+                    aria-describedby={error ? `${hintId} ${errorId}` : hintId}
                 >
                     <SchemaForm
                         schema={renderableSchema}
@@ -301,6 +306,11 @@ export const PayloadValueField = ({
                             })
                         }
                     />
+                    {error ? (
+                        <FormHelperText id={errorId} error role='alert'>
+                            {error}
+                        </FormHelperText>
+                    ) : null}
                 </PayloadEditorBody>
             </PayloadEditorBox>
         );
@@ -333,6 +343,7 @@ export const PayloadValueField = ({
                         value={value}
                         onChange={onChange}
                         editorStyle='embedded'
+                        error={error}
                     />
                 </PayloadEditorBody>
             </PayloadEditorBox>
@@ -348,6 +359,7 @@ export const PayloadValueField = ({
                     autoFocus={autoFocusJsonEditor}
                     value={value}
                     onChange={onChange}
+                    error={error}
                 />
             ) : (
                 <ValueInput

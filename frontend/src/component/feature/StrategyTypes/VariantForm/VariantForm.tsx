@@ -149,10 +149,21 @@ const takenNameMessage =
 
 const invalidWeightMessage = 'Enter a valid number';
 
+const jsonSyntaxError = (value: string): string => {
+    try {
+        JSON.parse(value);
+    } catch (error) {
+        if (error instanceof Error) return error.message;
+    }
+    return 'Invalid JSON';
+};
+
 const payloadError = (payload: IPayload): string | undefined => {
     if (payloadHasValidSyntax(payload)) return;
 
-    return payload.type === 'json' ? 'Invalid JSON' : 'Invalid number';
+    return payload.type === 'json'
+        ? jsonSyntaxError(payload.value)
+        : 'Invalid number';
 };
 
 const submitAttemptErrors = ({

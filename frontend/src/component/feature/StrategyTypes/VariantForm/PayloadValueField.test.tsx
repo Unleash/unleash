@@ -106,6 +106,41 @@ test('defaults to the schema form and preserves the value when toggling to JSON 
     expect(screen.getByLabelText('CTA')).toHaveValue('Start free trial');
 });
 
+test('shows the field error in every JSON payload editor', async () => {
+    const { rerender } = render(
+        <PayloadValueField
+            {...defaultProps}
+            payloadSchema={samplePayloadSchema}
+            value={{ type: 'json', value: '{"cta":"Start"}' }}
+            onChange={() => {}}
+            error='The payload is too long'
+        />,
+    );
+
+    expect(
+        screen.getByRole('group', { name: 'Value' }),
+    ).toHaveAccessibleDescription(/The payload is too long/);
+
+    await userEvent.click(screen.getByRole('button', { name: 'JSON' }));
+
+    expect(
+        await screen.findByText('The payload is too long'),
+    ).toBeInTheDocument();
+
+    rerender(
+        <PayloadValueField
+            {...defaultProps}
+            value={{ type: 'json', value: '{"cta":"Start"}' }}
+            onChange={() => {}}
+            error='The payload is too short'
+        />,
+    );
+
+    expect(
+        await screen.findByText('The payload is too short'),
+    ).toBeInTheDocument();
+});
+
 test('invalid JSON disables the form view, and fixing it keeps the JSON view until the user picks the form', () => {
     const { rerender } = render(
         <PayloadValueField

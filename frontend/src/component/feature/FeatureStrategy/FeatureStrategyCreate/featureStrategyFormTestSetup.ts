@@ -85,7 +85,14 @@ export const setupFeaturesEndpoint = (
                                 stickiness: 'default',
                             },
                             name: 'flexibleRollout',
-                            variants: [{ name: variantName, weight: 50 }],
+                            variants: [
+                                {
+                                    name: variantName,
+                                    weight: 1000,
+                                    weightType: 'variable',
+                                    stickiness: 'default',
+                                },
+                            ],
                         },
                     ],
                 },

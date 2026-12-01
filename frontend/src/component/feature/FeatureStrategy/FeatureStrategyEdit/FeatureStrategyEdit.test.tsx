@@ -168,6 +168,19 @@ describe('NewFeatureStrategyEdit', () => {
         });
     });
 
+    it('keeps the names of existing variants read-only', async () => {
+        setupUiConfigEndpoint({ singlePageStrategyForm: true });
+        setupComponent();
+
+        fireEvent.click(
+            await screen.findByRole('button', { name: /^Variants/ }),
+        );
+
+        const variantNameInput = await screen.findByLabelText(/Variant name/);
+        expect(variantNameInput).toHaveValue(variantName);
+        expect(variantNameInput).toBeDisabled();
+    });
+
     describe('singlePageStrategyForm off (legacy tabbed form)', () => {
         beforeEach(() => {
             setupUiConfigEndpoint();

@@ -22,6 +22,11 @@ test.each<[string, SchemaRendererName, JsonSchemaProperty]>([
         { type: 'string', format: 'date-time', enum: ['2026-01-01T00:00Z'] },
     ],
     ['a number', 'text', { type: 'number' }],
+    [
+        'a nullable array',
+        'array',
+        { type: ['array', 'null'], items: { type: 'string' } },
+    ],
 ])('%s is rendered with the %s renderer', (_, rendererName, schema) => {
     expect(schemaRendererName(schema)).toBe(rendererName);
 });
@@ -35,6 +40,7 @@ test.each<[string, JsonSchemaProperty]>([
         { type: 'object', additionalProperties: true },
     ],
     ['an array without an item schema', { type: 'array' }],
+    ['a property without a type', { title: 'Mixed' }],
 ])('%s has no renderer', (_, schema) => {
     expect(schemaRendererName(schema)).toBeUndefined();
 });

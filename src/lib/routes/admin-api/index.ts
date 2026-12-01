@@ -131,7 +131,12 @@ export class AdminApi extends Controller {
             '/api-tokens',
             new ApiTokenController(config, services).router,
         );
-        this.app.use('/email', new EmailController(config, services).router);
+        if (config.server.enableEmailPreview) {
+            this.app.use(
+                '/email',
+                new EmailController(config, services).router,
+            );
+        }
         this.app.use(
             '/user-admin/inactive',
             new InactiveUsersController(config, services).router,

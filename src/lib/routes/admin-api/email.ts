@@ -10,6 +10,9 @@ import Controller from '../controller.js';
 import type { Logger } from '../../logger.js';
 import sanitize from 'sanitize-filename';
 
+const HTML_PREVIEW_CSP =
+    "default-src 'none'; style-src 'unsafe-inline'; img-src https: data:; frame-ancestors 'none'";
+
 export default class EmailController extends Controller {
     private emailService: EmailService;
 
@@ -35,6 +38,7 @@ export default class EmailController extends Controller {
             { escapeContext: true },
         );
         res.setHeader('Content-Type', 'text/html');
+        res.setHeader('Content-Security-Policy', HTML_PREVIEW_CSP);
         res.status(200);
         res.send(data);
         res.end();

@@ -4,14 +4,15 @@ import createStores from '../../../test/fixtures/store.js';
 import { createServices } from '../../services/index.js';
 import permissions from '../../../test/fixtures/permissions.js';
 import getApp from '../../app.js';
+import type { IServerOption } from '../../types/option.js';
 
-async function getSetup() {
+async function getSetup(serverOverrides: Partial<IServerOption> = {}) {
     const base = `/random${Math.round(Math.random() * 1000)}`;
     const stores = createStores();
     const perms = permissions();
     const config = createTestConfig({
         preHook: perms.hook,
-        server: { baseUriPath: base },
+        server: { baseUriPath: base, ...serverOverrides },
     });
 
     const services = createServices(stores, config);
@@ -45,6 +46,26 @@ test('should render text preview of template', async () => {
         .expect('Content-Type', /plain/)
         .expect(200)
         .expect((res) => 'Test Test' in res.body);
+});
+
+test('html preview does not allow scripts', async () => {
+    const { request, base } = await getSetup();
+    const res = await request
+        .get(`${base}/api/admin/email/preview/html/reset-password`)
+        .expect(200);
+
+    const policy = res.headers['content-security-policy'];
+    expect(policy).toContain("default-src 'none'");
+    expect(policy).not.toContain('script-src');
+    expect(policy).toContain("frame-ancestors 'none'");
+});
+
+test('does not serve the preview when email preview is disabled', async () => {
+    const { request, base } = await getSetup({ enableEmailPreview: false });
+
+    await request
+        .get(`${base}/api/admin/email/preview/html/reset-password`)
+        .expect(404);
 });
 
 test('Requesting a non-existing template should yield 404', async () => {

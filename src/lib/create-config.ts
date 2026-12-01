@@ -367,6 +367,9 @@ const defaultServerOption: IServerOption = {
         process.env.ENABLE_STORIES_PAGE,
         process.env.NODE_ENV === 'development',
     ),
+    enableEmailPreview: ['development', 'test'].includes(
+        process.env.NODE_ENV ?? '',
+    ),
     disableCompression: parseEnvVarBoolean(
         process.env.SERVER_DISABLE_COMPRESSION,
         false,

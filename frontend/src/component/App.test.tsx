@@ -9,6 +9,7 @@ import { testUnleashClient } from 'utils/testUnleashClient';
 import { captureSwrMutate, sessionRoutes } from 'utils/testSession';
 import { WelcomeDialogProvider } from './personalDashboard/WelcomeDialogProvider.tsx';
 import { App } from './App';
+import { SignedInUserFlagsProvider } from './providers/SignedInUserFlagsProvider/SignedInUserFlagsProvider.tsx';
 import { UserSettingsProvider } from './userSettings/UserSettingsProvider.tsx';
 import { serverBackedKeys } from './userSettings/serverBackedKeys.ts';
 import { USER_ENDPOINT_PATH } from 'hooks/api/getters/useAuth/useAuthEndpoint';
@@ -186,9 +187,11 @@ describe('App while user settings load', () => {
                 startClient={false}
             >
                 <WelcomeDialogProvider>
-                    <UserSettingsProvider keys={serverBackedKeys}>
-                        <App />
-                    </UserSettingsProvider>
+                    <SignedInUserFlagsProvider>
+                        <UserSettingsProvider keys={serverBackedKeys}>
+                            <App />
+                        </UserSettingsProvider>
+                    </SignedInUserFlagsProvider>
                 </WelcomeDialogProvider>
             </FlagProvider>,
             { route },

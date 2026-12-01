@@ -1,4 +1,5 @@
-import { delay, HttpResponse, http } from 'msw';
+import type { ReactNode } from 'react';
+import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { act, screen } from '@testing-library/react';
 import { USER_ENDPOINT_PATH } from 'hooks/api/getters/useAuth/useAuthEndpoint';
@@ -10,6 +11,7 @@ import {
     SIGNED_IN_USER_ID,
     sessionRoutes,
 } from 'utils/testSession';
+import { SignedInUserFlagsProvider } from 'component/providers/SignedInUserFlagsProvider/SignedInUserFlagsProvider';
 import { createServerBackedKeys } from './serverBackedKeys.ts';
 import {
     UserSettingsProvider,
@@ -34,20 +36,6 @@ const uiConfigFor = (
     flags,
     unleashContext: userId === undefined ? {} : { userId: String(userId) },
 });
-
-const answerUiConfigInTurn = (
-    ...answers: Array<() => Response | Promise<Response>>
-) => {
-    let calls = 0;
-    server.use(
-        http.get(UI_CONFIG_PATH, () => {
-            const answer = answers[Math.min(calls, answers.length - 1)];
-            calls++;
-            return answer();
-        }),
-    );
-    return { calls: () => calls };
-};
 
 const answerSettings = (respond: () => Promise<Response>) => {
     let calls = 0;
@@ -87,13 +75,22 @@ const StoredValueProbe = () => {
     );
 };
 
+const renderInProviders = (children: ReactNode) =>
+    render(
+        <SignedInUserFlagsProvider>
+            <UserSettingsProvider keys={serverBackedKeys}>
+                {children}
+            </UserSettingsProvider>
+        </SignedInUserFlagsProvider>,
+    );
+
 const renderProvider = () => {
     const { CaptureMutate, revalidate } = captureSwrMutate();
-    render(
-        <UserSettingsProvider keys={serverBackedKeys}>
+    renderInProviders(
+        <>
             <CaptureMutate />
             <StatusProbe />
-        </UserSettingsProvider>,
+        </>,
     );
     const refetchUser = () => revalidate(USER_ENDPOINT_PATH);
     return { refetchUser };
@@ -115,7 +112,11 @@ describe('UserSettingsProvider', () => {
 
     test('stays pending without loading settings while signed out', async () => {
         signOut();
-        testServerRoute(server, UI_CONFIG_PATH, uiConfigFor(undefined));
+        testServerRoute(
+            server,
+            UI_CONFIG_PATH,
+            uiConfigFor(undefined, { userSettings: true }),
+        );
         const settings = answerSettings(async () =>
             HttpResponse.json({ settings: {} }),
         );
@@ -199,11 +200,7 @@ describe('UserSettingsProvider', () => {
             settings: { 'server-backed:v1': { value: 'from server' } },
         });
 
-        render(
-            <UserSettingsProvider keys={serverBackedKeys}>
-                <StoredValueProbe />
-            </UserSettingsProvider>,
-        );
+        renderInProviders(<StoredValueProbe />);
 
         expect(
             await screen.findByText('loaded: from server'),
@@ -221,11 +218,7 @@ describe('UserSettingsProvider', () => {
             'server-backed:v1': { value: 'from server' },
         });
 
-        const { unmount } = render(
-            <UserSettingsProvider keys={serverBackedKeys}>
-                <StatusProbe />
-            </UserSettingsProvider>,
-        );
+        const { unmount } = renderInProviders(<StatusProbe />);
         await settleProviders();
         expect(settings.calls()).toBe(1);
         unmount();
@@ -235,140 +228,5 @@ describe('UserSettingsProvider', () => {
         expect(
             getLocalStorageItem(serverBacked.localStorageName),
         ).toBeUndefined();
-    });
-
-    test('uses flags already evaluated for the user without refetching ui-config', async () => {
-        signIn();
-        const uiConfig = answerUiConfigInTurn(() =>
-            HttpResponse.json(
-                uiConfigFor(SIGNED_IN_USER_ID, { userSettings: true }),
-            ),
-        );
-        testServerRoute(server, SETTINGS_PATH, { settings: {} });
-
-        renderProvider();
-
-        await expectStatus('loaded');
-        expect(uiConfig.calls()).toBe(1);
-    });
-
-    test('refetches ui-config when its flags were not evaluated for the user and uses the refetched flags', async () => {
-        signIn();
-        const uiConfig = answerUiConfigInTurn(
-            () => HttpResponse.json(uiConfigFor(undefined)),
-            () =>
-                HttpResponse.json(
-                    uiConfigFor(SIGNED_IN_USER_ID, { userSettings: true }),
-                ),
-        );
-        testServerRoute(server, SETTINGS_PATH, { settings: {} });
-
-        renderProvider();
-
-        await expectStatus('loaded');
-        expect(uiConfig.calls()).toBe(2);
-    });
-
-    test('refetches ui-config only once, then uses the refetched flags', async () => {
-        signIn();
-        const uiConfig = answerUiConfigInTurn(
-            () => HttpResponse.json(uiConfigFor(undefined)),
-            () =>
-                HttpResponse.json(
-                    uiConfigFor(undefined, { userSettings: true }),
-                ),
-        );
-        testServerRoute(server, SETTINGS_PATH, { settings: {} });
-
-        renderProvider();
-
-        await expectStatus('loaded');
-        await settleProviders();
-        expect(uiConfig.calls()).toBe(2);
-    });
-
-    test('stops waiting when the ui-config refetch fails', async () => {
-        signIn();
-        const uiConfig = answerUiConfigInTurn(
-            () => HttpResponse.json(uiConfigFor(undefined)),
-            () => HttpResponse.json({}, { status: 500 }),
-        );
-        const settings = answerSettings(async () =>
-            HttpResponse.json({ settings: {} }),
-        );
-
-        renderProvider();
-
-        await expectStatus('off');
-        expect(uiConfig.calls()).toBe(2);
-        expect(settings.calls()).toBe(0);
-    });
-
-    test('stays pending while the ui-config refetch is in flight', async () => {
-        signIn();
-        const uiConfig = answerUiConfigInTurn(
-            () => HttpResponse.json(uiConfigFor(undefined)),
-            async () => {
-                await delay('infinite');
-                return HttpResponse.json(uiConfigFor(SIGNED_IN_USER_ID));
-            },
-        );
-
-        renderProvider();
-        await settleProviders();
-        await settleProviders();
-
-        await expectStatus('pending');
-        expect(uiConfig.calls()).toBe(2);
-    });
-
-    test('refetches ui-config again when the user signs in after signing out', async () => {
-        signIn();
-        const uiConfig = answerUiConfigInTurn(() =>
-            HttpResponse.json(uiConfigFor(undefined)),
-        );
-
-        const { refetchUser } = renderProvider();
-        await expectStatus('off');
-        expect(uiConfig.calls()).toBe(2);
-
-        signOut();
-        await refetchUser();
-        await expectStatus('pending');
-
-        signIn();
-        await refetchUser();
-        await expectStatus('off');
-        expect(uiConfig.calls()).toBe(3);
-    });
-
-    test('refetches ui-config on the next sign-in when the previous refetch answers after sign-out', async () => {
-        signIn();
-        let releaseRefetch: () => void = () => {};
-        const refetchReleased = new Promise<void>((resolve) => {
-            releaseRefetch = resolve;
-        });
-        const uiConfig = answerUiConfigInTurn(
-            () => HttpResponse.json(uiConfigFor(undefined)),
-            async () => {
-                await refetchReleased;
-                return HttpResponse.json(uiConfigFor(undefined));
-            },
-            () => HttpResponse.json(uiConfigFor(undefined)),
-        );
-
-        const { refetchUser } = renderProvider();
-        await settleProviders();
-        expect(uiConfig.calls()).toBe(2);
-
-        signOut();
-        await refetchUser();
-        await act(async () => releaseRefetch());
-        await settleProviders();
-
-        signIn();
-        await refetchUser();
-        await expectStatus('off');
-        expect(uiConfig.calls()).toBe(3);
     });
 });

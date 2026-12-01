@@ -24,6 +24,7 @@ import { UnleashFlagProvider } from 'component/providers/UnleashFlagProvider/Unl
 import { WelcomeDialogProvider } from 'component/personalDashboard/WelcomeDialogProvider.tsx';
 import { UserSettingsProvider } from 'component/userSettings/UserSettingsProvider.tsx';
 import { serverBackedKeys } from 'component/userSettings/serverBackedKeys.ts';
+import { SignedInUserFlagsProvider } from 'component/providers/SignedInUserFlagsProvider/SignedInUserFlagsProvider';
 
 export const ApplicationRoot = () => {
     const { recordUiError } = useRecordUIErrorApi();
@@ -47,44 +48,50 @@ export const ApplicationRoot = () => {
             <AccessProvider>
                 <BrowserRouter basename={basePath}>
                     <QueryParamProvider adapter={ReactRouter7Adapter}>
-                        <UserSettingsProvider keys={serverBackedKeys}>
-                            <ThemeProvider>
-                                <AnnouncerProvider>
-                                    <LogRocketProvider>
-                                        <HubSpotChatLoader />
-                                        <FlightRecorderProvider
-                                            hostname={window.location.hostname}
-                                        >
-                                            <EventTrackerProvider>
-                                                <UnleashFlagProvider>
-                                                    <ErrorBoundary
-                                                        FallbackComponent={
-                                                            LayoutError
-                                                        }
-                                                        onError={sendErrorToApi}
-                                                    >
-                                                        <FeedbackProvider>
-                                                            <FeedbackCESProvider>
-                                                                <StickyProvider>
-                                                                    <HighlightProvider>
-                                                                        <WelcomeDialogProvider>
-                                                                            <InstanceStatus>
-                                                                                <ScrollTop />
-                                                                                <App />
-                                                                            </InstanceStatus>
-                                                                        </WelcomeDialogProvider>
-                                                                    </HighlightProvider>
-                                                                </StickyProvider>
-                                                            </FeedbackCESProvider>
-                                                        </FeedbackProvider>
-                                                    </ErrorBoundary>
-                                                </UnleashFlagProvider>
-                                            </EventTrackerProvider>
-                                        </FlightRecorderProvider>
-                                    </LogRocketProvider>
-                                </AnnouncerProvider>
-                            </ThemeProvider>
-                        </UserSettingsProvider>
+                        <SignedInUserFlagsProvider>
+                            <UserSettingsProvider keys={serverBackedKeys}>
+                                <ThemeProvider>
+                                    <AnnouncerProvider>
+                                        <LogRocketProvider>
+                                            <HubSpotChatLoader />
+                                            <FlightRecorderProvider
+                                                hostname={
+                                                    window.location.hostname
+                                                }
+                                            >
+                                                <EventTrackerProvider>
+                                                    <UnleashFlagProvider>
+                                                        <ErrorBoundary
+                                                            FallbackComponent={
+                                                                LayoutError
+                                                            }
+                                                            onError={
+                                                                sendErrorToApi
+                                                            }
+                                                        >
+                                                            <FeedbackProvider>
+                                                                <FeedbackCESProvider>
+                                                                    <StickyProvider>
+                                                                        <HighlightProvider>
+                                                                            <WelcomeDialogProvider>
+                                                                                <InstanceStatus>
+                                                                                    <ScrollTop />
+                                                                                    <App />
+                                                                                </InstanceStatus>
+                                                                            </WelcomeDialogProvider>
+                                                                        </HighlightProvider>
+                                                                    </StickyProvider>
+                                                                </FeedbackCESProvider>
+                                                            </FeedbackProvider>
+                                                        </ErrorBoundary>
+                                                    </UnleashFlagProvider>
+                                                </EventTrackerProvider>
+                                            </FlightRecorderProvider>
+                                        </LogRocketProvider>
+                                    </AnnouncerProvider>
+                                </ThemeProvider>
+                            </UserSettingsProvider>
+                        </SignedInUserFlagsProvider>
                     </QueryParamProvider>
                 </BrowserRouter>
             </AccessProvider>

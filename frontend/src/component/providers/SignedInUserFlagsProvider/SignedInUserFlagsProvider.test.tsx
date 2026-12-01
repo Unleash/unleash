@@ -1,5 +1,5 @@
 import { delay, HttpResponse, http } from 'msw';
-import { afterEach, describe, expect, test, vi } from 'vitest';
+import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { act, screen } from '@testing-library/react';
 import { USER_ENDPOINT_PATH } from 'hooks/api/getters/useAuth/useAuthEndpoint';
 import { render, settleProviders } from 'utils/testRenderer';
@@ -12,6 +12,7 @@ import {
 import {
     SignedInUserFlagsProvider,
     useAreFlagsForSignedInUser,
+    WAIT_FOR_FLAGS_TIMEOUT_MS,
 } from './SignedInUserFlagsProvider.tsx';
 
 const server = testServerSetup();
@@ -49,6 +50,11 @@ const hang = async (): Promise<Response> => {
     await delay('infinite');
     return HttpResponse.json(uiConfigFor(SIGNED_IN_USER_ID));
 };
+
+const advancePastFlagsTimeout = () =>
+    act(async () => {
+        await vi.advanceTimersByTimeAsync(WAIT_FOR_FLAGS_TIMEOUT_MS);
+    });
 
 const renderProvider = () => {
     const { CaptureMutate, revalidate } = captureSwrMutate();
@@ -163,6 +169,74 @@ describe('SignedInUserFlagsProvider', () => {
 
         await expectNotReady();
         expect(uiConfig.calls()).toBe(2);
+    });
+
+    describe('when ui-config does not answer', () => {
+        beforeEach(() => {
+            vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+        });
+
+        afterEach(() => {
+            vi.useRealTimers();
+        });
+
+        test('stops waiting when the ui-config refetch does not answer in time', async () => {
+            signIn();
+            answerUiConfigInTurn(
+                () => HttpResponse.json(uiConfigFor(undefined)),
+                hang,
+            );
+
+            renderProvider();
+            await settleProviders();
+            await settleProviders();
+            expect(
+                screen.getByText('user flags: not ready'),
+            ).toBeInTheDocument();
+
+            await advancePastFlagsTimeout();
+
+            expect(screen.getByText('user flags: ready')).toBeInTheDocument();
+        });
+
+        test('stops waiting when the first ui-config fetch does not answer in time', async () => {
+            signIn();
+            answerUiConfigInTurn(hang);
+
+            renderProvider();
+            await settleProviders();
+            await settleProviders();
+            expect(
+                screen.getByText('user flags: not ready'),
+            ).toBeInTheDocument();
+
+            await advancePastFlagsTimeout();
+
+            expect(screen.getByText('user flags: ready')).toBeInTheDocument();
+        });
+
+        test('cancels the flags timeout on sign-out so the next sign-in refetches ui-config', async () => {
+            signIn();
+            const uiConfig = answerUiConfigInTurn(
+                () => HttpResponse.json(uiConfigFor(undefined)),
+                hang,
+            );
+            const { refetchUser } = renderProvider();
+            await settleProviders();
+            await settleProviders();
+            signOut();
+            await refetchUser();
+            await advancePastFlagsTimeout();
+
+            signIn();
+            await refetchUser();
+            await settleProviders();
+
+            expect(
+                screen.getByText('user flags: not ready'),
+            ).toBeInTheDocument();
+            expect(uiConfig.calls()).toBe(3);
+        });
     });
 
     test('refetches ui-config again when the user signs in after signing out', async () => {

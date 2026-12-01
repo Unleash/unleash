@@ -10,6 +10,8 @@ import { useAuthUser } from 'hooks/api/getters/useAuth/useAuthUser';
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
 import type { IUiConfig } from 'interfaces/uiConfig';
 
+export const WAIT_FOR_FLAGS_TIMEOUT_MS = 5_000;
+
 // No default: a consumer outside the provider would otherwise read a value
 // that never changes and wait forever.
 const SignedInUserFlagsContext = createContext<boolean | undefined>(undefined);
@@ -19,7 +21,8 @@ const areFlagsForUser = (uiConfig: IUiConfig, userId: number) =>
 
 // Reports whether ui-config's flags were fetched for the current user session.
 // When the session is new, it refetches ui-config once and reports ready when
-// the refetch settles.
+// the refetch settles. The ui-config request has no timeout of its own, so it
+// also reports ready WAIT_FOR_FLAGS_TIMEOUT_MS after the user is known.
 const useAreFlagsReady = (): boolean => {
     const { user } = useAuthUser();
     const { authDetails } = useAuthDetails();
@@ -70,6 +73,17 @@ const useAreFlagsReady = (): boolean => {
             isCurrent = false;
         };
     }, [mustRefetch, userId, refetch]);
+
+    useEffect(() => {
+        if (!isWaiting) {
+            return;
+        }
+        const timeout = setTimeout(
+            () => setStoppedWaitingForUserId(userId),
+            WAIT_FOR_FLAGS_TIMEOUT_MS,
+        );
+        return () => clearTimeout(timeout);
+    }, [isWaiting, userId]);
 
     return areReady;
 };

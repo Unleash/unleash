@@ -1,4 +1,5 @@
 import { dequal } from 'dequal';
+import { toStoredForm } from 'utils/storage';
 import type { ServerBackedKey } from './serverBackedKeys.ts';
 import type { UserSettings } from './userSettingsClient.ts';
 
@@ -34,7 +35,7 @@ export const selectUnsyncedValues = ({
         if (
             localValue === undefined ||
             Object.hasOwn(settings, key) ||
-            dequal(localValue.value, defaultValue) ||
+            dequal(localValue.value, toStoredForm(defaultValue)) ||
             hasExpired(localValue, now)
         ) {
             continue;

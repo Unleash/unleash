@@ -34,6 +34,9 @@ function customReplacer(key: string, value: any): any {
     return serializer(key, value);
 }
 
+export const toStoredForm = (value: unknown): unknown =>
+    JSON.parse(JSON.stringify(value, customReplacer) ?? 'null');
+
 // Get an item from localStorage.
 // Returns undefined if the browser denies access.
 export function getLocalStorageItem<T>(key: string): T | undefined {

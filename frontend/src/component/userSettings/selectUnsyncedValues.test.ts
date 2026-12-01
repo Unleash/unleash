@@ -10,6 +10,7 @@ const keys = createServerBackedKeys([
     { key: 'hidden-environments:v1', defaultValue: [] },
     { key: 'theme', defaultValue: 'light' },
     { key: 'survey-grace:v1', defaultValue: '' },
+    { key: 'answered-surveys:v1', defaultValue: new Set() },
 ]);
 
 const select = ({
@@ -61,6 +62,19 @@ describe('selectUnsyncedValues', () => {
                 localValues: {
                     'hidden-environments:v1': { value: [], expiry: null },
                     theme: { value: 'light', expiry: null },
+                },
+            }),
+        ).toEqual({});
+    });
+
+    test('does not copy a stored set equal to its default', () => {
+        expect(
+            select({
+                localValues: {
+                    'answered-surveys:v1': {
+                        value: { dataType: 'Set', value: [] },
+                        expiry: null,
+                    },
                 },
             }),
         ).toEqual({});

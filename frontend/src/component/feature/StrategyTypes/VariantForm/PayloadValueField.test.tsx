@@ -187,3 +187,26 @@ test('shows the raw JSON editor instead of the toggle when no schema is given', 
         screen.queryByRole('button', { name: 'Form' }),
     ).not.toBeInTheDocument();
 });
+
+test('offers only the JSON editor when any part of the schema is unsupported by the form', () => {
+    render(
+        <PayloadValueField
+            {...defaultProps}
+            payloadSchema={{
+                type: 'object',
+                properties: {
+                    cta: { type: 'string', title: 'CTA' },
+                    target: {
+                        type: 'array',
+                        items: { $ref: '#/$defs/target' },
+                    },
+                },
+            }}
+            value={{ type: 'json', value: '{}' }}
+            onChange={() => {}}
+        />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Form' })).toBeDisabled();
+    expect(screen.queryByLabelText('CTA')).not.toBeInTheDocument();
+});

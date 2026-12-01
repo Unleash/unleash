@@ -1,6 +1,7 @@
 import { expect, test } from 'vitest';
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema';
 import {
+    isSchemaRenderable,
     type SchemaRendererName,
     schemaRendererName,
 } from './schemaRenderers.ts';
@@ -57,4 +58,86 @@ test.each([
             [keyword]: {},
         }),
     ).toBeUndefined();
+});
+
+const supportedLeaf = { type: 'string' };
+const unsupportedLeaf = { $ref: '#/$defs/name' };
+
+test.each<[string, JsonSchemaProperty]>([
+    [
+        'an object',
+        {
+            type: 'object',
+            properties: {
+                address: {
+                    type: 'object',
+                    properties: { city: supportedLeaf },
+                },
+                tags: { type: 'array', items: supportedLeaf },
+                labels: {
+                    type: 'object',
+                    additionalProperties: supportedLeaf,
+                },
+            },
+        },
+    ],
+    [
+        'a dictionary',
+        {
+            type: 'object',
+            additionalProperties: {
+                type: 'object',
+                properties: { city: supportedLeaf },
+            },
+        },
+    ],
+    [
+        'an array',
+        {
+            type: 'array',
+            items: {
+                type: 'object',
+                properties: { city: supportedLeaf },
+            },
+        },
+    ],
+])('%s root whose fields all have renderers, however deeply nested, is renderable', (_, schema) => {
+    expect(isSchemaRenderable(schema)).toBe(true);
+});
+
+test.each<[string, JsonSchemaProperty]>([
+    [
+        'a nested object property',
+        {
+            type: 'object',
+            properties: {
+                address: {
+                    type: 'object',
+                    properties: { city: unsupportedLeaf },
+                },
+            },
+        },
+    ],
+    [
+        'a dictionary value',
+        {
+            type: 'object',
+            properties: {
+                labels: {
+                    type: 'object',
+                    additionalProperties: unsupportedLeaf,
+                },
+            },
+        },
+    ],
+    ['a root array item', { type: 'array', items: unsupportedLeaf }],
+    [
+        'a property given as a boolean schema',
+        {
+            type: 'object',
+            properties: { name: true as unknown as JsonSchemaProperty },
+        },
+    ],
+])('a schema is not renderable when %s has no renderer', (_, schema) => {
+    expect(isSchemaRenderable(schema)).toBe(false);
 });

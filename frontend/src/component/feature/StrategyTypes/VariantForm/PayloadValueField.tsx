@@ -15,6 +15,7 @@ import {
     type RootJsonType,
     rootJsonTypeOf,
 } from 'component/common/SchemaForm/schemaMatchers.ts';
+import { isSchemaRenderable } from 'component/common/SchemaForm/schemaRenderers.ts';
 import { isPlainObject } from 'utils/plainObject';
 import type { IPayload } from 'interfaces/featureToggle.ts';
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema.ts';
@@ -126,6 +127,20 @@ const jsonFormValueFor = (
 
 type JsonEditMode = 'form' | 'json';
 
+const formOptionDisabledReason = (
+    renderableSchema: JsonSchemaProperty | undefined,
+    jsonFormValue: unknown,
+    rootJsonType: RootJsonType,
+): string | undefined => {
+    if (!renderableSchema) {
+        return "This schema uses features the form view doesn't support yet";
+    }
+    if (jsonFormValue === undefined) {
+        return `The value must be a valid JSON ${rootJsonType} to edit it as a form`;
+    }
+    return undefined;
+};
+
 interface JsonEditModeToggleProps {
     value: JsonEditMode;
     onChange: (value: JsonEditMode) => void;
@@ -224,13 +239,16 @@ export const PayloadValueField = ({
     error,
     onBlur,
 }: PayloadValueFieldProps) => {
-    const schemaActive = Boolean(payloadSchema);
+    const renderableSchema =
+        payloadSchema && isSchemaRenderable(payloadSchema)
+            ? payloadSchema
+            : undefined;
     const rootJsonType =
         (payloadSchema && rootJsonTypeOf(payloadSchema)) ?? 'object';
     const jsonFormValue = jsonFormValueFor(value, rootJsonType);
 
     const [jsonEditMode, setJsonEditMode] = useState<JsonEditMode>(
-        schemaActive ? 'form' : 'json',
+        renderableSchema ? 'form' : 'json',
     );
     const trackToggleEditMode = useTracking(
         toggleVariantPayloadEditModeTracking,
@@ -242,7 +260,7 @@ export const PayloadValueField = ({
     const labelId = `${id}-label`;
     const hintId = `${id}-hint`;
 
-    if (jsonEditMode === 'form' && payloadSchema && jsonFormValue) {
+    if (jsonEditMode === 'form' && renderableSchema && jsonFormValue) {
         return (
             <PayloadEditorBox
                 header={
@@ -266,7 +284,7 @@ export const PayloadValueField = ({
                     aria-describedby={hintId}
                 >
                     <SchemaForm
-                        schema={payloadSchema}
+                        schema={renderableSchema}
                         value={jsonFormValue}
                         onChange={(next) =>
                             onChange({
@@ -280,7 +298,7 @@ export const PayloadValueField = ({
         );
     }
 
-    if (schemaActive && value.type === 'json') {
+    if (payloadSchema && value.type === 'json') {
         return (
             <PayloadEditorBox
                 header={
@@ -291,11 +309,11 @@ export const PayloadValueField = ({
                         <JsonEditModeToggle
                             value='json'
                             onChange={changeJsonEditMode}
-                            formOptionDisabledReason={
-                                jsonFormValue === undefined
-                                    ? `The value must be a valid JSON ${rootJsonType} to edit it as a form`
-                                    : undefined
-                            }
+                            formOptionDisabledReason={formOptionDisabledReason(
+                                renderableSchema,
+                                jsonFormValue,
+                                rootJsonType,
+                            )}
                         />
                     </>
                 }

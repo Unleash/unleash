@@ -4,7 +4,7 @@ import { expect, test } from 'vitest';
 import { render } from 'utils/testRenderer';
 import { PayloadSchemaPreview } from './PayloadSchemaPreview.tsx';
 
-test('renders an input for each supported property type, with a fallback', () => {
+test('renders an input for each supported property type', () => {
     const schema = {
         type: 'object',
         properties: {
@@ -16,11 +16,6 @@ test('renders an input for each supported property type, with a fallback', () =>
             },
             enabled: { type: 'boolean', title: 'Enabled' },
             color: { type: 'string', title: 'Color', enum: ['red', 'green'] },
-            webhook: {
-                type: 'string',
-                title: 'Webhook',
-                oneOf: [{ const: 'slack' }, { const: 'teams' }],
-            },
         },
     };
 
@@ -33,11 +28,11 @@ test('renders an input for each supported property type, with a fallback', () =>
     const labels = [
         ...new Set(
             screen
-                .getAllByText(/^(Email|Tier|Enabled|Color|Webhook):?$/)
+                .getAllByText(/^(Email|Tier|Enabled|Color)$/)
                 .map((el) => el.textContent),
         ),
     ];
-    expect(labels).toEqual(['Email', 'Tier', 'Enabled', 'Color', 'Webhook:']);
+    expect(labels).toEqual(['Email', 'Tier', 'Enabled', 'Color']);
     expect(screen.getByLabelText('Email')).toBeInTheDocument();
     expect(screen.getByLabelText('Tier')).toBeInTheDocument();
     expect(
@@ -45,8 +40,6 @@ test('renders an input for each supported property type, with a fallback', () =>
     ).toBeInTheDocument();
     expect(screen.getByLabelText('Color')).toBeInTheDocument();
     expect(screen.getByLabelText('Enabled')).toBeInTheDocument();
-    expect(screen.queryByLabelText('Webhook')).not.toBeInTheDocument();
-    expect(screen.getAllByText(/not supported in a form view/)).toHaveLength(1);
 });
 
 test('renders an array property as a list of groups, with add/remove controls', async () => {
@@ -252,34 +245,6 @@ test('disables adding a dictionary entry once maxProperties is reached, and re-e
     expect(screen.getByRole('button', { name: 'Add entry' })).toBeEnabled();
 });
 
-test('falls back to "not supported" for a tuple-form array (items as a list of positional schemas)', () => {
-    const schema = {
-        type: 'object',
-        properties: {
-            coordinate: {
-                type: 'array',
-                title: 'Coordinate',
-                items: [
-                    { type: 'number', title: 'Latitude' },
-                    { type: 'number', title: 'Longitude' },
-                ],
-            },
-        },
-        examples: [{ coordinate: [59.9, 10.7] }],
-    };
-
-    render(
-        <PayloadSchemaPreview
-            parseResult={{ state: 'parsed', value: schema }}
-        />,
-    );
-
-    expect(
-        screen.getByText(/not supported in a form view/),
-    ).toBeInTheDocument();
-    expect(screen.queryByLabelText('Latitude')).not.toBeInTheDocument();
-});
-
 test('renders a checkbox for a boolean property', async () => {
     const schema = {
         type: 'object',
@@ -412,7 +377,7 @@ test('previews a root dictionary schema as key/value entries seeded with its fir
     ).toBeInTheDocument();
 });
 
-test('explains the missing preview differently for an empty schema, broken JSON and a schema the form cannot display', () => {
+test('explains the missing preview differently for an empty schema, broken JSON and a schema with any field the form cannot display', () => {
     const { rerender } = render(
         <PayloadSchemaPreview parseResult={{ state: 'empty' }} />,
     );
@@ -423,12 +388,25 @@ test('explains the missing preview differently for an empty schema, broken JSON 
 
     rerender(
         <PayloadSchemaPreview
-            parseResult={{ state: 'parsed', value: { type: 'array' } }}
+            parseResult={{
+                state: 'parsed',
+                value: {
+                    type: 'object',
+                    properties: {
+                        name: { type: 'string', title: 'Name' },
+                        coordinate: {
+                            type: 'array',
+                            items: [{ type: 'number' }, { type: 'number' }],
+                        },
+                    },
+                },
+            }}
         />,
     );
     expect(
         screen.getByText(/can't be rendered as a form yet/i),
     ).toBeInTheDocument();
+    expect(screen.queryByLabelText('Name')).not.toBeInTheDocument();
 });
 
 test('carries numeric and string constraints onto the input as native HTML attributes, and disables readOnly properties', () => {

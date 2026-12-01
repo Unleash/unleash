@@ -4,7 +4,7 @@ import { ErrorBoundary } from 'react-error-boundary';
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema';
 import { SchemaForm } from 'component/common/SchemaForm/SchemaForm.tsx';
 import { formValueWithExamplesAsDefaults } from 'component/common/SchemaForm/schemaFormValues.ts';
-import { rootRendererName } from 'component/common/SchemaForm/schemaRenderers.ts';
+import { isSchemaRenderable } from 'component/common/SchemaForm/schemaRenderers.ts';
 import { isPlainObject } from 'utils/plainObject';
 import type { SchemaParseResult } from './schemaParseResult.ts';
 
@@ -45,6 +45,13 @@ const SchemaPreviewForm = ({ schema }: { schema: JsonSchemaProperty }) => {
     );
 };
 
+const RenderableSchemaPreview = ({ schema }: { schema: unknown }) =>
+    isPlainObject(schema) && isSchemaRenderable(schema) ? (
+        <SchemaPreviewForm key={JSON.stringify(schema)} schema={schema} />
+    ) : (
+        <UnsupportedSchemaFallback />
+    );
+
 export const PayloadSchemaPreview = ({
     parseResult,
 }: IPayloadSchemaPreviewProps) => {
@@ -61,16 +68,13 @@ export const PayloadSchemaPreview = ({
     }
 
     const schema = parseResult.value;
-    if (!isPlainObject(schema) || !rootRendererName(schema)) {
-        return <UnsupportedSchemaFallback />;
-    }
 
     return (
         <ErrorBoundary
             resetKeys={[schema]}
             fallbackRender={UnsupportedSchemaFallback}
         >
-            <SchemaPreviewForm key={JSON.stringify(schema)} schema={schema} />
+            <RenderableSchemaPreview schema={schema} />
         </ErrorBoundary>
     );
 };

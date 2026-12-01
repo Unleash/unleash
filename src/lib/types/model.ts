@@ -23,10 +23,7 @@ export interface IConstraint {
     inverted?: boolean;
     caseInsensitive?: boolean;
 }
-export enum WeightType {
-    VARIABLE = 'variable',
-    FIX = 'fix',
-}
+export { WeightType } from './weight-type.js';
 export interface IStrategyConfig {
     id?: string;
     name: string;

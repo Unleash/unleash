@@ -12,6 +12,8 @@ import type { IConstraintValidator } from '../constraints/constraint-validator-t
 import type { ResourceLimitsService } from '../resource-limits/resource-limits-service.js';
 import type { ISegmentService } from '../segment/segment-service-interface.js';
 import type { IFeatureStrategiesStore } from './types/feature-toggle-strategies-store-type.js';
+import { distributeVariantWeights } from '../../util/distributeVariantWeights.js';
+import { compareVariantNames } from '../../util/compareVariantNames.js';
 
 export type NormalizedStrategyConfig = Pick<
     IStrategyConfig,
@@ -220,22 +222,6 @@ export class StrategyValidationService {
                 'The traffic distribution total must equal 100%',
             );
         }
-        const averageWeight = Math.floor((1000 - fixedWeight) / variableCount);
-        const remainder = (1000 - fixedWeight) % variableCount;
-        let remainingVariables = variableCount;
-        // Give the remaining weight units to the alphabetically last variable variants.
-        // Gotta put it somewhere, maybe as well put it somewhere stable so that
-        // saving this a second time can't move it around unexpectedly.
-        return variants
-            .toSorted((a, b) => a.name.localeCompare(b.name))
-            .map((variant) => {
-                if (variant.weightType === WeightType.FIX) {
-                    return { ...variant };
-                }
-                const weight =
-                    averageWeight + (remainingVariables <= remainder ? 1 : 0);
-                remainingVariables -= 1;
-                return { ...variant, weight };
-            });
+        return distributeVariantWeights(variants.toSorted(compareVariantNames));
     }
 }

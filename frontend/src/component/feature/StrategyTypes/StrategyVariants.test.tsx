@@ -5,7 +5,7 @@ import { render } from 'utils/testRenderer';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
 import type { StrategyFormState } from 'interfaces/strategy';
 import type { StrategyVariantSchema } from 'openapi';
-import { compareVariantNames, StrategyVariants } from './StrategyVariants.tsx';
+import { StrategyVariants } from './StrategyVariants.tsx';
 import { weightsAfterHandleDrag } from './variantWeights.ts';
 import { strategyVariantsAreValid } from './strategyVariantsValidation.ts';
 
@@ -239,35 +239,4 @@ test('a notice passed to the variants is shown with them', async () => {
     );
 
     expect(await screen.findByText('Mind the variants')).toBeInTheDocument();
-});
-
-describe('variant sorting', () => {
-    test('sorts variants alphabetically, empty variants at the end', () => {
-        const input = [variant(''), variant('b'), variant(''), variant('a')];
-        const sorted = input.toSorted(compareVariantNames);
-        expect(sorted).toEqual([
-            variant('a'),
-            variant('b'),
-            variant(''),
-            variant(''),
-        ]);
-    });
-    test('empty variants are not reordered on sorting', () => {
-        const nameless = (n: number) => variant('', n);
-        const input = [
-            nameless(1),
-            variant('b'),
-            nameless(2),
-            nameless(3),
-            variant('a'),
-        ];
-        const sorted = input.toSorted(compareVariantNames);
-        expect(sorted).toEqual([
-            variant('a'),
-            variant('b'),
-            nameless(1),
-            nameless(2),
-            nameless(3),
-        ]);
-    });
 });

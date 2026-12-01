@@ -1,4 +1,1 @@
-export enum WeightType {
-    FIX = 'fix',
-    VARIABLE = 'variable',
-}
+export { WeightType } from '@server/types/weight-type';

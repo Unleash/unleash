@@ -29,7 +29,8 @@ import {
     isValidVariant,
     weightsAddUpTo100,
 } from './strategyVariantsValidation.ts';
-import { distributeWeights } from './variantWeights.ts';
+import { compareVariantNames } from '@server/util/compareVariantNames.js';
+import { distributeVariantWeights } from '@server/util/distributeVariantWeights.js';
 
 const EmptyStateDescription = styled('p')(({ theme }) => ({
     marginBottom: theme.spacing(2),
@@ -80,14 +81,6 @@ const indicesToFixAroundHandle = (
     return [];
 };
 
-export const compareVariantNames = (
-    a: { name: string },
-    b: { name: string },
-) =>
-    !a.name || !b.name
-        ? Number(!a.name) - Number(!b.name)
-        : a.name.localeCompare(b.name);
-
 const focusMovesInto = (event: React.FocusEvent, container: Element | null) =>
     event.relatedTarget instanceof Node &&
     Boolean(container?.contains(event.relatedTarget));
@@ -115,11 +108,11 @@ export const StrategyVariants = <T extends StrategyFormState>({
             prev: StrategyVariantEdit[],
             update: SetStateAction<StrategyVariantEdit[]>,
         ) =>
-            distributeWeights(
+            distributeVariantWeights(
                 typeof update === 'function' ? update(prev) : update,
             ),
         initialVariants,
-        distributeWeights,
+        distributeVariantWeights,
     );
 
     const sortVariants = () => {

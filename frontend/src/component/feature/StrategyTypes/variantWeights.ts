@@ -1,6 +1,3 @@
-import { WeightType } from '../../../constants/variantTypes.ts';
-import type { StrategyVariantEdit } from './strategyVariantEdit.ts';
-
 export const TOTAL_WEIGHT = 1000;
 
 export const SLIDER_STEP = 10; // one whole percent
@@ -58,33 +55,4 @@ export const weightsAfterHandleDrag = ({
     nextWeights[leftVariantIndex] = leftWeight;
     nextWeights[rightVariantIndex] = pairTotal - leftWeight;
     return nextWeights;
-};
-
-// copied from the server impl; will be shared soon; removes the sorting (handled outside this function for better UX)
-export const distributeWeights = (
-    variants: StrategyVariantEdit[],
-): StrategyVariantEdit[] => {
-    let variableCount = 0;
-    let fixedWeight = 0;
-    for (const variant of variants) {
-        if (variant.weightType === WeightType.VARIABLE) {
-            variableCount += 1;
-        } else {
-            fixedWeight += variant.weight;
-        }
-    }
-
-    const averageWeight = Math.floor((1000 - fixedWeight) / variableCount);
-    const remainder = (1000 - fixedWeight) % variableCount;
-    let remainingVariables = variableCount;
-
-    return variants.map((variant) => {
-        if (variant.weightType === WeightType.FIX) {
-            return { ...variant };
-        }
-        const weight =
-            averageWeight + (remainingVariables <= remainder ? 1 : 0);
-        remainingVariables -= 1;
-        return { ...variant, weight };
-    });
 };

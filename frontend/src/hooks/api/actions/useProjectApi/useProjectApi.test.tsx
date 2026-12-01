@@ -6,37 +6,51 @@ import { render } from 'utils/testRenderer';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
 import { MyProjectsSection } from 'component/layout/AppShell/projects/MyProjectsSection';
 import useProjects from 'hooks/api/getters/useProjects/useProjects';
+import type { ProjectSchema } from 'openapi';
 import useProjectApi from './useProjectApi.ts';
 
 const server = testServerSetup();
+
+type TestProject =
+    | string
+    | ({ id: string } & Partial<Pick<ProjectSchema, 'name' | 'mode'>>);
+
+const toProjects = (entries: TestProject[]) =>
+    entries.map((entry) =>
+        typeof entry === 'string'
+            ? { id: entry, name: entry }
+            : { name: entry.id, ...entry },
+    );
 
 const setupApi = ({
     projects = [],
     archivedProjects = [],
 }: {
-    projects?: string[];
-    archivedProjects?: string[];
+    projects?: TestProject[];
+    archivedProjects?: TestProject[];
 }) => {
-    const toProjects = (ids: string[]) => ({
-        projects: ids.map((id) => ({ id, name: id })),
+    const activeProjects = toProjects(projects);
+    testServerRoute(server, '/api/admin/projects', {
+        projects: activeProjects,
     });
-    testServerRoute(server, '/api/admin/projects', toProjects(projects));
     testServerRoute(
         server,
         '/api/admin/projects',
-        toProjects(archivedProjects),
+        { projects: toProjects(archivedProjects) },
         'get',
         200,
         { archived: 'true' },
     );
-    testServerRoute(server, '/api/admin/user/profile', { projects });
+    testServerRoute(server, '/api/admin/user/profile', {
+        projects: activeProjects.map(({ id }) => id),
+    });
 };
 
-const ProjectAction = ({
-    run,
-}: {
-    run: (api: ReturnType<typeof useProjectApi>) => Promise<unknown>;
-}) => {
+type ProjectActionRun = (
+    api: ReturnType<typeof useProjectApi>,
+) => Promise<unknown>;
+
+const ProjectAction = ({ run }: { run: ProjectActionRun }) => {
     const api = useProjectApi();
 
     return (
@@ -61,6 +75,16 @@ const ArchivedProjects = () => {
 const runProjectAction = () =>
     userEvent.click(screen.getByRole('button', { name: 'Run project action' }));
 
+const renderMyProjectsWith = async (run: ProjectActionRun) => {
+    render(
+        <>
+            <MyProjectsSection />
+            <ProjectAction run={run} />
+        </>,
+    );
+    await screen.findByRole('button', { name: 'alpha' });
+};
+
 test('shows a created project in My projects', async () => {
     setupApi({ projects: ['alpha'] });
     server.use(
@@ -69,15 +93,9 @@ test('shows a created project in My projects', async () => {
             return Response.json({ id: 'beta', name: 'beta' });
         }),
     );
-    render(
-        <>
-            <MyProjectsSection />
-            <ProjectAction
-                run={(api) => api.createProject({ id: 'beta', name: 'beta' })}
-            />
-        </>,
+    await renderMyProjectsWith((api) =>
+        api.createProject({ id: 'beta', name: 'beta' }),
     );
-    await screen.findByRole('button', { name: 'alpha' });
 
     await runProjectAction();
 
@@ -94,13 +112,7 @@ test('removes an archived project from My projects', async () => {
             return new Response(null, { status: 200 });
         }),
     );
-    render(
-        <>
-            <MyProjectsSection />
-            <ProjectAction run={(api) => api.archiveProject('alpha')} />
-        </>,
-    );
-    await screen.findByRole('button', { name: 'alpha' });
+    await renderMyProjectsWith((api) => api.archiveProject('alpha'));
 
     await runProjectAction();
 
@@ -149,4 +161,42 @@ test.each([
     await runProjectAction();
 
     expect(await screen.findByText('Archived: none')).toBeInTheDocument();
+});
+
+test('shows a renamed project in My projects', async () => {
+    setupApi({ projects: ['alpha'] });
+    server.use(
+        http.put('/api/admin/projects/alpha', () => {
+            setupApi({ projects: [{ id: 'alpha', name: 'Alpha renamed' }] });
+            return new Response(null, { status: 200 });
+        }),
+    );
+    await renderMyProjectsWith((api) =>
+        api.editProject('alpha', { name: 'Alpha renamed' }),
+    );
+
+    await runProjectAction();
+
+    expect(
+        await screen.findByRole('button', { name: 'Alpha renamed' }),
+    ).toBeInTheDocument();
+});
+
+test('shows the new collaboration mode of a project in My projects', async () => {
+    setupApi({ projects: ['alpha'] });
+    server.use(
+        http.put('/api/admin/projects/alpha/settings', () => {
+            setupApi({ projects: [{ id: 'alpha', mode: 'private' }] });
+            return new Response(null, { status: 200 });
+        }),
+    );
+    await renderMyProjectsWith((api) =>
+        api.editProjectSettings('alpha', { mode: 'private' }),
+    );
+
+    await runProjectAction();
+
+    expect(
+        await screen.findByRole('img', { name: 'Private project' }),
+    ).toBeInTheDocument();
 });

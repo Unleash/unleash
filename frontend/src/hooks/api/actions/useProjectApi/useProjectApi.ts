@@ -67,6 +67,7 @@ const useProjectApi = () => {
         });
 
         const res = await makeRequest(req.caller, req.id);
+        mutate(PROJECTS_KEY);
 
         return res;
     };
@@ -82,6 +83,7 @@ const useProjectApi = () => {
         });
 
         const res = await makeRequest(req.caller, req.id);
+        mutate(PROJECTS_KEY);
 
         return res;
     };

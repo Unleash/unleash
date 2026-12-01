@@ -1,11 +1,15 @@
 import { delay, HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, test } from 'vitest';
 import { act, screen } from '@testing-library/react';
-import { type ScopedMutator, useSWRConfig } from 'swr';
 import { USER_ENDPOINT_PATH } from 'hooks/api/getters/useAuth/useAuthEndpoint';
 import { render, settleProviders } from 'utils/testRenderer';
 import { getLocalStorageItem } from 'utils/storage';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
+import {
+    captureSwrMutate,
+    SIGNED_IN_USER_ID,
+    sessionRoutes,
+} from 'utils/testSession';
 import { createServerBackedKeys } from './serverBackedKeys.ts';
 import {
     UserSettingsProvider,
@@ -18,28 +22,10 @@ const server = testServerSetup();
 const serverBackedKeys = createServerBackedKeys(['server-backed:v1']);
 const [serverBacked] = serverBackedKeys;
 
-const USER_ID = 1;
 const UI_CONFIG_PATH = '/api/admin/ui-config';
 const SETTINGS_PATH = '/api/admin/user/settings';
 
-const signIn = () => {
-    testServerRoute(server, '/api/admin/user', {
-        user: { id: USER_ID, name: 'Test User', email: 'test@test.com' },
-        permissions: [],
-        feedback: [],
-        splash: {},
-    });
-};
-
-const signOut = () => {
-    testServerRoute(server, '/api/admin/user', {
-        type: 'password',
-        path: '/auth/simple/login',
-        message: '',
-        defaultHidden: false,
-        options: [],
-    });
-};
+const { signIn, signOut } = sessionRoutes(server);
 
 const uiConfigFor = (
     userId: number | undefined,
@@ -102,21 +88,14 @@ const StoredValueProbe = () => {
 };
 
 const renderProvider = () => {
-    let mutate: ScopedMutator | undefined;
-    const CaptureMutate = () => {
-        mutate = useSWRConfig().mutate;
-        return null;
-    };
+    const { CaptureMutate, revalidate } = captureSwrMutate();
     render(
         <UserSettingsProvider keys={serverBackedKeys}>
             <CaptureMutate />
             <StatusProbe />
         </UserSettingsProvider>,
     );
-    const refetchUser = () =>
-        act(async () => {
-            await mutate?.(USER_ENDPOINT_PATH);
-        });
+    const refetchUser = () => revalidate(USER_ENDPOINT_PATH);
     return { refetchUser };
 };
 
@@ -151,7 +130,7 @@ describe('UserSettingsProvider', () => {
 
     test('is off without loading settings when the userSettings flag is off', async () => {
         signIn();
-        testServerRoute(server, UI_CONFIG_PATH, uiConfigFor(USER_ID));
+        testServerRoute(server, UI_CONFIG_PATH, uiConfigFor(SIGNED_IN_USER_ID));
         const settings = answerSettings(async () =>
             HttpResponse.json({ settings: {} }),
         );
@@ -167,7 +146,7 @@ describe('UserSettingsProvider', () => {
         testServerRoute(
             server,
             UI_CONFIG_PATH,
-            uiConfigFor(USER_ID, { userSettings: true }),
+            uiConfigFor(SIGNED_IN_USER_ID, { userSettings: true }),
         );
         const settings = heldSettingsLoads();
 
@@ -186,7 +165,7 @@ describe('UserSettingsProvider', () => {
         testServerRoute(
             server,
             UI_CONFIG_PATH,
-            uiConfigFor(USER_ID, { userSettings: true }),
+            uiConfigFor(SIGNED_IN_USER_ID, { userSettings: true }),
         );
         const settings = heldSettingsLoads();
 
@@ -214,7 +193,7 @@ describe('UserSettingsProvider', () => {
         testServerRoute(
             server,
             UI_CONFIG_PATH,
-            uiConfigFor(USER_ID, { userSettings: true }),
+            uiConfigFor(SIGNED_IN_USER_ID, { userSettings: true }),
         );
         testServerRoute(server, SETTINGS_PATH, {
             settings: { 'server-backed:v1': { value: 'from server' } },
@@ -236,7 +215,7 @@ describe('UserSettingsProvider', () => {
         testServerRoute(
             server,
             UI_CONFIG_PATH,
-            uiConfigFor(USER_ID, { userSettings: true }),
+            uiConfigFor(SIGNED_IN_USER_ID, { userSettings: true }),
         );
         const settings = heldSettingsLoads({
             'server-backed:v1': { value: 'from server' },
@@ -261,7 +240,9 @@ describe('UserSettingsProvider', () => {
     test('uses flags already evaluated for the user without refetching ui-config', async () => {
         signIn();
         const uiConfig = answerUiConfigInTurn(() =>
-            HttpResponse.json(uiConfigFor(USER_ID, { userSettings: true })),
+            HttpResponse.json(
+                uiConfigFor(SIGNED_IN_USER_ID, { userSettings: true }),
+            ),
         );
         testServerRoute(server, SETTINGS_PATH, { settings: {} });
 
@@ -276,7 +257,9 @@ describe('UserSettingsProvider', () => {
         const uiConfig = answerUiConfigInTurn(
             () => HttpResponse.json(uiConfigFor(undefined)),
             () =>
-                HttpResponse.json(uiConfigFor(USER_ID, { userSettings: true })),
+                HttpResponse.json(
+                    uiConfigFor(SIGNED_IN_USER_ID, { userSettings: true }),
+                ),
         );
         testServerRoute(server, SETTINGS_PATH, { settings: {} });
 
@@ -327,7 +310,7 @@ describe('UserSettingsProvider', () => {
             () => HttpResponse.json(uiConfigFor(undefined)),
             async () => {
                 await delay('infinite');
-                return HttpResponse.json(uiConfigFor(USER_ID));
+                return HttpResponse.json(uiConfigFor(SIGNED_IN_USER_ID));
             },
         );
 

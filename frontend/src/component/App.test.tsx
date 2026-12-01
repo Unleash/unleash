@@ -1,12 +1,12 @@
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
-import { act, screen, waitFor } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
-import { type ScopedMutator, useSWRConfig } from 'swr';
 import FlagProvider from '@unleash/proxy-client-react';
 import { render, settleProviders } from 'utils/testRenderer';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
 import { testUnleashClient } from 'utils/testUnleashClient';
+import { captureSwrMutate, sessionRoutes } from 'utils/testSession';
 import { WelcomeDialogProvider } from './personalDashboard/WelcomeDialogProvider.tsx';
 import { App } from './App';
 import { UserSettingsProvider } from './userSettings/UserSettingsProvider.tsx';
@@ -19,24 +19,8 @@ import './uxtweak/UxTweakRunner.tsx';
 
 const server = testServerSetup();
 
-const setupLoggedIn = () => {
-    testServerRoute(server, '/api/admin/user', {
-        user: { id: 1, name: 'Test User', email: 'test@test.com' },
-        permissions: [],
-        feedback: [],
-        splash: {},
-    });
-};
-
-const setupLoggedOut = () => {
-    testServerRoute(server, '/api/admin/user', {
-        type: 'password',
-        path: '/auth/simple/login',
-        message: '',
-        defaultHidden: false,
-        options: [],
-    });
-};
+const { signIn: setupLoggedIn, signOut: setupLoggedOut } =
+    sessionRoutes(server);
 
 const setupSharedRoutes = (flags: object = { uxTweakSurveys: true }) => {
     testServerRoute(server, '/api/admin/ui-config', { flags });
@@ -91,16 +75,7 @@ describe('App after the session ends', () => {
     it('does not show errors cached while logged out once the user signs back in', async () => {
         setupSharedRoutes();
         setupLoggedIn();
-        // stands in for the background refreshes that notice the session ended
-        let revalidate: ScopedMutator | undefined;
-        const CaptureMutate = () => {
-            revalidate = useSWRConfig().mutate;
-            return null;
-        };
-        const refresh = (key: string) =>
-            act(async () => {
-                await revalidate?.(key);
-            });
+        const { CaptureMutate, revalidate } = captureSwrMutate();
         renderApp('/projects', <CaptureMutate />);
         expect(
             await screen.findByRole('heading', { name: 'Projects (0)' }),
@@ -108,15 +83,15 @@ describe('App after the session ends', () => {
 
         setupLoggedOut();
         testServerRoute(server, '/api/admin/projects', {}, 'get', 401);
-        await refresh('api/admin/projects');
-        await refresh(USER_ENDPOINT_PATH);
+        await revalidate('api/admin/projects');
+        await revalidate(USER_ENDPOINT_PATH);
         expect(
             await screen.findByText('Sign in to your instance'),
         ).toBeInTheDocument();
 
         setupLoggedIn();
         testServerRoute(server, '/api/admin/projects', { projects: [] });
-        await refresh(USER_ENDPOINT_PATH);
+        await revalidate(USER_ENDPOINT_PATH);
 
         expect(
             await screen.findByRole('heading', { name: /^Projects/ }),

@@ -2,8 +2,9 @@ import { beforeEach, expect, test } from 'vitest';
 import { render, screen, waitFor } from '@testing-library/react';
 import { MemoryRouter, Route, Routes, useLocation } from 'react-router';
 import { SWRConfig } from 'swr';
-import { testServerRoute, testServerSetup } from 'utils/testServer';
+import { testServerSetup } from 'utils/testServer';
 import { setLocalStorageItem } from 'utils/storage';
+import { sessionRoutes } from 'utils/testSession';
 import { InitialRedirect } from './InitialRedirect';
 
 // Keys match createLocalStorage internals with basePath='' (jsdom has no meta tag)
@@ -17,24 +18,8 @@ const LocationDisplay = () => {
 
 const server = testServerSetup();
 
-const setupLoggedIn = () => {
-    testServerRoute(server, '/api/admin/user', {
-        user: { id: 1, name: 'Test User', email: 'test@test.com' },
-        permissions: [],
-        feedback: [],
-        splash: {},
-    });
-};
-
-const setupLoggedOut = () => {
-    testServerRoute(server, '/api/admin/user', {
-        type: 'password',
-        path: '/auth/simple/login',
-        message: '',
-        defaultHidden: false,
-        options: [],
-    });
-};
+const { signIn: setupLoggedIn, signOut: setupLoggedOut } =
+    sessionRoutes(server);
 
 const renderInitialRedirect = () =>
     render(

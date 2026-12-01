@@ -80,6 +80,9 @@ const ConstraintDetails = styled('div')(({ theme }) => ({
     flexFlow: 'row wrap',
     width: '100%',
     height: 'min-content',
+    maxHeight: theme.spacing(45),
+    overflowY: 'auto',
+    padding: theme.spacing(0.5),
 }));
 
 const StyledIconButton = styled(IconButton)(({ theme }) => ({
@@ -92,7 +95,7 @@ const ButtonPlaceholder = styled('div')(({ theme }) => ({
     // that it can go over the operator context fields when necessary (narrow
     // screens), but still retain necessary space for the button when it's all
     // on one line.
-    width: theme.spacing(2),
+    width: theme.spacing(4),
 }));
 
 const TopRowInput: FC<{

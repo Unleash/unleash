@@ -16,6 +16,7 @@ import {
 
 const server = testServerSetup();
 
+const OTHER_USER_ID = 2;
 const UI_CONFIG_PATH = '/api/admin/ui-config';
 
 const { signIn, signOut } = sessionRoutes(server);
@@ -181,6 +182,44 @@ describe('SignedInUserFlagsProvider', () => {
         signIn();
         await refetchUser();
         await expectReady();
+        expect(uiConfig.calls()).toBe(3);
+    });
+
+    test('refetches ui-config when the same user signs back in, although the flags from before sign-out were theirs', async () => {
+        signIn();
+        const uiConfig = answerUiConfigInTurn(() =>
+            HttpResponse.json(uiConfigFor(SIGNED_IN_USER_ID)),
+        );
+
+        const { refetchUser } = renderProvider();
+        await expectReady();
+        expect(uiConfig.calls()).toBe(1);
+
+        signOut();
+        await refetchUser();
+        await expectNotReady();
+
+        signIn();
+        await refetchUser();
+        await expectReady();
+        await settleProviders();
+        expect(uiConfig.calls()).toBe(2);
+    });
+
+    test('refetches ui-config when another user replaces the signed-in one without a sign-out in between', async () => {
+        signIn();
+        const uiConfig = answerUiConfigInTurn(() =>
+            HttpResponse.json(uiConfigFor(undefined)),
+        );
+
+        const { refetchUser } = renderProvider();
+        await expectReady();
+        expect(uiConfig.calls()).toBe(2);
+
+        signIn(OTHER_USER_ID);
+        await refetchUser();
+        await expectReady();
+        await settleProviders();
         expect(uiConfig.calls()).toBe(3);
     });
 

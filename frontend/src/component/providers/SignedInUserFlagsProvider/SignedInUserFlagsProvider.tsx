@@ -5,6 +5,7 @@ import {
     useEffect,
     useState,
 } from 'react';
+import { useAuthDetails } from 'hooks/api/getters/useAuth/useAuthDetails';
 import { useAuthUser } from 'hooks/api/getters/useAuth/useAuthUser';
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
 import type { IUiConfig } from 'interfaces/uiConfig';
@@ -16,31 +17,61 @@ const SignedInUserFlagsContext = createContext<boolean | undefined>(undefined);
 const areFlagsForUser = (uiConfig: IUiConfig, userId: number) =>
     String(uiConfig.unleashContext?.userId) === String(userId);
 
-// Just after sign-in, ui-config may still hold the flags from before sign-in.
-// If the flags are already for this user, use them. If not, fetch ui-config
-// one more time and use whatever comes back, even if it fails, so the app
-// never waits forever.
+// Reports whether ui-config's flags were fetched for the current user session.
+// When the session is new, it refetches ui-config once and reports ready when
+// the refetch settles.
 const useAreFlagsReady = (): boolean => {
     const { user } = useAuthUser();
+    const { authDetails } = useAuthDetails();
     const { uiConfig, loading, refetch } = useUiConfig();
-    const [isRefetchSettled, setIsRefetchSettled] = useState(false);
+    const [cachedFlags, setCachedFlags] = useState<'trusted' | 'stale'>(
+        'trusted',
+    );
+    const [stoppedWaitingForUserId, setStoppedWaitingForUserId] =
+        useState<number>();
+
     const userId = user?.id;
     const isSignedIn = userId !== undefined;
-    const areForUser = isSignedIn && areFlagsForUser(uiConfig, userId);
+    // The user endpoint answers with either the signed-in user or, when no
+    // one is signed in, authDetails: the ways to sign in. Only authDetails
+    // means signed out. Having no user is not enough: there is no user while
+    // the endpoint is still loading. Counting that as signed out would
+    // refetch ui-config on every page load, even when the cached flags are
+    // for the signed-in user.
+    const isSignedOut = authDetails !== undefined;
+    const wereFetchedForUser =
+        isSignedIn &&
+        cachedFlags === 'trusted' &&
+        areFlagsForUser(uiConfig, userId);
+    const hasStoppedWaiting = isSignedIn && stoppedWaitingForUserId === userId;
+    const areReady = wereFetchedForUser || hasStoppedWaiting;
+    const isWaiting = isSignedIn && !areReady;
+    const mustRefetch = isWaiting && !loading;
 
     useEffect(() => {
-        if (!isSignedIn) {
-            setIsRefetchSettled(false);
-            return;
+        if (isSignedOut) {
+            setCachedFlags('stale');
+            setStoppedWaitingForUserId(undefined);
         }
-        if (areForUser || loading || isRefetchSettled) {
-            return;
-        }
-        const markRefetchSettled = () => setIsRefetchSettled(true);
-        refetch().then(markRefetchSettled, markRefetchSettled);
-    }, [isSignedIn, areForUser, loading, isRefetchSettled, refetch]);
+    }, [isSignedOut]);
 
-    return areForUser || (isSignedIn && isRefetchSettled);
+    useEffect(() => {
+        if (!mustRefetch) {
+            return;
+        }
+        let isCurrent = true;
+        const stopWaiting = () => {
+            if (isCurrent) {
+                setStoppedWaitingForUserId(userId);
+            }
+        };
+        refetch().then(stopWaiting, stopWaiting);
+        return () => {
+            isCurrent = false;
+        };
+    }, [mustRefetch, userId, refetch]);
+
+    return areReady;
 };
 
 export const SignedInUserFlagsProvider = ({

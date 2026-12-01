@@ -2,11 +2,16 @@ import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
+import { SWRConfig } from 'swr';
 import FlagProvider from '@unleash/proxy-client-react';
 import { render, settleProviders } from 'utils/testRenderer';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
 import { testUnleashClient } from 'utils/testUnleashClient';
-import { captureSwrMutate, sessionRoutes } from 'utils/testSession';
+import {
+    captureSwrMutate,
+    SIGNED_IN_USER_ID,
+    sessionRoutes,
+} from 'utils/testSession';
 import { WelcomeDialogProvider } from './personalDashboard/WelcomeDialogProvider.tsx';
 import { App } from './App';
 import { SignedInUserFlagsProvider } from './providers/SignedInUserFlagsProvider/SignedInUserFlagsProvider.tsx';
@@ -72,6 +77,31 @@ const renderApp = (route: string, sibling?: ReactNode) =>
         { route },
     );
 
+const appWithUserSettings = (sibling?: ReactNode) => (
+    <FlagProvider unleashClient={testUnleashClient([])} startClient={false}>
+        <WelcomeDialogProvider>
+            <SignedInUserFlagsProvider>
+                <UserSettingsProvider keys={serverBackedKeys}>
+                    <App />
+                    {sibling}
+                </UserSettingsProvider>
+            </SignedInUserFlagsProvider>
+        </WelcomeDialogProvider>
+    </FlagProvider>
+);
+
+const trackRequestedPaths = () => {
+    const requested: string[] = [];
+    const track = ({ request }: { request: Request }) => {
+        requested.push(new URL(request.url).pathname);
+    };
+    server.events.on('request:start', track);
+    onTestFinished(() => {
+        server.events.removeListener('request:start', track);
+    });
+    return requested;
+};
+
 describe('App after the session ends', () => {
     it('does not show errors cached while logged out once the user signs back in', async () => {
         setupSharedRoutes();
@@ -110,14 +140,7 @@ describe('App when logged out', () => {
             versionInfo: { current: { enterprise: '7.0.0' } },
         });
         setupLoggedOut();
-        const requested: string[] = [];
-        const track = ({ request }: { request: Request }) => {
-            requested.push(new URL(request.url).pathname);
-        };
-        server.events.on('request:start', track);
-        onTestFinished(() => {
-            server.events.removeListener('request:start', track);
-        });
+        const requested = trackRequestedPaths();
 
         renderApp('/projects');
 
@@ -171,31 +194,81 @@ describe('App research widget gating', () => {
     });
 });
 
+describe('App ui-config requests', () => {
+    const setupUiConfigForUser = () => {
+        testServerRoute(server, '/api/admin/ui-config', {
+            flags: {},
+            unleashContext: { userId: String(SIGNED_IN_USER_ID) },
+        });
+    };
+
+    const countUiConfigRequests = () => {
+        const requested = trackRequestedPaths();
+        return () =>
+            requested.filter((path) => path === '/api/admin/ui-config').length;
+    };
+
+    // The test renderer turns SWR deduping off, so every component mounting
+    // with ui-config would fetch it again. Production dedupes those mounts;
+    // a window no test outlasts leaves only the explicit refetches to count.
+    const renderWithMountsDeduped = (sibling?: ReactNode) =>
+        render(
+            <SWRConfig value={{ dedupingInterval: 60_000 }}>
+                {appWithUserSettings(sibling)}
+            </SWRConfig>,
+            { route: '/projects' },
+        );
+
+    it('fetches ui-config once on a page load by a signed-in user', async () => {
+        setupUiConfigForUser();
+        testServerRoute(server, '/api/admin/projects', { projects: [] });
+        setupLoggedIn();
+        const uiConfigRequests = countUiConfigRequests();
+
+        renderWithMountsDeduped();
+
+        expect(
+            await screen.findByRole('heading', { name: 'Projects (0)' }),
+        ).toBeInTheDocument();
+        await settleProviders();
+        expect(uiConfigRequests()).toBe(1);
+    });
+
+    it('refetches ui-config once after sign-in', async () => {
+        setupSharedRoutes({});
+        setupLoggedOut();
+        const { CaptureMutate, revalidate } = captureSwrMutate();
+        const uiConfigRequests = countUiConfigRequests();
+        renderWithMountsDeduped(<CaptureMutate />);
+        expect(
+            await screen.findByText('Sign in to your instance'),
+        ).toBeInTheDocument();
+        await settleProviders();
+        const requestsBeforeSignIn = uiConfigRequests();
+
+        setupUiConfigForUser();
+        setupLoggedIn();
+        await revalidate(USER_ENDPOINT_PATH);
+
+        expect(
+            await screen.findByRole('heading', { name: 'Projects (0)' }),
+        ).toBeInTheDocument();
+        await settleProviders();
+        expect(uiConfigRequests() - requestsBeforeSignIn).toBe(1);
+    });
+});
+
 describe('App while user settings load', () => {
     const setupSettingsFlagOn = () => {
         testServerRoute(server, '/api/admin/ui-config', {
             flags: { userSettings: true },
-            unleashContext: { userId: '1' },
+            unleashContext: { userId: String(SIGNED_IN_USER_ID) },
         });
         testServerRoute(server, '/api/admin/projects', { projects: [] });
     };
 
     const renderAppWithUserSettings = (route: string) =>
-        render(
-            <FlagProvider
-                unleashClient={testUnleashClient([])}
-                startClient={false}
-            >
-                <WelcomeDialogProvider>
-                    <SignedInUserFlagsProvider>
-                        <UserSettingsProvider keys={serverBackedKeys}>
-                            <App />
-                        </UserSettingsProvider>
-                    </SignedInUserFlagsProvider>
-                </WelcomeDialogProvider>
-            </FlagProvider>,
-            { route },
-        );
+        render(appWithUserSettings(), { route });
 
     it('keeps the loader up until the signed-in user settings load', async () => {
         setupSettingsFlagOn();

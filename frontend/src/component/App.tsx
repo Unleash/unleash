@@ -1,4 +1,4 @@
-import { lazy, Suspense, useEffect } from 'react';
+import { lazy, Suspense } from 'react';
 import { ErrorBoundary } from 'react-error-boundary';
 import { Route, Routes, useLocation } from 'react-router';
 import { ConditionallyRender } from 'component/common/ConditionallyRender/ConditionallyRender';
@@ -45,7 +45,6 @@ const StyledContainer = styled('div')(() => ({
 
 export const App = () => {
     const { authDetails } = useAuthDetails();
-    const { refetch: refetchUiConfig } = useUiConfig();
     const { user } = useAuthUser();
     const hasFetchedAuth = Boolean(authDetails || user);
 
@@ -54,12 +53,6 @@ export const App = () => {
     const availableRoutes = isOss()
         ? routes.filter((route) => !route.enterprise)
         : routes;
-
-    useEffect(() => {
-        if (hasFetchedAuth && user?.id) {
-            refetchUiConfig();
-        }
-    }, [user, hasFetchedAuth, refetchUiConfig]);
 
     const isLoggedIn = Boolean(user?.id);
     const userSettingsStatus = useUserSettingsStatus();

@@ -95,6 +95,7 @@ export type IFlagKey =
     | 'improvedSidebarNavigation'
     | 'applicationOverview'
     | 'userSettings'
+    | 'userSettingsCopyLocalValues'
     | 'accountTokenType'
     | 'restrictMcpToken'
     | 'sectionedIntegrationForm'
@@ -434,6 +435,10 @@ const flags: IFlags = {
     ),
     userSettings: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_USER_SETTINGS,
+        false,
+    ),
+    userSettingsCopyLocalValues: parseEnvVarBoolean(
+        process.env.UNLEASH_EXPERIMENTAL_USER_SETTINGS_COPY_LOCAL_VALUES,
         false,
     ),
     accountTokenType: parseEnvVarBoolean(

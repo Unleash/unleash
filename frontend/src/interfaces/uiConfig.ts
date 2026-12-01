@@ -121,6 +121,7 @@ export type UiFlags = {
     paygCredits?: boolean;
     subscriptionCancellation?: boolean;
     userSettings?: boolean;
+    userSettingsCopyLocalValues?: boolean;
     sectionedIntegrationForm?: boolean;
 };
 

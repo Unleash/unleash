@@ -5,21 +5,34 @@ import { auditAccessMiddleware, extractAuditInfo } from './audit-middleware.js';
 import { createTestConfig } from '../../test/config/test-config.js';
 import noAuthentication from './no-authentication.js';
 import type { IAuthRequest } from '../routes/unleash-types.js';
-import type { IAuditUser } from '../types/index.js';
+import type { IAuditUser, IUser } from '../types/index.js';
+import NoAuthUser from '../types/no-auth-user.js';
 
 const config = createTestConfig();
 
 const USER_AGENT = 'csoc-smoke-test/1.0';
 
-const captureSetup = (userAgentEnabled: boolean) => {
+const captureSetup = (
+    userAgentEnabled: boolean,
+    accountToken?: IUser['accountToken'],
+) => {
     const app = express();
+    if (accountToken) {
+        app.use((req: IAuthRequest, _res, next) => {
+            req.user = Object.assign(new NoAuthUser(), { accountToken });
+            next();
+        });
+    }
     noAuthentication('', app);
     app.use(
         '',
         auditAccessMiddleware(
             createTestConfig({
                 experimental: {
-                    flags: { auditEventUserAgent: userAgentEnabled },
+                    flags: {
+                        auditEventUserAgent: userAgentEnabled,
+                        accountTokenType: true,
+                    },
                 },
             }),
         ),
@@ -123,6 +136,17 @@ describe('auditMiddleware testing', () => {
         expect(getAudit()!.userAgent).toBeUndefined();
     });
 
+    test('skips the account token on GET, which never creates an audit event', async () => {
+        const { request, getAudit } = captureSetup(true, {
+            id: 1,
+            type: 'mcp',
+        });
+
+        await request.get('/api/admin/test').expect(200);
+
+        expect(getAudit()!.accountToken).toBeUndefined();
+    });
+
     describe('extractAuditInfo()', () => {
         const request = (userAgent?: string) =>
             ({
@@ -136,6 +160,7 @@ describe('auditMiddleware testing', () => {
             expect(
                 extractAuditInfo(request('curl/8.4.0'), {
                     captureUserAgent: true,
+                    captureAccountToken: false,
                 }),
             ).toMatchObject({ ip: '127.0.0.1', userAgent: 'curl/8.4.0' });
         });
@@ -144,6 +169,7 @@ describe('auditMiddleware testing', () => {
             expect(
                 extractAuditInfo(request('curl/8.4.0'), {
                     captureUserAgent: false,
+                    captureAccountToken: false,
                 }),
             ).toMatchObject({ ip: '127.0.0.1', userAgent: undefined });
         });

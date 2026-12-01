@@ -125,6 +125,8 @@ export interface IEventTable {
     tags: ITag[];
     ip?: string;
     user_agent?: string;
+    auth_method: string | null;
+    auth_token_id: string | null;
     group_type: string | null;
     group_id: string | null;
 }
@@ -784,6 +786,8 @@ export class EventStore implements IEventStore {
             environment: e.environment,
             ip: e.ip,
             user_agent: sanitizeUserAgent(e.userAgent),
+            auth_method: e.authMethod ?? null,
+            auth_token_id: e.authTokenId ?? null,
             group_type: transactionContext?.type || null,
             group_id: transactionContext?.id || null,
         };

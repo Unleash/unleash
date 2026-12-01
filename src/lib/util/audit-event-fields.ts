@@ -15,4 +15,6 @@ export const auditEventFields = (
     // TODO: drop the sentinel once `ip` is nullable end-to-end
     ip: auditUser.ip || '',
     userAgent: auditUser.userAgent,
+    authMethod: auditUser.accountToken?.type,
+    authTokenId: auditUser.accountToken?.id.toString(),
 });

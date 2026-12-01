@@ -126,6 +126,7 @@ import {
     APPLICATION_CREATED,
     MILESTONE_PROGRESSION_DELETED,
     MILESTONE_PROGRESSION_CHANGED,
+    type AuthMethod,
 } from '../events/index.js';
 import type { ITag } from '../tags/index.js';
 import type { IClientApplication } from './stores/client-applications-store.js';
@@ -141,21 +142,31 @@ export class BaseEvent implements IBaseEvent {
 
     readonly userAgent?: string;
 
+    readonly authMethod?: AuthMethod;
+
+    readonly authTokenId?: string;
+
     /**
      * @param type the type of the event we're creating.
      * @param auditUser User info used to track which user performed the action.
-     * Includes username (email or username), userId, ip and
-     * for actions that came from an HTTP request the user agent.
      */
     constructor(type: IEventType, auditUser: IAuditUser) {
-        const { createdBy, createdByUserId, ip, userAgent } =
-            auditEventFields(auditUser);
+        const {
+            createdBy,
+            createdByUserId,
+            ip,
+            userAgent,
+            authMethod,
+            authTokenId,
+        } = auditEventFields(auditUser);
 
         this.type = type;
         this.createdBy = createdBy;
         this.createdByUserId = createdByUserId;
         this.ip = ip;
         this.userAgent = userAgent;
+        this.authMethod = authMethod;
+        this.authTokenId = authTokenId;
     }
 }
 

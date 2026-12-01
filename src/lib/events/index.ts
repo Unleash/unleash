@@ -1,3 +1,4 @@
+import type { AccountTokenType } from '../features/pat/pat-store-type.js';
 import type { ITag } from '../tags/index.js';
 
 export const APPLICATION_CREATED = 'application-created' as const;
@@ -447,11 +448,15 @@ export interface IEventData {
     tags?: ITag[];
 }
 
+export type AuthMethod = AccountTokenType;
+
 export interface IEventAuditColumns {
     createdBy: string;
     createdByUserId: number;
     ip: string;
     userAgent?: string;
+    authMethod?: AuthMethod;
+    authTokenId?: string;
 }
 
 export interface IBaseEvent extends IEventData, IEventAuditColumns {}

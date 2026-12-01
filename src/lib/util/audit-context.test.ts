@@ -17,7 +17,7 @@ const requestAudit = extractAuditInfo(
             name.toLowerCase() === 'user-agent' ? 'curl/8.4.0' : undefined,
     } as any,
     // capture is what `auditAccessMiddleware` resolves from the flag per request
-    { captureUserAgent: true },
+    { captureUserAgent: true, captureAccountToken: false },
 );
 
 describe('user-agent on audit events', () => {

@@ -10,7 +10,10 @@ import { sanitizeUserAgent } from '../util/sanitize-user-agent.js';
 
 export const extractAuditInfo = (
     req: IAuthRequest | IApiRequest,
-    { captureUserAgent }: { captureUserAgent: boolean },
+    {
+        captureUserAgent,
+        captureAccountToken,
+    }: { captureUserAgent: boolean; captureAccountToken: boolean },
 ): IAuditUser => ({
     id: extractUserId(req),
     username: extractUsername(req),
@@ -18,6 +21,10 @@ export const extractAuditInfo = (
     userAgent: captureUserAgent
         ? sanitizeUserAgent(extractUserAgentFromHeaders(req))
         : undefined,
+    accountToken:
+        captureAccountToken && 'accountToken' in req.user
+            ? req.user.accountToken
+            : undefined,
 });
 
 export const auditAccessMiddleware = ({
@@ -41,6 +48,9 @@ export const auditAccessMiddleware = ({
                     captureUserAgent:
                         mayCreateAuditEvent &&
                         flagResolver.isEnabled('auditEventUserAgent'),
+                    captureAccountToken:
+                        mayCreateAuditEvent &&
+                        flagResolver.isEnabled('accountTokenType'),
                 });
             } catch (_e) {
                 logger.warn('Could not find audit info in request');

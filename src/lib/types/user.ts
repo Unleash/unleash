@@ -74,6 +74,7 @@ export interface IAuditActor {
 export interface IRequestOrigin {
     ip: string;
     userAgent?: string;
+    accountToken?: AuthenticatedAccountToken;
 }
 
 export interface IAuditUser extends IAuditActor, IRequestOrigin {}

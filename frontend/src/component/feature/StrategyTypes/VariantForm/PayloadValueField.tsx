@@ -260,6 +260,14 @@ export const PayloadValueField = ({
     const labelId = `${id}-label`;
     const hintId = `${id}-hint`;
 
+    if (
+        jsonEditMode === 'form' &&
+        value.type === 'json' &&
+        !(renderableSchema && jsonFormValue)
+    ) {
+        setJsonEditMode('json');
+    }
+
     if (jsonEditMode === 'form' && renderableSchema && jsonFormValue) {
         return (
             <PayloadEditorBox

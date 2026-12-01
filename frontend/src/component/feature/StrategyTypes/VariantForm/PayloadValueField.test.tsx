@@ -106,8 +106,8 @@ test('defaults to the schema form and preserves the value when toggling to JSON 
     expect(screen.getByLabelText('CTA')).toHaveValue('Start free trial');
 });
 
-test('disables switching to the form view when the current JSON is invalid', () => {
-    render(
+test('invalid JSON disables the form view, and fixing it keeps the JSON view until the user picks the form', () => {
+    const { rerender } = render(
         <PayloadValueField
             {...defaultProps}
             payloadSchema={samplePayloadSchema}
@@ -117,6 +117,18 @@ test('disables switching to the form view when the current JSON is invalid', () 
     );
 
     expect(screen.getByRole('button', { name: 'Form' })).toBeDisabled();
+
+    rerender(
+        <PayloadValueField
+            {...defaultProps}
+            payloadSchema={samplePayloadSchema}
+            value={{ type: 'json', value: '{"cta":"Go"}' }}
+            onChange={() => {}}
+        />,
+    );
+
+    expect(screen.getByRole('button', { name: 'Form' })).toBeEnabled();
+    expect(screen.queryByLabelText('CTA')).not.toBeInTheDocument();
 });
 
 test('shows the raw JSON editor for an existing payload that is valid JSON but not an object', () => {

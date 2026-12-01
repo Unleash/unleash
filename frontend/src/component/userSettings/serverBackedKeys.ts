@@ -1,23 +1,26 @@
-import { toLocalStorageName } from 'utils/localStorageName';
-
-type ServerBackedKeyDefinition = {
-    key: string;
+export type ServerBackedKey = {
+    key: string | RegExp;
     defaultValue: unknown;
 };
 
-export type ServerBackedKey = ServerBackedKeyDefinition & {
-    localStorageName: string;
-};
+const toFullMatch = (pattern: RegExp) =>
+    new RegExp(`^(?:${pattern.source})$`, pattern.flags);
 
-const toServerBackedKey = (
-    definition: ServerBackedKeyDefinition,
-): ServerBackedKey => ({
-    ...definition,
-    localStorageName: toLocalStorageName(definition.key),
-});
+const matches =
+    (key: string) =>
+    ({ key: nameOrPattern }: ServerBackedKey) =>
+        typeof nameOrPattern === 'string'
+            ? nameOrPattern === key
+            : toFullMatch(nameOrPattern).test(key);
 
-export const createServerBackedKeys = (
-    definitions: ServerBackedKeyDefinition[],
-): ServerBackedKey[] => definitions.map(toServerBackedKey);
+export const findServerBackedKey = (
+    serverBackedKeys: ServerBackedKey[],
+    key: string,
+): ServerBackedKey | undefined => serverBackedKeys.find(matches(key));
 
-export const serverBackedKeys = createServerBackedKeys([]);
+export const isServerBackedKey = (
+    serverBackedKeys: ServerBackedKey[],
+    key: string,
+): boolean => findServerBackedKey(serverBackedKeys, key) !== undefined;
+
+export const serverBackedKeys: ServerBackedKey[] = [];

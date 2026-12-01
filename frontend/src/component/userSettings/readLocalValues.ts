@@ -1,5 +1,6 @@
+import { toLocalStorageKey } from 'utils/localStorageName';
 import type { LocalValue, LocalValues } from './selectUnsyncedValues.ts';
-import type { ServerBackedKey } from './serverBackedKeys.ts';
+import { isServerBackedKey, type ServerBackedKey } from './serverBackedKeys.ts';
 
 const isTime = (expiry: unknown) =>
     typeof expiry === 'number' && !Number.isNaN(new Date(expiry).getTime());
@@ -25,10 +26,21 @@ const readStoredForm = (localStorageName: string): LocalValue | undefined => {
     }
 };
 
+const storedLocalStorageNames = (): string[] => {
+    try {
+        return Object.keys(window.localStorage);
+    } catch {
+        return [];
+    }
+};
+
 export const readLocalValues = (keys: ServerBackedKey[]): LocalValues => {
     const localValues: LocalValues = {};
-    for (const { key, localStorageName } of keys) {
-        localValues[key] = readStoredForm(localStorageName);
+    for (const localStorageName of storedLocalStorageNames()) {
+        const key = toLocalStorageKey(localStorageName);
+        if (key !== undefined && isServerBackedKey(keys, key)) {
+            localValues[key] = readStoredForm(localStorageName);
+        }
     }
     return localValues;
 };

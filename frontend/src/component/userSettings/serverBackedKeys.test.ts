@@ -1,29 +1,99 @@
-import { describe, expect, test, vi } from 'vitest';
-import { createServerBackedKeys } from './serverBackedKeys.ts';
+import { describe, expect, test } from 'vitest';
+import { findServerBackedKey, isServerBackedKey } from './serverBackedKeys.ts';
 
-vi.mock('utils/localStorageName', () => ({
-    toLocalStorageName: (key: string) => `local-storage-name-of:${key}`,
-}));
+const withoutDefaults = (keys: (string | RegExp)[]) =>
+    keys.map((key) => ({ key, defaultValue: undefined }));
 
-describe('createServerBackedKeys', () => {
-    test('pairs every key and its default with its local storage name', () => {
+describe('isServerBackedKey', () => {
+    test('matches an exact key name', () => {
         expect(
-            createServerBackedKeys([
-                { key: 'hidden-environments:v1', defaultValue: [] },
-                { key: 'survey-grace:v1', defaultValue: '' },
-            ]),
-        ).toEqual([
-            {
-                key: 'hidden-environments:v1',
-                defaultValue: [],
-                localStorageName:
-                    'local-storage-name-of:hidden-environments:v1',
-            },
-            {
-                key: 'survey-grace:v1',
-                defaultValue: '',
-                localStorageName: 'local-storage-name-of:survey-grace:v1',
-            },
-        ]);
+            isServerBackedKey(
+                withoutDefaults(['navigation-mode:v1']),
+                'navigation-mode:v1',
+            ),
+        ).toBe(true);
+    });
+
+    test('does not match a key that only contains an exact key name', () => {
+        expect(
+            isServerBackedKey(
+                withoutDefaults(['navigation-mode:v1']),
+                'navigation-mode:v10',
+            ),
+        ).toBe(false);
+    });
+
+    test('matches a parametrised key with a pattern', () => {
+        expect(
+            isServerBackedKey(
+                withoutDefaults([/onboarding-flow:v2-.+/]),
+                'onboarding-flow:v2-default',
+            ),
+        ).toBe(true);
+    });
+
+    test('does not match a key outside the pattern', () => {
+        expect(
+            isServerBackedKey(
+                withoutDefaults([/onboarding-flow:v2-.+/]),
+                'onboarding-flow:v2-',
+            ),
+        ).toBe(false);
+    });
+
+    test('matches when any of the keys matches', () => {
+        expect(
+            isServerBackedKey(
+                withoutDefaults(['navigation-mode:v1', /event-log-project:.+/]),
+                'event-log-project:default',
+            ),
+        ).toBe(true);
+    });
+
+    test('matches nothing when there are no keys', () => {
+        expect(
+            isServerBackedKey(withoutDefaults([]), 'navigation-mode:v1'),
+        ).toBe(false);
+    });
+
+    test('matches the same key on repeated checks against a pattern with the global flag', () => {
+        const keys = withoutDefaults([/^event-log-project:.+$/g]);
+
+        expect(isServerBackedKey(keys, 'event-log-project:default')).toBe(true);
+        expect(isServerBackedKey(keys, 'event-log-project:default')).toBe(true);
+    });
+
+    test('matches a pattern against the whole key', () => {
+        expect(
+            isServerBackedKey(
+                withoutDefaults([/event-log-project:.+/]),
+                'old-event-log-project:default',
+            ),
+        ).toBe(false);
+    });
+});
+
+describe('findServerBackedKey', () => {
+    const navigationMode = { key: 'navigation-mode:v1', defaultValue: 'side' };
+    const eventLogProject = {
+        key: /event-log-project:.+/,
+        defaultValue: { type: 'all' },
+    };
+    const keys = [navigationMode, eventLogProject];
+
+    test('finds the key with an exact name', () => {
+        expect(findServerBackedKey(keys, 'navigation-mode:v1')).toBe(
+            navigationMode,
+        );
+    });
+
+    test('finds the key whose pattern matches', () => {
+        expect(findServerBackedKey(keys, 'event-log-project:default')).toBe(
+            eventLogProject,
+        );
+    });
+
+    test('finds nothing for a key that is not server backed', () => {
+        expect(findServerBackedKey(keys, 'local-only')).toBeUndefined();
     });
 });

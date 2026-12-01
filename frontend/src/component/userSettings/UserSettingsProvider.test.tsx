@@ -5,6 +5,7 @@ import { act, screen } from '@testing-library/react';
 import { USER_ENDPOINT_PATH } from 'hooks/api/getters/useAuth/useAuthEndpoint';
 import { render, settleProviders } from 'utils/testRenderer';
 import { getLocalStorageItem } from 'utils/storage';
+import { toLocalStorageName } from 'utils/localStorageName';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
 import {
     captureSwrMutate,
@@ -12,7 +13,6 @@ import {
     sessionRoutes,
 } from 'utils/testSession';
 import { SignedInUserFlagsProvider } from 'component/providers/SignedInUserFlagsProvider/SignedInUserFlagsProvider';
-import { createServerBackedKeys } from './serverBackedKeys.ts';
 import {
     UserSettingsProvider,
     useUserSettingsStatus,
@@ -21,10 +21,9 @@ import type { UserSettings } from './userSettingsClient.ts';
 
 const server = testServerSetup();
 
-const serverBackedKeys = createServerBackedKeys([
-    { key: 'server-backed:v1', defaultValue: '' },
-]);
-const [serverBacked] = serverBackedKeys;
+const SERVER_BACKED_KEY = 'server-backed:v1';
+const serverBackedKeys = [{ key: SERVER_BACKED_KEY, defaultValue: '' }];
+const SERVER_BACKED_NAME = toLocalStorageName(SERVER_BACKED_KEY);
 
 const UI_CONFIG_PATH = '/api/admin/ui-config';
 const SETTINGS_PATH = '/api/admin/user/settings';
@@ -69,7 +68,7 @@ const StatusProbe = () => {
 
 const StoredValueProbe = () => {
     const status = useUserSettingsStatus();
-    const storedValue = getLocalStorageItem(serverBacked.localStorageName);
+    const storedValue = getLocalStorageItem(SERVER_BACKED_NAME);
     return (
         <p>
             {status}: {String(storedValue)}
@@ -227,8 +226,6 @@ describe('UserSettingsProvider', () => {
         settings.release(0);
         await settleProviders();
 
-        expect(
-            getLocalStorageItem(serverBacked.localStorageName),
-        ).toBeUndefined();
+        expect(getLocalStorageItem(SERVER_BACKED_NAME)).toBeUndefined();
     });
 });

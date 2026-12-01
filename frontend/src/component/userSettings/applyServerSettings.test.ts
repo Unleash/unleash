@@ -2,22 +2,22 @@ import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { toLocalStorageName } from 'utils/localStorageName';
 import { getLocalStorageItem, setLocalStorageItem } from 'utils/storage';
 import { applyServerSettings } from './applyServerSettings.ts';
-import { createServerBackedKeys } from './serverBackedKeys.ts';
 
 const NOW = new Date('2026-11-26T12:00:00.000Z');
 const EXPIRES_AT = new Date('2026-12-01T12:00:00.000Z');
 const ONE_SECOND = 1_000;
 const ONE_YEAR_LATER = new Date('2027-11-26T12:00:00.000Z');
 
-const keys = createServerBackedKeys([
+const keys = [
     { key: 'hidden-environments:v1', defaultValue: [] },
-]);
+    { key: /event-log-project:.+/, defaultValue: {} },
+];
 
-const [hiddenEnvironments] = keys;
+const HIDDEN_ENVIRONMENTS_NAME = toLocalStorageName('hidden-environments:v1');
 const LOCAL_ONLY_NAME = toLocalStorageName('local-only');
 
 const storedHiddenEnvironments = () =>
-    getLocalStorageItem(hiddenEnvironments.localStorageName);
+    getLocalStorageItem(HIDDEN_ENVIRONMENTS_NAME);
 
 const applyExpiringServerValue = () =>
     applyServerSettings(
@@ -42,7 +42,7 @@ describe('applyServerSettings', () => {
     });
 
     test('replaces the local value with the server value', () => {
-        setLocalStorageItem(hiddenEnvironments.localStorageName, ['local']);
+        setLocalStorageItem(HIDDEN_ENVIRONMENTS_NAME, ['local']);
 
         applyServerSettings(
             { 'hidden-environments:v1': { value: ['server'] } },
@@ -80,7 +80,7 @@ describe('applyServerSettings', () => {
     });
 
     test('keeps the local value when the server expiry is not a date', () => {
-        setLocalStorageItem(hiddenEnvironments.localStorageName, ['local']);
+        setLocalStorageItem(HIDDEN_ENVIRONMENTS_NAME, ['local']);
 
         applyServerSettings(
             {
@@ -96,7 +96,7 @@ describe('applyServerSettings', () => {
     });
 
     test('removes the local value when the server row is null', () => {
-        setLocalStorageItem(hiddenEnvironments.localStorageName, ['local']);
+        setLocalStorageItem(HIDDEN_ENVIRONMENTS_NAME, ['local']);
 
         applyServerSettings(
             { 'hidden-environments:v1': { value: null } },
@@ -104,12 +104,12 @@ describe('applyServerSettings', () => {
         );
 
         expect(
-            window.localStorage.getItem(hiddenEnvironments.localStorageName),
+            window.localStorage.getItem(HIDDEN_ENVIRONMENTS_NAME),
         ).toBeNull();
     });
 
     test('keeps the local value when the server has no row for the key', () => {
-        setLocalStorageItem(hiddenEnvironments.localStorageName, ['local']);
+        setLocalStorageItem(HIDDEN_ENVIRONMENTS_NAME, ['local']);
 
         applyServerSettings({}, keys);
 
@@ -122,5 +122,20 @@ describe('applyServerSettings', () => {
         applyServerSettings({ 'local-only': { value: null } }, keys);
 
         expect(getLocalStorageItem(LOCAL_ONLY_NAME)).toBe('local');
+    });
+
+    test('applies server values for keys matching a pattern', () => {
+        applyServerSettings(
+            {
+                'event-log-project:default': { value: { type: 'server' } },
+            },
+            keys,
+        );
+
+        expect(
+            getLocalStorageItem(
+                toLocalStorageName('event-log-project:default'),
+            ),
+        ).toEqual({ type: 'server' });
     });
 });

@@ -4,7 +4,10 @@ import Input from 'component/common/Input/Input.tsx';
 import SelectMenu from 'component/common/select.tsx';
 import { Button, InputAdornment, styled, Tooltip } from '@mui/material';
 import type { IPayload } from 'interfaces/featureToggle.ts';
-import { isNameUnique, isValidPayload } from '../strategyVariantsValidation.ts';
+import {
+    isNameUnique,
+    payloadHasValidSyntax,
+} from '../strategyVariantsValidation.ts';
 import { WeightType } from 'constants/variantTypes.ts';
 import {
     FIXED_WEIGHT_EXPLANATION,
@@ -146,7 +149,7 @@ const takenNameMessage =
 const invalidWeightMessage = 'Enter a valid number';
 
 const payloadError = (payload: IPayload): string | undefined => {
-    if (isValidPayload(payload)) return;
+    if (payloadHasValidSyntax(payload)) return;
 
     return payload.type === 'json' ? 'Invalid JSON' : 'Invalid number';
 };
@@ -317,7 +320,7 @@ export const VariantForm = ({
                 isNameNotEmpty(name) &&
                 (!canRenameVariant || isNameUnique(name, otherVariants)) &&
                 isValidPercentage(percentage) &&
-                isValidPayload(payload),
+                payloadHasValidSyntax(payload),
         };
         updateVariant(newVariant);
     }, [name, percentage, payload]);

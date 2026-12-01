@@ -12,7 +12,7 @@ export const hasJsonPayload = <Variant extends { payload?: IPayload }>(
 ): variant is Variant & { payload: IPayload & { type: 'json' } } =>
     variant.payload?.type === 'json';
 
-export const isValidPayload = ({ type, value }: IPayload): boolean => {
+export const payloadHasValidSyntax = ({ type, value }: IPayload): boolean => {
     if (type === 'json') {
         if (value.trim() === '') {
             return true;
@@ -47,7 +47,7 @@ export const isValidVariant = (
     return (
         Boolean(variant.name) &&
         isNameUnique(variant.name, otherVariants) &&
-        (!variant.payload || isValidPayload(variant.payload))
+        (!variant.payload || payloadHasValidSyntax(variant.payload))
     );
 };
 

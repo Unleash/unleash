@@ -1,9 +1,12 @@
+import { BadDataError } from '../../error/index.js';
 import type { UserSettingsSchema } from '../../openapi/spec/user-settings-schema.js';
 import type { IUser } from '../../types/user.js';
 import type {
     IUserSettingsStore,
     UserSettingRow,
 } from './user-settings-store-type.js';
+
+export const MAX_KEY_LENGTH = 512;
 
 type SettingsUser = Pick<IUser, 'id' | 'isAPI'>;
 
@@ -37,10 +40,19 @@ export class UserSettingsService {
         user: SettingsUser,
         settings: UserSettingsSchema['settings'],
     ): Promise<void> {
+        this.validateKeyLengths(Object.keys(settings));
         if (!hasUserRow(user)) {
             return;
         }
         await this.userSettingsStore.upsert(user.id, toRows(settings));
+    }
+
+    private validateKeyLengths(keys: string[]): void {
+        if (keys.some((key) => key.length > MAX_KEY_LENGTH)) {
+            throw new BadDataError(
+                `Setting keys can't be longer than ${MAX_KEY_LENGTH} characters.`,
+            );
+        }
     }
 
     async getSettings(

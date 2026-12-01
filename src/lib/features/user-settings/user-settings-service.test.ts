@@ -1,7 +1,11 @@
 import { ADMIN_TOKEN_USER, SYSTEM_USER } from '../../types/core.js';
 import NoAuthUser from '../../types/no-auth-user.js';
+import { BadDataError } from '../../error/index.js';
 import { FakeUserSettingsStore } from './fake-user-settings-store.js';
-import { UserSettingsService } from './user-settings-service.js';
+import {
+    MAX_KEY_LENGTH,
+    UserSettingsService,
+} from './user-settings-service.js';
 
 const user = { id: 7, isAPI: false };
 const now = new Date('2026-11-25T12:00:00.000Z');
@@ -117,4 +121,43 @@ test.each([
     ]);
 
     expect(await userSettingsService.getSettings(caller)).toEqual({});
+});
+
+test('accepts a key at the length limit', async () => {
+    const { userSettingsStore, userSettingsService } = setup();
+    const key = 'k'.repeat(MAX_KEY_LENGTH);
+
+    await userSettingsService.saveSettings(user, { [key]: { value: 'dark' } });
+
+    expect(userSettingsStore.getRows(user.id)).toEqual([
+        { key, value: 'dark', expiresAt: null },
+    ]);
+});
+
+test('refuses a save with a key over the length limit and changes nothing', async () => {
+    const { userSettingsStore, userSettingsService } = setup();
+    await userSettingsService.saveSettings(user, {
+        'unleash-theme': { value: 'dark' },
+    });
+
+    await expect(
+        userSettingsService.saveSettings(user, {
+            'unleash-theme': { value: 'light' },
+            ['k'.repeat(MAX_KEY_LENGTH + 1)]: { value: 'dark' },
+        }),
+    ).rejects.toThrow(BadDataError);
+
+    expect(userSettingsStore.getRows(user.id)).toEqual([
+        { key: 'unleash-theme', value: 'dark', expiresAt: null },
+    ]);
+});
+
+test('refuses a key over the length limit even from a caller whose saves are dropped', async () => {
+    const { userSettingsService } = setup();
+
+    await expect(
+        userSettingsService.saveSettings(new NoAuthUser(), {
+            ['k'.repeat(MAX_KEY_LENGTH + 1)]: { value: 'dark' },
+        }),
+    ).rejects.toThrow(BadDataError);
 });

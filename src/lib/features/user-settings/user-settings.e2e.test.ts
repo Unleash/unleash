@@ -11,6 +11,7 @@ import { ApiTokenType } from '../../types/model.js';
 import { RoleName, TEST_AUDIT_USER } from '../../types/index.js';
 import { validateSchema } from '../../openapi/validate.js';
 import { userSettingsSchema } from '../../openapi/spec/user-settings-schema.js';
+import { MAX_KEY_LENGTH } from './user-settings-service.js';
 
 let app: IUnleashTest;
 let db: ITestDb;
@@ -215,5 +216,40 @@ describe('signed in', () => {
         ],
     ])('refuses a body %s', async (_, body) => {
         await saveSettings(body).expect(400);
+    });
+
+    test('refuses a key over the length limit with the reason', async () => {
+        const { body } = await saveSettings({
+            settings: { ['k'.repeat(MAX_KEY_LENGTH + 1)]: { value: 'dark' } },
+        }).expect(400);
+
+        expect(body).toMatchObject({
+            details: [
+                {
+                    message: `Setting keys can't be longer than ${MAX_KEY_LENGTH} characters.`,
+                },
+            ],
+        });
+    });
+
+    test('refuses a body over 100 kB and changes nothing', async () => {
+        await db
+            .rawDatabase('user_settings')
+            .where('user_id', signedInUserId)
+            .delete();
+        await saveSettings({
+            settings: { 'unleash-theme': { value: 'dark' } },
+        }).expect(204);
+
+        await saveSettings({
+            settings: { 'unleash-theme': { value: 'x'.repeat(100 * 1024) } },
+        }).expect(413);
+
+        expect(
+            await db
+                .rawDatabase('user_settings')
+                .where('user_id', signedInUserId)
+                .select('key', 'value', 'expires_at as expiresAt'),
+        ).toEqual([{ key: 'unleash-theme', value: 'dark', expiresAt: null }]);
     });
 });

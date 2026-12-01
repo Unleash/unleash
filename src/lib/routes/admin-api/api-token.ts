@@ -274,7 +274,11 @@ export class ApiTokenController extends Controller {
         res: Response<ApiTokensSchema>,
     ): Promise<void> {
         const { user } = req;
-        const appName = req.query.appName?.slice('IS:'.length);
+        const appNameQuery = req.query.appName;
+        const appName =
+            typeof appNameQuery === 'string'
+                ? appNameQuery.slice('IS:'.length)
+                : undefined;
         const tokens = await this.accessibleTokens(user, appName);
         this.openApiService.respondWithValidation(
             200,

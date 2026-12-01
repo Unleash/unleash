@@ -83,6 +83,7 @@ type VariantsWeightBarProps = {
     weightsError?: boolean;
     onWeightsChange: (weights: number[]) => void;
     onDragStart: (draggedHandleIndex: number) => void;
+    onHandleRelease: (draggedHandleIndex: number) => void;
 };
 
 type HandleDrag = {
@@ -98,6 +99,7 @@ const VariantsWeightBarComponent = ({
     weightsError = false,
     onWeightsChange,
     onDragStart,
+    onHandleRelease,
 }: VariantsWeightBarProps) => {
     const weights = variants.map((variant) => variant.weight);
     const splitPositions = splitPositionsFromWeights(weights);
@@ -183,6 +185,8 @@ const VariantsWeightBarComponent = ({
     };
 
     const endHandleDrag = () => {
+        if (!dragRef.current) return;
+        onHandleRelease(dragRef.current.handleIndex);
         dragRef.current = null;
     };
 
@@ -316,5 +320,6 @@ export const VariantsWeightBar = memo(
         previousProps.weightsError === nextProps.weightsError &&
         previousProps.onWeightsChange === nextProps.onWeightsChange &&
         previousProps.onDragStart === nextProps.onDragStart &&
+        previousProps.onHandleRelease === nextProps.onHandleRelease &&
         barVariantsAreEqual(previousProps.variants, nextProps.variants),
 );

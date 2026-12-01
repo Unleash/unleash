@@ -182,7 +182,7 @@ interface IVariantFormProps {
     failedVariantsSubmit?: FailedVariantsSubmit;
     // a fresh object asks the form to focus its first errored field
     erroredFieldFocusRequest?: Record<string, never>;
-    onNameBlur?: () => void;
+    onNameBlur?: (event: React.FocusEvent<HTMLInputElement>) => void;
 }
 
 export const VariantForm = ({

@@ -88,6 +88,10 @@ export const compareVariantNames = (
         ? Number(!a.name) - Number(!b.name)
         : a.name.localeCompare(b.name);
 
+const focusMovesInto = (event: React.FocusEvent, container: Element | null) =>
+    event.relatedTarget instanceof Node &&
+    Boolean(container?.contains(event.relatedTarget));
+
 export const StrategyVariants = <T extends StrategyFormState>({
     strategy,
     setStrategy,
@@ -117,6 +121,12 @@ export const StrategyVariants = <T extends StrategyFormState>({
         initialVariants,
         distributeWeights,
     );
+
+    const sortVariants = () => {
+        setVariantsEdit((prev) => prev.toSorted(compareVariantNames));
+    };
+
+    const barWrapperRef = useRef<HTMLDivElement>(null);
 
     const [selectedVariantId, setSelectedVariantId] = useState(
         initialVariants[0]?.id,
@@ -322,12 +332,15 @@ export const StrategyVariants = <T extends StrategyFormState>({
     return (
         <>
             {variantsNotice}
-            <VariantsWeightBar
-                variants={barVariants}
-                weightsError={variantWeightsError}
-                onWeightsChange={changeWeights}
-                onDragStart={fixDraggedVariants}
-            />
+            <div ref={barWrapperRef}>
+                <VariantsWeightBar
+                    variants={barVariants}
+                    weightsError={variantWeightsError}
+                    onWeightsChange={changeWeights}
+                    onDragStart={fixDraggedVariants}
+                    onHandleRelease={sortVariants}
+                />
+            </div>
             <PillRow>
                 <Tabs
                     ref={pillListRef}
@@ -365,10 +378,9 @@ export const StrategyVariants = <T extends StrategyFormState>({
             </PillRow>
 
             <VariantForm
-                onNameBlur={() => {
-                    setVariantsEdit((prev) =>
-                        prev.toSorted(compareVariantNames),
-                    );
+                onNameBlur={(event: React.FocusEvent<HTMLInputElement>) => {
+                    if (!focusMovesInto(event, barWrapperRef.current))
+                        sortVariants();
                 }}
                 key={selectedVariant.id}
                 variant={selectedVariant}

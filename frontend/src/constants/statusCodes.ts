@@ -6,3 +6,4 @@ export const CONFLICT = 409;
 export const FORBIDDEN = 403;
 export const UNAUTHORIZED = 401;
 export const UNAVAILABLE = 503;
+export const PAYLOAD_TOO_LARGE = 413;

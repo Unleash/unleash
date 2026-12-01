@@ -185,10 +185,35 @@ describe('saveSettings', () => {
         expect(keepaliveFlags).toEqual([true]);
     });
 
-    test('fails when the server refuses the save', async () => {
-        testServerRoute(server, SETTINGS_PATH, null, 'put', 500);
+    test.each([
+        403, 404, 500,
+    ])('fails so a later try can save when the server answers %i', async (status) => {
+        testServerRoute(server, SETTINGS_PATH, null, 'put', status);
 
         expect(await saveSettings(settings)).toBe('failed');
+    });
+
+    test.each([
+        400, 413,
+    ])('is rejected when the server refuses the value with %i', async (status) => {
+        testServerRoute(server, SETTINGS_PATH, null, 'put', status);
+
+        expect(await saveSettings(settings)).toBe('rejected');
+    });
+
+    test('is rejected without sending when the save is too large for keepalive', async () => {
+        const { requests } = testServerRoute(
+            server,
+            SETTINGS_PATH,
+            null,
+            'put',
+            204,
+        );
+
+        expect(
+            await saveSettings({ big: { value: 'x'.repeat(64 * 1024) } }),
+        ).toBe('rejected');
+        expect(requests).toEqual([]);
     });
 
     test('fails when the save does not reach the server', async () => {

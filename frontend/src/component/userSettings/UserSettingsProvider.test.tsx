@@ -1,10 +1,10 @@
 import type { ReactNode } from 'react';
 import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, test } from 'vitest';
-import { act, screen } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { USER_ENDPOINT_PATH } from 'hooks/api/getters/useAuth/useAuthEndpoint';
 import { render, settleProviders } from 'utils/testRenderer';
-import { getLocalStorageItem } from 'utils/storage';
+import { getLocalStorageItem, setLocalStorageItem } from 'utils/storage';
 import { toLocalStorageName } from 'utils/localStorageName';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
 import {
@@ -18,6 +18,7 @@ import {
     useUserSettingsStatus,
 } from './UserSettingsProvider.tsx';
 import type { UserSettings } from './userSettingsClient.ts';
+import { SYNC_DONE_KEY } from './copyLocalValues.ts';
 
 const server = testServerSetup();
 
@@ -32,7 +33,10 @@ const { signIn, signOut } = sessionRoutes(server);
 
 const uiConfigFor = (
     userId: number | undefined,
-    flags: { userSettings?: boolean } = {},
+    flags: {
+        userSettings?: boolean;
+        userSettingsCopyLocalValues?: boolean;
+    } = {},
 ) => ({
     flags,
     unleashContext: userId === undefined ? {} : { userId: String(userId) },
@@ -59,6 +63,20 @@ const heldSettingsLoads = (settings: UserSettings = {}) => {
     );
     const release = (call: number) => releases[call]();
     return { ...route, release };
+};
+
+const recordSaves = () => {
+    const saves: UserSettings[] = [];
+    server.use(
+        http.put(SETTINGS_PATH, async ({ request }) => {
+            const { settings } = (await request.json()) as {
+                settings: UserSettings;
+            };
+            saves.push(settings);
+            return new HttpResponse(null, { status: 204 });
+        }),
+    );
+    return saves;
 };
 
 const StatusProbe = () => {
@@ -227,5 +245,73 @@ describe('UserSettingsProvider', () => {
         await settleProviders();
 
         expect(getLocalStorageItem(SERVER_BACKED_NAME)).toBeUndefined();
+    });
+
+    test('copies local values to the server when the copy flag is on', async () => {
+        signIn();
+        testServerRoute(
+            server,
+            UI_CONFIG_PATH,
+            uiConfigFor(SIGNED_IN_USER_ID, {
+                userSettings: true,
+                userSettingsCopyLocalValues: true,
+            }),
+        );
+        testServerRoute(server, SETTINGS_PATH, { settings: {} });
+        setLocalStorageItem(SERVER_BACKED_NAME, 'from local');
+        const saves = recordSaves();
+
+        renderProvider();
+
+        await expectStatus('loaded');
+        await waitFor(() =>
+            expect(saves).toContainEqual({
+                [SERVER_BACKED_KEY]: { value: 'from local' },
+            }),
+        );
+    });
+
+    test('does not copy local values when the loaded settings mark the sync as done', async () => {
+        signIn();
+        testServerRoute(
+            server,
+            UI_CONFIG_PATH,
+            uiConfigFor(SIGNED_IN_USER_ID, {
+                userSettings: true,
+                userSettingsCopyLocalValues: true,
+            }),
+        );
+        testServerRoute(server, SETTINGS_PATH, {
+            settings: {
+                [SERVER_BACKED_KEY]: { value: 'from server' },
+                [SYNC_DONE_KEY]: { value: true },
+            },
+        });
+        setLocalStorageItem(SERVER_BACKED_NAME, 'from local');
+        const saves = recordSaves();
+
+        renderProvider();
+
+        await expectStatus('loaded');
+        await settleProviders();
+        expect(saves).toEqual([]);
+    });
+
+    test('does not copy local values when the copy flag is off', async () => {
+        signIn();
+        testServerRoute(
+            server,
+            UI_CONFIG_PATH,
+            uiConfigFor(SIGNED_IN_USER_ID, { userSettings: true }),
+        );
+        testServerRoute(server, SETTINGS_PATH, { settings: {} });
+        setLocalStorageItem(SERVER_BACKED_NAME, 'from local');
+        const saves = recordSaves();
+
+        renderProvider();
+
+        await expectStatus('loaded');
+        await settleProviders();
+        expect(saves).toEqual([]);
     });
 });

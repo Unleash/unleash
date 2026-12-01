@@ -40,7 +40,7 @@ export const ToggleConstraintCaseSensitivity: FC<Props> = ({
 }) => {
     return (
         <HtmlTooltip
-            title={`Make match${caseInsensitive ? ' ' : ' not '}case sensitive`}
+            title={`${caseInsensitive ? 'Not case-sensitive' : 'Case-sensitive'}`}
             arrow
             describeChild
         >

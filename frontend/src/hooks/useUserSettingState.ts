@@ -1,15 +1,10 @@
 import { useCallback, useRef, useState } from 'react';
-import { saveSettings } from 'component/userSettings/userSettingsClient';
+import { saveUserSetting } from 'component/userSettings/userSettingsClient';
 import { useUiFlag } from 'hooks/useUiFlag';
 import { toLocalStorageName } from 'utils/localStorageName';
 import { getLocalStorageItem, setLocalStorageItem } from 'utils/storage';
 
 type Update<T> = T | ((previousValue: T) => T);
-
-const expiresAtAfter = (timeToLive: number | undefined) =>
-    timeToLive === undefined
-        ? undefined
-        : new Date(Date.now() + timeToLive).toISOString();
 
 export const useUserSettingState = <T extends object | string>(
     key: string,
@@ -34,12 +29,7 @@ export const useUserSettingState = <T extends object | string>(
             setValue(nextValue);
 
             if (isServerBacked) {
-                void saveSettings({
-                    [key]: {
-                        value: nextValue,
-                        expiresAt: expiresAtAfter(timeToLive),
-                    },
-                });
+                void saveUserSetting(key, nextValue, timeToLive);
             }
         },
         [key, timeToLive, isServerBacked],

@@ -6,6 +6,7 @@ import {
     loadSettings,
     RETRY_DELAY_MS,
     saveSettings,
+    saveUserSetting,
     type UserSettings,
 } from './userSettingsClient.ts';
 
@@ -194,5 +195,52 @@ describe('saveSettings', () => {
         server.use(http.put(SETTINGS_PATH, () => HttpResponse.error()));
 
         expect(await saveSettings(settings)).toBe('failed');
+    });
+});
+
+describe('saveUserSetting', () => {
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
+    test('sends an expiry time that is the time to live from now', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+        const { requests } = testServerRoute(
+            server,
+            SETTINGS_PATH,
+            null,
+            'put',
+            204,
+        );
+
+        await saveUserSetting('unleash-theme', 'dark', 60_000);
+
+        expect(requests).toEqual([
+            {
+                settings: {
+                    'unleash-theme': {
+                        value: 'dark',
+                        expiresAt: '2026-01-01T00:01:00.000Z',
+                    },
+                },
+            },
+        ]);
+    });
+
+    test('sends no expiry time when there is no time to live', async () => {
+        const { requests } = testServerRoute(
+            server,
+            SETTINGS_PATH,
+            null,
+            'put',
+            204,
+        );
+
+        await saveUserSetting('unleash-theme', 'dark', undefined);
+
+        expect(requests).toEqual([
+            { settings: { 'unleash-theme': { value: 'dark' } } },
+        ]);
     });
 });

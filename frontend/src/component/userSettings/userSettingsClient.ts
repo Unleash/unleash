@@ -108,3 +108,17 @@ export const saveSettings = async (
         return 'failed';
     }
 };
+
+const expiresAtAfter = (timeToLive: number | undefined) =>
+    timeToLive === undefined
+        ? undefined
+        : new Date(Date.now() + timeToLive).toISOString();
+
+export const saveUserSetting = <T>(
+    key: string,
+    value: T,
+    timeToLive: number | undefined,
+): Promise<SaveSettingsResult> =>
+    saveSettings({
+        [key]: { value, expiresAt: expiresAtAfter(timeToLive) },
+    });

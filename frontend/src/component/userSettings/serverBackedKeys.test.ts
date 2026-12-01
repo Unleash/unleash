@@ -6,20 +6,22 @@ vi.mock('utils/localStorageName', () => ({
 }));
 
 describe('createServerBackedKeys', () => {
-    test('pairs every key with its local storage name', () => {
+    test('pairs every key and its default with its local storage name', () => {
         expect(
             createServerBackedKeys([
-                'hidden-environments:v1',
-                'survey-grace:v1',
+                { key: 'hidden-environments:v1', defaultValue: [] },
+                { key: 'survey-grace:v1', defaultValue: '' },
             ]),
         ).toEqual([
             {
                 key: 'hidden-environments:v1',
+                defaultValue: [],
                 localStorageName:
                     'local-storage-name-of:hidden-environments:v1',
             },
             {
                 key: 'survey-grace:v1',
+                defaultValue: '',
                 localStorageName: 'local-storage-name-of:survey-grace:v1',
             },
         ]);

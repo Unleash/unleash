@@ -9,7 +9,9 @@ const EXPIRES_AT = new Date('2026-12-01T12:00:00.000Z');
 const ONE_SECOND = 1_000;
 const ONE_YEAR_LATER = new Date('2027-11-26T12:00:00.000Z');
 
-const keys = createServerBackedKeys(['hidden-environments:v1']);
+const keys = createServerBackedKeys([
+    { key: 'hidden-environments:v1', defaultValue: [] },
+]);
 
 const [hiddenEnvironments] = keys;
 const LOCAL_ONLY_NAME = toLocalStorageName('local-only');

@@ -21,7 +21,9 @@ import type { UserSettings } from './userSettingsClient.ts';
 
 const server = testServerSetup();
 
-const serverBackedKeys = createServerBackedKeys(['server-backed:v1']);
+const serverBackedKeys = createServerBackedKeys([
+    { key: 'server-backed:v1', defaultValue: '' },
+]);
 const [serverBacked] = serverBackedKeys;
 
 const UI_CONFIG_PATH = '/api/admin/ui-config';

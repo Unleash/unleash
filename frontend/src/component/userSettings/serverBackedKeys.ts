@@ -1,16 +1,23 @@
 import { toLocalStorageName } from 'utils/localStorageName';
 
-export type ServerBackedKey = {
+type ServerBackedKeyDefinition = {
     key: string;
+    defaultValue: unknown;
+};
+
+export type ServerBackedKey = ServerBackedKeyDefinition & {
     localStorageName: string;
 };
 
-const toServerBackedKey = (key: string): ServerBackedKey => ({
-    key,
-    localStorageName: toLocalStorageName(key),
+const toServerBackedKey = (
+    definition: ServerBackedKeyDefinition,
+): ServerBackedKey => ({
+    ...definition,
+    localStorageName: toLocalStorageName(definition.key),
 });
 
-export const createServerBackedKeys = (keys: string[]): ServerBackedKey[] =>
-    keys.map(toServerBackedKey);
+export const createServerBackedKeys = (
+    definitions: ServerBackedKeyDefinition[],
+): ServerBackedKey[] => definitions.map(toServerBackedKey);
 
 export const serverBackedKeys = createServerBackedKeys([]);

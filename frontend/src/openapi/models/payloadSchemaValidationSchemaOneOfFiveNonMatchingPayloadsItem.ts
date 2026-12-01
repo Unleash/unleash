@@ -3,13 +3,13 @@
  * Do not edit manually.
  * See `gen:api` script in package.json
  */
-import type { PayloadSchemaValidationSchemaNonMatchingPayloadsItemSource } from './payloadSchemaValidationSchemaNonMatchingPayloadsItemSource.ts';
+import type { PayloadSchemaValidationSchemaOneOfFiveNonMatchingPayloadsItemSource } from './payloadSchemaValidationSchemaOneOfFiveNonMatchingPayloadsItemSource.ts';
 
-export type PayloadSchemaValidationSchemaNonMatchingPayloadsItem = {
+export type PayloadSchemaValidationSchemaOneOfFiveNonMatchingPayloadsItem = {
     /** Why the payload does not match the schema. */
     error: string;
     /** Where the payload is stored: a strategy of the flag, a pending change request, or a milestone strategy of a release plan on the flag. */
-    source: PayloadSchemaValidationSchemaNonMatchingPayloadsItemSource;
+    source: PayloadSchemaValidationSchemaOneOfFiveNonMatchingPayloadsItemSource;
     /** The stored json payload. */
     value: string;
     variantName: string;

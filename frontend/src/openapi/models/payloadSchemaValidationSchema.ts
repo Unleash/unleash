@@ -3,12 +3,14 @@
  * Do not edit manually.
  * See `gen:api` script in package.json
  */
-import type { PayloadSchemaValidationSchemaNonMatchingPayloadsItem } from './payloadSchemaValidationSchemaNonMatchingPayloadsItem.ts';
+import type { PayloadSchemaValidationSchemaOneOf } from './payloadSchemaValidationSchemaOneOf.ts';
+import type { PayloadSchemaValidationSchemaOneOfFive } from './payloadSchemaValidationSchemaOneOfFive.ts';
+import type { PayloadSchemaValidationSchemaOneOfThree } from './payloadSchemaValidationSchemaOneOfThree.ts';
 
 /**
- * The result of validating a payload schema you are about to set against the stored json variant payloads of a feature flag.
+ * The result of validating a payload schema you are about to set on a feature flag: whether it is a supported JSON Schema, and whether the stored json variant payloads of the flag match it.
  */
-export interface PayloadSchemaValidationSchema {
-    /** Every stored json variant payload that does not match the schema, with the reason and where the payload is stored. Empty when the schema can be saved. */
-    nonMatchingPayloads: PayloadSchemaValidationSchemaNonMatchingPayloadsItem[];
-}
+export type PayloadSchemaValidationSchema =
+    | PayloadSchemaValidationSchemaOneOf
+    | PayloadSchemaValidationSchemaOneOfThree
+    | PayloadSchemaValidationSchemaOneOfFive;

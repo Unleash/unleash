@@ -13,7 +13,7 @@ import {
 } from 'react';
 import type { StrategyVariantEdit } from './strategyVariantEdit.ts';
 import { WeightType } from '../../../constants/variantTypes.ts';
-import { styled, useTheme, Button, Tabs } from '@mui/material';
+import { styled, useTheme, Button, Divider, Tabs } from '@mui/material';
 import type { StrategyFormState } from 'interfaces/strategy';
 import type { FailedVariantsSubmit } from '../FeatureStrategy/FeatureStrategyForm/useStrategyFormValidation.ts';
 import {
@@ -31,6 +31,7 @@ import {
 } from './strategyVariantsValidation.ts';
 import { compareVariantNames } from '@server/util/compareVariantNames.js';
 import { distributeVariantWeights } from '@server/util/distributeVariantWeights.js';
+import { stripes } from './fixedWeightStripes.ts';
 
 const EmptyStateDescription = styled('p')(({ theme }) => ({
     marginBottom: theme.spacing(2),
@@ -44,6 +45,45 @@ const PillRow = styled('div')(({ theme }) => ({
     gap: theme.spacing(1),
     marginBottom: theme.spacing(2),
 }));
+
+const FixedWeightsHint = styled('div')(({ theme }) => ({
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    justifyContent: 'flex-end',
+    gap: theme.spacing(1.5),
+    fontSize: theme.typography.pxToRem(13),
+    color: theme.palette.text.secondary,
+}));
+
+const HintText = styled('p')({
+    margin: 0,
+});
+
+const HintDivider = styled(Divider)(({ theme }) => ({
+    height: theme.spacing(1.5),
+}));
+
+const ResetWeightsButton = styled(Button)(({ theme }) => ({
+    padding: theme.spacing(0, 1),
+    minWidth: 'auto',
+}));
+
+const StripesIcon = styled('span')(({ theme }) => ({
+    width: theme.spacing(2),
+    height: theme.spacing(1.25),
+    borderRadius: theme.shape.borderRadiusSmall,
+    background: stripes({
+        stripeColor: theme.palette.text.disabled,
+        gapColor: theme.palette.divider,
+        stripeWidthPx: 2,
+    }),
+}));
+
+const fixedWeightsSummary = (count: number) =>
+    count === 1
+        ? '1 weight is set manually'
+        : `${count} weights are set manually`;
 
 type FocusRequest =
     | { target: 'pill' }
@@ -321,6 +361,9 @@ export const StrategyVariants = <T extends StrategyFormState>({
         variantsEdit.find((variant) => variant.id === selectedVariantId) ??
         variantsEdit[0];
     const selectedIndex = variantsEdit.indexOf(selectedVariant);
+    const fixedWeightVariants = variantsEdit.filter(
+        (variant) => variant.weightType === WeightType.FIX,
+    );
 
     return (
         <>
@@ -355,6 +398,9 @@ export const StrategyVariants = <T extends StrategyFormState>({
                             name={variant.name}
                             weight={variant.weight}
                             color={variantColor(index)}
+                            hasFixedWeight={
+                                variant.weightType === WeightType.FIX
+                            }
                             hasError={submitAttemptFailed && !variant.isValid}
                         />
                     ))}
@@ -391,6 +437,22 @@ export const StrategyVariants = <T extends StrategyFormState>({
                 failedVariantsSubmit={failedVariantsSubmit}
                 erroredFieldFocusRequest={erroredFieldFocusRequest}
             />
+            {fixedWeightVariants.length > 0 ? (
+                <FixedWeightsHint>
+                    <StripesIcon aria-hidden />
+                    <HintText>
+                        {fixedWeightsSummary(fixedWeightVariants.length)}
+                    </HintText>
+                    <HintDivider orientation='vertical' />
+                    <ResetWeightsButton
+                        type='button'
+                        variant='text'
+                        size='small'
+                    >
+                        Reset all to automatic
+                    </ResetWeightsButton>
+                </FixedWeightsHint>
+            ) : null}
         </>
     );
 };

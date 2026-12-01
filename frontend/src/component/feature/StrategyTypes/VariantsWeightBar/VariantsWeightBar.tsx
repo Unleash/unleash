@@ -34,7 +34,7 @@ const Segments = styled('div')(({ theme }) => ({
 }));
 
 const fixedWeightStripes = (color: string) =>
-    `repeating-linear-gradient(135deg, ${color} 0, ${color} 4px, ${alpha(color, 0.5)} 4px, ${alpha(color, 0.5)} 8px)`;
+    `repeating-linear-gradient(135deg, ${color} 0, ${color} 4px, ${alpha(color, 0.75)} 4px, ${alpha(color, 0.75)} 8px)`;
 
 const Segment = styled('div')(({ theme }) => ({
     display: 'flex',

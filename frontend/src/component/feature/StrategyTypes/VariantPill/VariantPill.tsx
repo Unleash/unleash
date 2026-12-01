@@ -1,6 +1,9 @@
 import { memo } from 'react';
 import { styled, Tab, type TabProps } from '@mui/material';
 import { Truncator } from 'component/common/Truncator/Truncator';
+import { calculateVariantWeight } from 'component/common/util.ts';
+import { ScreenReaderOnly } from 'component/common/ScreenReaderOnly/ScreenReaderOnly';
+import { fixedWeightDotStripes } from '../fixedWeightStripes.ts';
 
 const Pill = styled(Tab)(({ theme }) => ({
     minHeight: 0,
@@ -33,13 +36,10 @@ const Pill = styled(Tab)(({ theme }) => ({
     },
 }));
 
-const Dot = styled('span', {
-    shouldForwardProp: (prop) => prop !== 'color',
-})<{ color: string }>(({ theme, color }) => ({
+const Dot = styled('span')(({ theme }) => ({
     width: theme.spacing(1.5),
     height: theme.spacing(1.5),
     borderRadius: '50%',
-    background: color,
 }));
 
 const Label = styled('span')(({ theme }) => ({
@@ -48,14 +48,11 @@ const Label = styled('span')(({ theme }) => ({
     gap: theme.spacing(1),
 }));
 
-const Weight = styled('span')(({ theme }) => ({
-    color: theme.palette.text.secondary,
-}));
-
 type VariantPillProps = Omit<TabProps, 'label' | 'icon'> & {
     name: string;
     weight: number;
     color: string;
+    hasFixedWeight: boolean;
     hasError?: boolean;
 };
 
@@ -63,14 +60,17 @@ export const VariantPill = memo(function VariantPill({
     name,
     weight,
     color,
+    hasFixedWeight,
     hasError,
     ...tabProps
 }: VariantPillProps) {
+    const dotBackground = hasFixedWeight ? fixedWeightDotStripes(color) : color;
+
     return (
         <Pill
             {...tabProps}
             data-error={hasError || undefined}
-            icon={<Dot aria-hidden color={color} />}
+            icon={<Dot aria-hidden style={{ background: dotBackground }} />}
             iconPosition='start'
             label={
                 <Label>
@@ -79,11 +79,17 @@ export const VariantPill = memo(function VariantPill({
                         sx={(theme) => ({
                             maxWidth: theme.spacing(20),
                             lineHeight: 'normal',
+                            color: name
+                                ? 'inherit'
+                                : theme.palette.text.secondary,
+                            fontStyle: name ? 'normal' : 'italic',
                         })}
                     >
-                        {name}
+                        {name || 'No name'}
                     </Truncator>
-                    <Weight>{weight / 10}%</Weight>
+                    <ScreenReaderOnly as='span'>
+                        {calculateVariantWeight(weight)}%
+                    </ScreenReaderOnly>
                 </Label>
             }
         />

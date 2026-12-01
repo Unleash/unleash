@@ -44,7 +44,7 @@ const VariantsEditor = ({
     );
 };
 
-const pillLabels = () =>
+const pillTextContents = () =>
     screen.getAllByRole('tab').map((pill) => pill.textContent);
 
 const fixedWeightsOnBar = () => {
@@ -69,7 +69,11 @@ test('adding a variant splits 100% as evenly as the percents allow, with the lef
     fireEvent.click(screen.getByTestId('ADD_STRATEGY_VARIANT_BUTTON'));
     fireEvent.click(screen.getByTestId('ADD_STRATEGY_VARIANT_BUTTON'));
 
-    expect(pillLabels()).toEqual(['33.3%', '33.3%', '33.4%']);
+    expect(pillTextContents()).toEqual([
+        'No name33.3%',
+        'No name33.3%',
+        'No name33.4%',
+    ]);
 });
 
 test('dragging a handle rounds the dragged weight to a whole percent and trades only within the two variants it separates', async () => {
@@ -91,7 +95,7 @@ test('dragging a handle rounds the dragged weight to a whole percent and trades 
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
 
-    expect(pillLabels()).toEqual(['a36%', 'b19.6%', 'c22.2%', 'd22.2%']);
+    expect(pillTextContents()).toEqual(['a36%', 'b19.6%', 'c22.2%', 'd22.2%']);
     expect(fixedWeightsOnBar()).toEqual(['36%', '19.6%']);
     expect(await screen.findByLabelText('Weight')).toHaveValue(36);
 });
@@ -108,7 +112,7 @@ test('a weight typed in the variant form flows to the pills, redistributing the 
         target: { value: '50' },
     });
 
-    expect(pillLabels()).toEqual(['a50%', 'b25%', 'c25%']);
+    expect(pillTextContents()).toEqual(['a50%', 'b25%', 'c25%']);
     expect(fixedWeightsOnBar()).toEqual(['50%']);
 });
 
@@ -126,7 +130,7 @@ test('a typed weight is capped at what the fixed weights of the other variants l
     });
 
     expect(screen.getByLabelText('Weight')).toHaveValue(60);
-    expect(pillLabels()).toEqual(['a40%', 'b60%', 'c0%']);
+    expect(pillTextContents()).toEqual(['a40%', 'b60%', 'c0%']);
     expect(fixedWeightsOnBar()).toEqual(['40%', '60%']);
 });
 
@@ -140,14 +144,14 @@ test('a fixed-weight variant keeps its weight while others are added and retyped
     ).toBeEnabled();
 
     fireEvent.click(screen.getByTestId('ADD_STRATEGY_VARIANT_BUTTON'));
-    expect(pillLabels()).toEqual(['a40%', 'b30%', '30%']);
+    expect(pillTextContents()).toEqual(['a40%', 'b30%', 'No name30%']);
     expect(fixedWeightsOnBar()).toEqual(['40%']);
 
     fireEvent.click(screen.getByRole('tab', { name: /b/ }));
     fireEvent.change(await screen.findByLabelText('Weight'), {
         target: { value: '50' },
     });
-    expect(pillLabels()).toEqual(['a40%', 'b50%', '10%']);
+    expect(pillTextContents()).toEqual(['a40%', 'b50%', 'No name10%']);
     expect(fixedWeightsOnBar()).toEqual(['40%', '50%']);
 });
 
@@ -182,11 +186,11 @@ test('a drag stops when the shrinking neighbor runs out of weight instead of mov
     });
     fireEvent.keyDown(handle, { key: 'End' });
 
-    expect(pillLabels()).toEqual(['a50%', 'b0%', 'c25%', 'd25%']);
+    expect(pillTextContents()).toEqual(['a50%', 'b0%', 'c25%', 'd25%']);
     expect(fixedWeightsOnBar()).toEqual(['50%', '0%']);
 
     fireEvent.keyDown(handle, { key: 'ArrowRight' });
-    expect(pillLabels()).toEqual(['a50%', 'b0%', 'c25%', 'd25%']);
+    expect(pillTextContents()).toEqual(['a50%', 'b0%', 'c25%', 'd25%']);
 });
 
 test('dragging fixes the weights of the two variants it separates, always leaving at least one variable variant', async () => {
@@ -198,7 +202,7 @@ test('dragging fixes the weights of the two variants it separates, always leavin
         { key: 'ArrowRight' },
     );
 
-    expect(pillLabels()).toEqual(['a51%', 'b49%']);
+    expect(pillTextContents()).toEqual(['a51%', 'b49%']);
     expect(fixedWeightsOnBar()).toEqual(['51%']);
 });
 
@@ -215,7 +219,7 @@ test('with the last variant already fixed, only the left side of the pair gets f
         { key: 'ArrowRight' },
     );
 
-    expect(pillLabels()).toEqual(['a31%', 'b29%', 'c40%']);
+    expect(pillTextContents()).toEqual(['a31%', 'b29%', 'c40%']);
     expect(fixedWeightsOnBar()).toEqual(['31%', '40%']);
 });
 

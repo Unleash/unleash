@@ -18,6 +18,7 @@ import { calculateVariantWeight } from 'component/common/util.ts';
 import { HelpIcon } from 'component/common/HelpIcon/HelpIcon.tsx';
 import { ScreenReaderOnly } from 'component/common/ScreenReaderOnly/ScreenReaderOnly.tsx';
 import type { StrategyVariantEdit } from '../strategyVariantEdit.ts';
+import { fixedWeightDotStripes } from '../fixedWeightStripes.ts';
 import type { FailedVariantsSubmit } from '../../FeatureStrategy/FeatureStrategyForm/useStrategyFormValidation.ts';
 import Delete from '@mui/icons-material/Delete';
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema.ts';
@@ -36,7 +37,7 @@ const StyledVariantForm = styled('div')(({ theme }) => ({
     flexDirection: 'column',
     gap: theme.spacing(1.5),
     padding: theme.spacing(2.5),
-    marginBottom: theme.spacing(3),
+    marginBottom: theme.spacing(1.5),
     background: theme.palette.neutral.container,
     border: `1px solid ${theme.palette.divider}`,
     borderRadius: theme.shape.borderRadiusLarge,
@@ -382,6 +383,10 @@ export const VariantForm = ({
 
     const weightInputId = `variant-weight-input-${variant.id}`;
     const weightExplanationId = `${weightInputId}-explanation`;
+    const dotBackground =
+        decorationColor && hasFixedWeight
+            ? fixedWeightDotStripes(decorationColor)
+            : decorationColor;
     const weightExplanation = hasFixedWeight
         ? FIXED_WEIGHT_EXPLANATION
         : VARIABLE_WEIGHT_EXPLANATION;
@@ -395,7 +400,7 @@ export const VariantForm = ({
                     data-testid='VARIANT_NAME_INPUT'
                     label={
                         <>
-                            <Dot color={decorationColor} aria-hidden />
+                            <Dot color={dotBackground} aria-hidden />
                             Variant name
                         </>
                     }

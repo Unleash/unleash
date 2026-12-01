@@ -1,4 +1,5 @@
 import type {
+    PayloadSchemaValidationSchema,
     ValidateVariantPayloadsSchema,
     VariantPayloadsValidationSchema,
 } from 'openapi';
@@ -9,6 +10,9 @@ export type PayloadSchemaTarget = { project: string; feature: string };
 type PayloadSchemaApi = {
     upsertPayloadSchema: (schema: unknown) => Promise<void>;
     deletePayloadSchema: () => Promise<void>;
+    validatePayloadSchema: (
+        schema: Record<string, unknown>,
+    ) => Promise<PayloadSchemaValidationSchema>;
     validateVariantPayloads: (
         payloads: ValidateVariantPayloadsSchema['payloads'],
     ) => Promise<VariantPayloadsValidationSchema['nonMatchingPayloads']>;
@@ -43,6 +47,17 @@ export function usePayloadSchemaApi(
         await makeRequest(req.caller, req.id);
     };
 
+    const validatePayloadSchema = async (
+        schema: Record<string, unknown>,
+    ): Promise<PayloadSchemaValidationSchema> => {
+        const req = createRequest(`${path}/validate`, {
+            method: 'POST',
+            body: JSON.stringify({ schema }),
+        });
+        const res = await makeRequest(req.caller, req.id);
+        return res.json();
+    };
+
     const validateVariantPayloads = async (
         payloads: ValidateVariantPayloadsSchema['payloads'],
     ): Promise<VariantPayloadsValidationSchema['nonMatchingPayloads']> => {
@@ -58,6 +73,7 @@ export function usePayloadSchemaApi(
     return {
         upsertPayloadSchema,
         deletePayloadSchema,
+        validatePayloadSchema,
         validateVariantPayloads,
     };
 }

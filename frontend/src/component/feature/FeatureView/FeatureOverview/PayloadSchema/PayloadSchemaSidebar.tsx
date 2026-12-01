@@ -24,6 +24,7 @@ import { PayloadSchemaTemplateList } from './PayloadSchemaTemplateList';
 import type { PayloadSchemaTemplate } from './payloadSchemaTemplates';
 import { PayloadSchemaVariantExamples } from './PayloadSchemaVariantExamples.tsx';
 import { parseJson, type SchemaParseResult } from './schemaParseResult.ts';
+import { usePayloadSchemaValidation } from './usePayloadSchemaValidation.ts';
 import { usePayloadSchemaForm } from './usePayloadSchemaForm.ts';
 import {
     createPayloadSchemaTracking,
@@ -126,6 +127,7 @@ interface IPayloadSchemaFormProps {
     feature: IFeatureToggle;
     refetchFeature: () => void;
     inferred?: InferredPayloadSchemaState;
+    validationDelayMs: number;
 }
 
 const PayloadSchemaForm = ({
@@ -134,14 +136,22 @@ const PayloadSchemaForm = ({
     feature,
     refetchFeature,
     inferred,
+    validationDelayMs,
 }: IPayloadSchemaFormProps) => {
-    const { upsertPayloadSchema } = usePayloadSchemaApi({
+    const { upsertPayloadSchema, validatePayloadSchema } = usePayloadSchemaApi({
         project: projectId,
         feature: featureId,
     });
     const { setToastData, setToastApiError } = useToast();
     const navigate = useNavigate();
     const staged = usePayloadSchemaForm(feature.payloadSchema);
+    const schemaValidationError = usePayloadSchemaValidation(
+        staged.editable && !dequal(staged.parsedSchema, feature.payloadSchema)
+            ? staged.parsedSchema
+            : undefined,
+        validatePayloadSchema,
+        validationDelayMs,
+    );
     const isCreateMode = !feature.payloadSchema;
     const trackForm = useTracking(
         isCreateMode ? createPayloadSchemaTracking : editPayloadSchemaTracking,
@@ -257,7 +267,7 @@ const PayloadSchemaForm = ({
                 validationError={
                     staged.state.status === 'rejected'
                         ? staged.state.error
-                        : undefined
+                        : schemaValidationError
                 }
                 onChange={(text) => staged.edit({ text })}
                 readOnly={!staged.editable}
@@ -400,7 +410,13 @@ const CreatePayloadSchemaForm = (
     return <PayloadSchemaForm {...props} inferred={inferred} />;
 };
 
-export const PayloadSchemaSidebar = () => {
+interface IPayloadSchemaSidebarProps {
+    validationDelayMs?: number;
+}
+
+export const PayloadSchemaSidebar = ({
+    validationDelayMs = 500,
+}: IPayloadSchemaSidebarProps) => {
     const projectId = useRequiredPathParam('projectId');
     const featureId = useRequiredPathParam('featureId');
     const { feature, refetchFeature, loading, error } = useFeature(
@@ -412,7 +428,13 @@ export const PayloadSchemaSidebar = () => {
         return null;
     }
 
-    const formProps = { projectId, featureId, feature, refetchFeature };
+    const formProps = {
+        projectId,
+        featureId,
+        feature,
+        refetchFeature,
+        validationDelayMs,
+    };
     return feature.payloadSchema ? (
         <PayloadSchemaForm {...formProps} />
     ) : (

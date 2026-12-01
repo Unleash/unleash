@@ -24,7 +24,7 @@ const renderPayloadSchemaSidebar = () => {
         <Routes>
             <Route
                 path='/projects/:projectId/features/:featureId/payload-schema'
-                element={<PayloadSchemaSidebar />}
+                element={<PayloadSchemaSidebar validationDelayMs={0} />}
             />
         </Routes>,
         {
@@ -152,6 +152,57 @@ test('shows why the server refused a payload schema until the schema changes', a
     await userEvent.click(applyButton());
 
     expect(screen.queryByText('Invalid payload schema')).toBeNull();
+});
+
+test('while editing, shows why the staged schema is invalid or does not match stored payloads', async () => {
+    testServerRoute(server, flagPath, {});
+    const validatePath = `${flagPath}/payload-schema/validate`;
+    testServerRoute(
+        server,
+        validatePath,
+        {
+            status: 'nonMatchingPayloads',
+            nonMatchingPayloads: [
+                {
+                    source: { kind: 'strategy', id: 'strategy-1' },
+                    variantName: 'blue',
+                    value: '{"level":1}',
+                    error: 'data/level must be string',
+                },
+                {
+                    source: { kind: 'changeRequest', id: '7' },
+                    variantName: 'red',
+                    value: '{"level":2}',
+                    error: 'data/level must be string',
+                },
+            ],
+        },
+        'post',
+    );
+    renderPayloadSchemaSidebar();
+
+    await pickTemplate(/^Log level/);
+    await userEvent.click(applyButton());
+
+    expect(
+        await screen.findByText(
+            'The payload of variant "blue" in a strategy does not match this schema: data/level must be string (and 1 more stored payload)',
+        ),
+    ).toBeInTheDocument();
+
+    testServerRoute(
+        server,
+        validatePath,
+        { status: 'invalidSchema', error: 'Invalid payload schema' },
+        'post',
+    );
+    await pickTemplate(/^Maintenance mode/);
+    await userEvent.click(applyButton());
+
+    expect(
+        await screen.findByText('Invalid payload schema'),
+    ).toBeInTheDocument();
+    expect(screen.queryByText(/variant "blue"/)).toBeNull();
 });
 
 test('starts from a schema inferred from the payloads already stored in the flag', async () => {

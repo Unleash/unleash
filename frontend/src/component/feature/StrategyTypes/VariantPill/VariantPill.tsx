@@ -48,6 +48,12 @@ const Label = styled('span')(({ theme }) => ({
     gap: theme.spacing(1),
 }));
 
+const NoName = styled('span')(({ theme }) => ({
+    color: theme.palette.text.secondary,
+    fontStyle: 'italic',
+    lineHeight: 'normal',
+}));
+
 type VariantPillProps = Omit<TabProps, 'label' | 'icon'> & {
     name: string;
     weight: number;
@@ -74,19 +80,19 @@ export const VariantPill = memo(function VariantPill({
             iconPosition='start'
             label={
                 <Label>
-                    <Truncator
-                        component='span'
-                        sx={(theme) => ({
-                            maxWidth: theme.spacing(20),
-                            lineHeight: 'normal',
-                            color: name
-                                ? 'inherit'
-                                : theme.palette.text.secondary,
-                            fontStyle: name ? 'normal' : 'italic',
-                        })}
-                    >
-                        {name || 'No name'}
-                    </Truncator>
+                    {name ? (
+                        <Truncator
+                            component='span'
+                            sx={(theme) => ({
+                                maxWidth: theme.spacing(20),
+                                lineHeight: 'normal',
+                            })}
+                        >
+                            {name}
+                        </Truncator>
+                    ) : (
+                        <NoName>No name</NoName>
+                    )}
                     <ScreenReaderOnly as='span'>
                         {calculateVariantWeight(weight)}%
                     </ScreenReaderOnly>

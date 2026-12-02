@@ -58,14 +58,14 @@ const FixedWeightsHint = styled('div')(({ theme }) => ({
     flexWrap: 'wrap',
     alignItems: 'center',
     justifyContent: 'flex-end',
-    gap: theme.spacing(1.5),
-    fontSize: theme.typography.pxToRem(13),
+    gap: theme.spacing(0.5),
+    fontSize: theme.typography.caption.fontSize,
     color: theme.palette.text.secondary,
 }));
 
-const HintText = styled('p')({
-    margin: 0,
-});
+const HintText = styled('p')(({ theme }) => ({
+    margin: theme.spacing(0, 1, 0, 0),
+}));
 
 const HintDivider = styled(Divider)(({ theme }) => ({
     height: theme.spacing(1.5),
@@ -74,11 +74,19 @@ const HintDivider = styled(Divider)(({ theme }) => ({
 const ResetWeightsButton = styled(Button)(({ theme }) => ({
     padding: theme.spacing(0, 1),
     minWidth: 'auto',
+    '&[aria-disabled="true"]': {
+        color: theme.palette.action.disabled,
+        cursor: 'default',
+        '&:hover': {
+            backgroundColor: 'transparent',
+        },
+    },
 }));
 
 const StripesIcon = styled('span')(({ theme }) => ({
     width: theme.spacing(2),
     height: theme.spacing(1.25),
+    marginRight: theme.spacing(1),
     borderRadius: theme.shape.borderRadiusSmall,
     background: stripes({
         stripeColor: theme.palette.text.disabled,
@@ -232,6 +240,15 @@ export const StrategyVariants = <T extends StrategyFormState>({
         });
     };
 
+    const resetAllWeightsToAutomatic = () => {
+        setVariantsEdit((prevVariants) =>
+            prevVariants.map((variant) => ({
+                ...variant,
+                weightType: WeightType.VARIABLE,
+            })),
+        );
+    };
+
     const addVariant = () => {
         const id = createUuid();
         setVariantsEdit((variantsEdit) => [
@@ -372,6 +389,7 @@ export const StrategyVariants = <T extends StrategyFormState>({
     const fixedWeightVariants = variantsEdit.filter(
         (variant) => variant.weightType === WeightType.FIX,
     );
+    const hasFixedWeights = fixedWeightVariants.length > 0;
 
     return (
         <>
@@ -452,22 +470,29 @@ export const StrategyVariants = <T extends StrategyFormState>({
                     erroredFieldFocusRequest={erroredFieldFocusRequest}
                 />
             </VariantFormArea>
-            {fixedWeightVariants.length > 0 ? (
-                <FixedWeightsHint>
-                    <StripesIcon aria-hidden />
-                    <HintText>
-                        {fixedWeightsSummary(fixedWeightVariants.length)}
-                    </HintText>
-                    <HintDivider orientation='vertical' />
-                    <ResetWeightsButton
-                        type='button'
-                        variant='text'
-                        size='small'
-                    >
-                        Reset all to automatic
-                    </ResetWeightsButton>
-                </FixedWeightsHint>
-            ) : null}
+            <FixedWeightsHint>
+                {hasFixedWeights ? (
+                    <>
+                        <StripesIcon aria-hidden />
+                        <HintText>
+                            {fixedWeightsSummary(fixedWeightVariants.length)}
+                        </HintText>
+                        <HintDivider orientation='vertical' />
+                    </>
+                ) : null}
+                <ResetWeightsButton
+                    type='button'
+                    variant='text'
+                    size='small'
+                    aria-disabled={!hasFixedWeights}
+                    disableRipple={!hasFixedWeights}
+                    onClick={
+                        hasFixedWeights ? resetAllWeightsToAutomatic : undefined
+                    }
+                >
+                    Reset all to automatic
+                </ResetWeightsButton>
+            </FixedWeightsHint>
         </>
     );
 };

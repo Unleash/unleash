@@ -223,6 +223,27 @@ test('with the last variant already fixed, only the left side of the pair gets f
     expect(fixedWeightsOnBar()).toEqual(['31%', '40%']);
 });
 
+test('resetting all weights to automatic makes every variant variable and splits weight evenly', async () => {
+    setupContextApi();
+    render(
+        <VariantsEditor
+            variants={[
+                variant('a', 900),
+                variant('b', 10),
+                variant('c'),
+                variant('d'),
+            ]}
+        />,
+    );
+
+    fireEvent.click(
+        await screen.findByRole('button', { name: 'Reset all to automatic' }),
+    );
+
+    expect(pillTextContents()).toEqual(['a25%', 'b25%', 'c25%', 'd25%']);
+    expect(fixedWeightsOnBar()).toEqual([]);
+});
+
 test('strategyVariantsAreValid accepts an empty list and rejects duplicate names and wrong weight sums', () => {
     expect(strategyVariantsAreValid([])).toBe(true);
     expect(

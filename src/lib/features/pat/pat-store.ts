@@ -18,6 +18,7 @@ const PAT_PUBLIC_COLUMNS = [
     'expires_at',
     'created_at',
     'seen_at',
+    'type',
 ];
 
 const PAT_AUDIT_COLUMNS = [...PAT_PUBLIC_COLUMNS, 'selector'];
@@ -29,6 +30,7 @@ const rowToPat = ({
     user_id,
     created_at,
     seen_at,
+    type,
 }): PatSchema => ({
     id,
     description,
@@ -36,6 +38,7 @@ const rowToPat = ({
     userId: user_id,
     createdAt: created_at,
     seenAt: seen_at,
+    type,
 });
 
 const rowToAccountTokenForAudit = (row): AccountTokenForAudit => {

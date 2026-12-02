@@ -15,6 +15,7 @@ type PatForAudit = Omit<PatSchema, 'secret'> &
         | 'seenAt'
         | 'userId'
         | 'expiryWarning'
+        | 'type'
     >;
 
 export type SecureAccountToken = PatForAudit & {
@@ -29,7 +30,13 @@ export type LegacyAccountToken = PatForAudit & {
 
 export type AccountTokenForAudit = SecureAccountToken | LegacyAccountToken;
 
-export type AccountTokenType = 'personal' | 'service-account' | 'mcp';
+export const ACCOUNT_TOKEN_TYPES = [
+    'personal',
+    'service-account',
+    'mcp',
+] as const;
+
+export type AccountTokenType = (typeof ACCOUNT_TOKEN_TYPES)[number];
 
 export interface IPatStore extends Store<PatSchema, number> {
     create(

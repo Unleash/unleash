@@ -156,11 +156,7 @@ test('should store a PAT as personal when the request body asks for another type
         .set('Content-Type', 'application/json')
         .expect(201);
 
-    const storedToken = await db
-        .rawDatabase('personal_access_tokens')
-        .where({ id: body.id })
-        .first();
-    expect(storedToken.type).toBe('personal');
+    expect(body.type).toBe('personal');
 
     await app.request.delete(`/api/admin/user/tokens/${body.id}`).expect(200);
 });
@@ -173,7 +169,7 @@ test('should store no type while token types are switched off', async () => {
         }),
     );
 
-    const { id } = await patService.createAccountToken(
+    const created = await patService.createAccountToken(
         {
             description: 'created with token types off',
             expiresAt: tomorrow.toISOString(),
@@ -182,13 +178,9 @@ test('should store no type while token types are switched off', async () => {
         'personal',
     );
 
-    const storedToken = await db
-        .rawDatabase('personal_access_tokens')
-        .where({ id })
-        .first();
-    expect(storedToken.type).toBeNull();
+    expect(created.type).toBeNull();
 
-    await patStore.delete(id);
+    await patStore.delete(created.id);
 });
 
 test('should delete the PAT', async () => {
@@ -233,6 +225,7 @@ test('should get all PATs', async () => {
     expect(body.pats[0].secret).toBeUndefined();
     expect(body.pats[0].id).toBeDefined();
     expect(body.pats[0].expiryWarning).toBeUndefined();
+    expect(body.pats[0].type).toBe('personal');
 });
 
 test('should not allow deletion of other users PAT', async () => {

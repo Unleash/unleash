@@ -1,12 +1,13 @@
 import type { FromSchema } from 'json-schema-to-ts';
 import { createPatSchema } from './create-pat-schema.js';
+import { ACCOUNT_TOKEN_TYPES } from '../../features/pat/pat-store-type.js';
 
 export const patSchema = {
     $id: '#/components/schemas/patSchema',
     type: 'object',
     description:
         'Describes a [personal access token](https://docs.getunleash.io/concepts/api-tokens-and-client-keys#personal-access-tokens), or PAT. PATs are automatically scoped to the authenticated user.',
-    required: ['id', 'createdAt', ...createPatSchema.required],
+    required: ['id', 'createdAt', 'type', ...createPatSchema.required],
     properties: {
         id: {
             type: 'integer',
@@ -45,6 +46,14 @@ export const patSchema = {
             description:
                 'A warning about the expiration of this PAT, absent when there is nothing to warn about. `expires-soon` means the PAT is past the middle of its lifetime and expires within one of the configured `tokenExpiryNotificationDays` lead times; `expired` means it is no longer usable.',
             example: 'expires-soon',
+        },
+        type: {
+            type: 'string',
+            enum: [...ACCOUNT_TOKEN_TYPES, null],
+            nullable: true,
+            description:
+                "The token's type: `personal` for a PAT a user created, `service-account` for a service account token, `mcp` for a token created by signing in to the remote MCP server. `null` when the type is not known.",
+            example: 'mcp',
         },
         ...createPatSchema.properties,
     },

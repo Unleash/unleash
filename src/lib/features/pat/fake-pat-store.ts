@@ -2,6 +2,7 @@ import type {
     IPatStore,
     AccountTokenForAudit,
     PersistedAccountTokenCredential,
+    AccountTokenType,
 } from './pat-store-type.js';
 import type { CreatePatSchema, PatSchema } from '../../openapi/index.js';
 import NotFoundError from '../../error/notfound-error.js';
@@ -15,6 +16,7 @@ export default class FakePatStore implements IPatStore {
         pat: CreatePatSchema,
         credential: PersistedAccountTokenCredential,
         userId: number,
+        type: AccountTokenType | undefined,
     ): Promise<PatSchema> {
         const newPat: PatSchema = {
             id: this.nextId++,
@@ -23,6 +25,7 @@ export default class FakePatStore implements IPatStore {
             userId,
             createdAt: new Date().toISOString(),
             seenAt: undefined,
+            type: type ?? null,
         };
         this.pats.push(
             credential.selector

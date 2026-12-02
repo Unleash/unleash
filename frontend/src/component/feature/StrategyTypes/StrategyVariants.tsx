@@ -46,6 +46,10 @@ const PillRow = styled('div')(({ theme }) => ({
     marginBottom: theme.spacing(2),
 }));
 
+const VariantFormArea = styled('div')(({ theme }) => ({
+    minHeight: theme.spacing(36),
+}));
+
 const FixedWeightsHint = styled('div')(({ theme }) => ({
     display: 'flex',
     flexWrap: 'wrap',
@@ -416,27 +420,29 @@ export const StrategyVariants = <T extends StrategyFormState>({
                 </Button>
             </PillRow>
 
-            <VariantForm
-                onNameBlur={(event: React.FocusEvent<HTMLInputElement>) => {
-                    if (!focusMovesInto(event, barWrapperRef.current))
-                        sortVariants();
-                }}
-                key={selectedVariant.id}
-                variant={selectedVariant}
-                variants={variantsEdit}
-                payloadSchema={payloadSchema}
-                changeWeight={(weight) =>
-                    setVariantWeight(weight, selectedVariant.id)
-                }
-                updateVariant={(updatedVariant) =>
-                    updateVariant(updatedVariant, selectedVariant.id)
-                }
-                removeVariant={() => removeVariant(selectedVariant.id)}
-                decorationColor={variantColor(selectedIndex)}
-                weightsError={variantWeightsError}
-                failedVariantsSubmit={failedVariantsSubmit}
-                erroredFieldFocusRequest={erroredFieldFocusRequest}
-            />
+            <VariantFormArea>
+                <VariantForm
+                    onNameBlur={(event: React.FocusEvent<HTMLInputElement>) => {
+                        if (!focusMovesInto(event, barWrapperRef.current))
+                            sortVariants();
+                    }}
+                    key={selectedVariant.id}
+                    variant={selectedVariant}
+                    variants={variantsEdit}
+                    payloadSchema={payloadSchema}
+                    changeWeight={(weight) =>
+                        setVariantWeight(weight, selectedVariant.id)
+                    }
+                    updateVariant={(updatedVariant) =>
+                        updateVariant(updatedVariant, selectedVariant.id)
+                    }
+                    removeVariant={() => removeVariant(selectedVariant.id)}
+                    decorationColor={variantColor(selectedIndex)}
+                    weightsError={variantWeightsError}
+                    failedVariantsSubmit={failedVariantsSubmit}
+                    erroredFieldFocusRequest={erroredFieldFocusRequest}
+                />
+            </VariantFormArea>
             {fixedWeightVariants.length > 0 ? (
                 <FixedWeightsHint>
                     <StripesIcon aria-hidden />

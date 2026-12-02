@@ -17,6 +17,7 @@ import {
     setupFeaturesEndpoint,
     setupUiConfigEndpoint,
     setupContextEndpoint,
+    setupValidateVariantPayloadsEndpoint,
 } from './featureStrategyFormTestSetup.ts';
 import userEvent from '@testing-library/user-event';
 
@@ -145,6 +146,83 @@ describe('NewFeatureStrategyCreate', () => {
         });
         expect(
             screen.queryByText('Variant name is required.'),
+        ).not.toBeInTheDocument();
+    });
+
+    test('a variant payload that does not match the flag payload schema blocks saving, selects that variant, focuses its payload, is rechecked while editing, and stops applying once the payload is no longer JSON', async () => {
+        setupUiConfigEndpoint({
+            singlePageStrategyForm: true,
+            payloadSchemas: true,
+        });
+        setupFeaturesEndpoint(featureName, 'Blue', {
+            payloadSchema: {
+                type: 'object',
+                properties: {
+                    cta: { type: 'string', title: 'CTA', default: 'Start' },
+                },
+            },
+        });
+        setupValidateVariantPayloadsEndpoint(featureName, [
+            {
+                variantName: 'Green',
+                value: JSON.stringify({ cta: 'Start' }, null, 2),
+                error: 'data/cta must be shorter',
+            },
+        ]);
+        setupComponent({ defaultStrategy: false });
+
+        fireEvent.click(
+            await screen.findByRole('button', { name: /^Variants/ }),
+        );
+        for (const variantName of ['Green', 'Blue']) {
+            fireEvent.click(screen.getByTestId('ADD_STRATEGY_VARIANT_BUTTON'));
+            fireEvent.change(screen.getByLabelText(/Variant name/), {
+                target: { value: variantName },
+            });
+        }
+        fireEvent.click(screen.getByText('Save strategy'));
+
+        expect(
+            await screen.findByText(
+                "The payload does not match the flag's payload schema: data/cta must be shorter",
+            ),
+        ).toBeInTheDocument();
+        const greenTab = screen.getByRole('tab', { name: /Green/ });
+        expect(greenTab).toHaveAttribute('data-error');
+        expect(greenTab).toHaveAttribute('aria-selected', 'true');
+        await waitFor(() =>
+            expect(document.activeElement).toBe(
+                screen.getByRole('group', { name: 'Value' }),
+            ),
+        );
+
+        setupValidateVariantPayloadsEndpoint(featureName, [
+            {
+                variantName: 'Green',
+                value: JSON.stringify({ cta: 'Go' }, null, 2),
+                error: 'data/cta must be longer',
+            },
+        ]);
+        fireEvent.change(screen.getByLabelText('CTA'), {
+            target: { value: 'Go' },
+        });
+
+        expect(
+            await screen.findByText(
+                "The payload does not match the flag's payload schema: data/cta must be longer",
+                {},
+                { timeout: 2000 },
+            ),
+        ).toBeInTheDocument();
+
+        fireEvent.mouseDown(
+            screen.getByRole('combobox', { name: /Payload type/ }),
+        );
+        fireEvent.click(screen.getByRole('option', { name: 'string' }));
+        fireEvent.blur(screen.getByLabelText('Value'));
+
+        expect(
+            screen.queryByText(/does not match the flag's payload schema/),
         ).not.toBeInTheDocument();
     });
 

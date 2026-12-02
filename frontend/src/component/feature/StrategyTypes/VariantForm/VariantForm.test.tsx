@@ -140,6 +140,28 @@ test("keeps an existing variant's missing payload as a plain string when a paylo
     });
 });
 
+test('shows a payload schema mismatch in both form and JSON view', async () => {
+    enablePayloadSchemas();
+    render(
+        <GatedVariantForm
+            variant={defaultVariant}
+            variants={[defaultVariant]}
+            updateVariant={() => {}}
+            changeWeight={() => {}}
+            removeVariant={() => {}}
+            payloadSchema={samplePayloadSchema}
+            payloadSchemaMismatch='data/cta must be shorter'
+        />,
+    );
+    const mismatch =
+        "The payload does not match the flag's payload schema: data/cta must be shorter";
+
+    expect(await screen.findByText(mismatch)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('button', { name: 'JSON' }));
+    expect(screen.getByText(mismatch)).toBeInTheDocument();
+});
+
 test("after a failed submit, shows the JSON parser's own error for an invalid JSON payload", async () => {
     enablePayloadSchemas();
     render(

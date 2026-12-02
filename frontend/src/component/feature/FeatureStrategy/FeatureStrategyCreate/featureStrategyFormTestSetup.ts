@@ -65,7 +65,15 @@ export const setupStrategyEndpoint = () => {
 export const setupFeaturesEndpoint = (
     featureName: string,
     variantName = 'Blue',
-    { rollout = '50', description = '' } = {},
+    {
+        rollout = '50',
+        description = '',
+        payloadSchema,
+    }: {
+        rollout?: string;
+        description?: string;
+        payloadSchema?: Record<string, unknown>;
+    } = {},
 ) => {
     testServerRoute(
         server,
@@ -100,6 +108,7 @@ export const setupFeaturesEndpoint = (
             name: featureName,
             description,
             project: 'default',
+            payloadSchema,
         },
     );
 };
@@ -213,6 +222,21 @@ export const setupFeaturesEndpointWithDefaultStrategy = (
         },
     );
 };
+
+export const setupValidateVariantPayloadsEndpoint = (
+    featureName: string,
+    nonMatchingPayloads: {
+        variantName: string;
+        value: string;
+        error: string;
+    }[],
+) =>
+    testServerRoute(
+        server,
+        `/api/admin/projects/default/features/${featureName}/payload-schema/validate-payloads`,
+        { nonMatchingPayloads },
+        'post',
+    );
 
 export const setupUiConfigEndpoint = (
     flagOverrides: Record<string, boolean> = {},

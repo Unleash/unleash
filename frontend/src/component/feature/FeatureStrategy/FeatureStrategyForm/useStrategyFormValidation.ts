@@ -1,6 +1,8 @@
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
+import { flushSync } from 'react-dom';
 import type { IStrategy, StrategyFormState } from 'interfaces/strategy';
 import type { IFormErrors } from 'hooks/useFormErrors';
+import type { IPayload } from 'interfaces/featureToggle';
 import type { ParametersSchema } from 'openapi/index.ts';
 import { useUiFlag } from 'hooks/useUiFlag';
 import useFeatureApi from 'hooks/api/actions/useFeatureApi/useFeatureApi';
@@ -9,6 +11,7 @@ import {
     usePayloadSchemaApi,
 } from 'hooks/api/actions/usePayloadSchemaApi/usePayloadSchemaApi';
 import useToast from 'hooks/useToast';
+import { useDebouncedCallback } from 'hooks/useDebouncedCallback';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import {
     useConstraintsValidation,
@@ -26,6 +29,19 @@ import {
 } from './formFocus.tsx';
 
 export type FailedVariantsSubmit = Record<string, never>;
+
+type PayloadSchemaCheck = {
+    name: string;
+    payload: IPayload & { type: 'json' };
+} & ({ matches: true } | { matches: false; error: string });
+
+type VariantWithPayload = { name: string; payload?: IPayload };
+
+export type PayloadSchemaMismatch = (
+    variant: VariantWithPayload,
+) => string | undefined;
+
+const payloadValidationDelayMs = 500;
 
 export type StrategyFormType =
     | 'featureEnvironmentStrategy'
@@ -116,16 +132,58 @@ export const useStrategyFormValidation = ({
         return variantsAreValid;
     };
 
-    const nonMatchingVariantPayloads = async () => {
+    const [payloadSchemaChecks, setPayloadSchemaChecks] = useState<
+        PayloadSchemaCheck[]
+    >([]);
+
+    const checkVariantPayloads = async (
+        variants: StrategyFormState['variants'],
+    ): Promise<PayloadSchemaCheck[]> => {
         if (!payloadSchemasEnabled || !payloadSchemaApi) return [];
-        const payloads = (strategy.variants ?? [])
-            .filter(hasJsonPayload)
-            .map((variant) => ({
-                variantName: variant.name,
-                value: variant.payload.value,
-            }));
-        if (payloads.length === 0) return [];
-        return payloadSchemaApi.validateVariantPayloads(payloads);
+        const jsonVariants = (variants ?? []).filter(hasJsonPayload);
+        const nonMatching =
+            jsonVariants.length > 0
+                ? await payloadSchemaApi.validateVariantPayloads(
+                      jsonVariants.map(({ name, payload }) => ({
+                          variantName: name,
+                          value: payload.value,
+                      })),
+                  )
+                : [];
+        return jsonVariants.map(({ name, payload }): PayloadSchemaCheck => {
+            const mismatch = nonMatching.find(
+                ({ variantName, value }) =>
+                    variantName === name && value === payload.value,
+            );
+            return mismatch
+                ? { name, payload, matches: false, error: mismatch.error }
+                : { name, payload, matches: true };
+        });
+    };
+
+    const validatePayloadsWhileEditing = useDebouncedCallback(
+        async (variants: StrategyFormState['variants']) => {
+            try {
+                setPayloadSchemaChecks(await checkVariantPayloads(variants));
+            } catch {
+                // advisory only: saving checks again and reports failures
+            }
+        },
+        payloadValidationDelayMs,
+    );
+
+    useEffect(() => {
+        validatePayloadsWhileEditing(strategy.variants);
+    }, [strategy.variants, validatePayloadsWhileEditing]);
+
+    const payloadSchemaMismatch = (variant: VariantWithPayload) => {
+        const check = payloadSchemaChecks.find(
+            ({ name, payload }) =>
+                name === variant.name &&
+                payload.type === variant.payload?.type &&
+                payload.value === variant.payload.value,
+        );
+        return check?.matches === false ? check.error : undefined;
     };
 
     const serverChecksPass = async (): Promise<boolean> => {
@@ -137,14 +195,14 @@ export const useStrategyFormValidation = ({
                 strategy.constraints ?? [],
                 validateConstraint,
             );
-            const [firstNonMatching] = await nonMatchingVariantPayloads();
-            if (firstNonMatching) {
-                setToastApiError(
-                    `Variant "${firstNonMatching.variantName}": ${firstNonMatching.error}`,
-                );
-                return false;
-            }
-            return true;
+            const payloadChecks = await checkVariantPayloads(strategy.variants);
+            const payloadsMatch = payloadChecks.every((check) => check.matches);
+            flushSync(() => {
+                setPayloadSchemaChecks(payloadChecks);
+                if (!payloadsMatch) setFailedVariantsSubmit({});
+            });
+            if (!payloadsMatch) focusFirst([variantsFocusKey]);
+            return payloadsMatch;
         } catch (error) {
             setToastApiError(formatUnknownError(error));
             return false;
@@ -180,6 +238,7 @@ export const useStrategyFormValidation = ({
     return {
         focusRegistry,
         failedVariantsSubmit,
+        payloadSchemaMismatch,
         clearFailedVariantsSubmit,
         validateParameter,
         formIsValid,

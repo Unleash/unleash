@@ -79,6 +79,7 @@ export const FeatureStrategyForm = <T extends StrategyFormState>({
     const {
         focusRegistry,
         failedVariantsSubmit,
+        payloadSchemaMismatch,
         clearFailedVariantsSubmit,
         validateParameter,
         formIsValid,
@@ -192,6 +193,7 @@ export const FeatureStrategyForm = <T extends StrategyFormState>({
                 strategyDefinition={strategyDefinition}
                 errors={errors}
                 failedVariantsSubmit={failedVariantsSubmit}
+                payloadSchemaMismatch={payloadSchemaMismatch}
                 clearFailedVariantsSubmit={clearFailedVariantsSubmit}
                 validateParameter={validateParameter}
                 canRenamePreexistingVariants={canRenamePreexistingVariants}

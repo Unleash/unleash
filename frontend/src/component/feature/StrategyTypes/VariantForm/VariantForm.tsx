@@ -158,12 +158,18 @@ const jsonSyntaxError = (value: string): string => {
     return 'Invalid JSON';
 };
 
-const payloadError = (payload: IPayload): string | undefined => {
-    if (payloadHasValidSyntax(payload)) return;
-
-    return payload.type === 'json'
-        ? jsonSyntaxError(payload.value)
-        : 'Invalid number';
+const payloadError = (
+    payload: IPayload,
+    payloadSchemaMismatch?: string,
+): string | undefined => {
+    if (!payloadHasValidSyntax(payload)) {
+        return payload.type === 'json'
+            ? jsonSyntaxError(payload.value)
+            : 'Invalid number';
+    }
+    if (payloadSchemaMismatch) {
+        return `The payload does not match the flag's payload schema: ${payloadSchemaMismatch}`;
+    }
 };
 
 const submitAttemptErrors = ({
@@ -171,18 +177,20 @@ const submitAttemptErrors = ({
     payload,
     otherVariants,
     canRenameVariant,
+    payloadSchemaMismatch,
 }: {
     name: string;
     payload: IPayload;
     otherVariants: { name: string }[];
     canRenameVariant: boolean;
+    payloadSchemaMismatch?: string;
 }): IVariantFormErrors => ({
     [ErrorField.NAME]: !name
         ? 'Variant name is required.'
         : canRenameVariant && !isNameUnique(name, otherVariants)
           ? takenNameMessage
           : undefined,
-    [ErrorField.PAYLOAD]: payloadError(payload),
+    [ErrorField.PAYLOAD]: payloadError(payload, payloadSchemaMismatch),
 });
 
 interface IVariantFormProps {
@@ -194,6 +202,7 @@ interface IVariantFormProps {
     decorationColor?: string;
     weightsError?: boolean;
     payloadSchema?: JsonSchemaProperty;
+    payloadSchemaMismatch?: string;
     failedVariantsSubmit?: FailedVariantsSubmit;
     // a fresh object asks the form to focus its first errored field
     erroredFieldFocusRequest?: Record<string, never>;
@@ -209,6 +218,7 @@ export const VariantForm = ({
     decorationColor,
     weightsError,
     payloadSchema,
+    payloadSchemaMismatch,
     failedVariantsSubmit,
     erroredFieldFocusRequest,
     onNameBlur,
@@ -304,7 +314,7 @@ export const VariantForm = ({
     };
 
     const validatePayload = (payload: IPayload) => {
-        const error = payloadError(payload);
+        const error = payloadError(payload, payloadSchemaMismatch);
         if (error) {
             setError(ErrorField.PAYLOAD, error);
         }
@@ -348,12 +358,14 @@ export const VariantForm = ({
         payload,
         otherVariants,
         canRenameVariant,
+        payloadSchemaMismatch,
     });
     fieldsAtSubmitAttempt.current = {
         name,
         payload,
         otherVariants,
         canRenameVariant,
+        payloadSchemaMismatch,
     };
 
     useEffect(() => {
@@ -487,7 +499,11 @@ export const VariantForm = ({
                 payloadSchema={schemaActive ? payloadSchema : undefined}
                 id={valueInputId}
                 autoFocusJsonEditor={autoFocusPayloadEditor}
-                error={errors.payload}
+                error={
+                    payload.type === 'json'
+                        ? payloadError(payload, payloadSchemaMismatch)
+                        : errors.payload
+                }
                 onBlur={() => validatePayload(payload)}
             />
             <Tooltip

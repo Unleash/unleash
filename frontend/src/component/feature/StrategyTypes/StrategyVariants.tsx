@@ -15,7 +15,10 @@ import type { StrategyVariantEdit } from './strategyVariantEdit.ts';
 import { WeightType } from '../../../constants/variantTypes.ts';
 import { styled, useTheme, Button, Divider, Tabs } from '@mui/material';
 import type { StrategyFormState } from 'interfaces/strategy';
-import type { FailedVariantsSubmit } from '../FeatureStrategy/FeatureStrategyForm/useStrategyFormValidation.ts';
+import type {
+    FailedVariantsSubmit,
+    PayloadSchemaMismatch,
+} from '../FeatureStrategy/FeatureStrategyForm/useStrategyFormValidation.ts';
 import {
     useFocusTarget,
     variantsFocusKey,
@@ -97,6 +100,7 @@ interface StrategyVariantsProps<T extends StrategyFormState> {
     setStrategy: React.Dispatch<React.SetStateAction<T>>;
     strategy: T;
     failedVariantsSubmit?: FailedVariantsSubmit;
+    payloadSchemaMismatch?: PayloadSchemaMismatch;
     clearFailedVariantsSubmit?: () => void;
     canRenamePreexistingVariants?: boolean;
     payloadSchema?: JsonSchemaProperty;
@@ -133,6 +137,7 @@ export const StrategyVariants = <T extends StrategyFormState>({
     strategy,
     setStrategy,
     failedVariantsSubmit,
+    payloadSchemaMismatch,
     clearFailedVariantsSubmit,
     canRenamePreexistingVariants,
     payloadSchema,
@@ -313,15 +318,15 @@ export const StrategyVariants = <T extends StrategyFormState>({
     const variantWeightsError = !weightsAddUpTo100(variantsEdit);
 
     const submitAttemptFailed = Boolean(failedVariantsSubmit);
+    const variantHasError = (variant: StrategyVariantEdit) =>
+        !variant.isValid || Boolean(payloadSchemaMismatch?.(variant));
 
     const [erroredFieldFocusRequest, setErroredFieldFocusRequest] =
         useState<Record<string, never>>();
 
     useFocusTarget(variantsFocusKey, {
         reveal: () => {
-            const firstInvalid = variantsEdit.find(
-                (variant) => !variant.isValid,
-            );
+            const firstInvalid = variantsEdit.find(variantHasError);
             if (firstInvalid) {
                 setSelectedVariantId(firstInvalid.id);
             }
@@ -331,8 +336,7 @@ export const StrategyVariants = <T extends StrategyFormState>({
 
     const allVariantsAreValid =
         variantsEdit.length === 0 ||
-        (variantsEdit.every((variant) => variant.isValid) &&
-            !variantWeightsError);
+        (!variantsEdit.some(variantHasError) && !variantWeightsError);
     useEffect(() => {
         if (submitAttemptFailed && allVariantsAreValid) {
             setErroredFieldFocusRequest(undefined);
@@ -405,7 +409,9 @@ export const StrategyVariants = <T extends StrategyFormState>({
                             hasFixedWeight={
                                 variant.weightType === WeightType.FIX
                             }
-                            hasError={submitAttemptFailed && !variant.isValid}
+                            hasError={
+                                submitAttemptFailed && variantHasError(variant)
+                            }
                         />
                     ))}
                 </Tabs>
@@ -440,6 +446,9 @@ export const StrategyVariants = <T extends StrategyFormState>({
                     decorationColor={variantColor(selectedIndex)}
                     weightsError={variantWeightsError}
                     failedVariantsSubmit={failedVariantsSubmit}
+                    payloadSchemaMismatch={payloadSchemaMismatch?.(
+                        selectedVariant,
+                    )}
                     erroredFieldFocusRequest={erroredFieldFocusRequest}
                 />
             </VariantFormArea>

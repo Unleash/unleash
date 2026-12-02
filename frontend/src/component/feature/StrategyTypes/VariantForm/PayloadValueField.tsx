@@ -1,8 +1,8 @@
 import React, { Suspense, useState } from 'react';
 import {
+    Alert,
     type ButtonProps,
     Divider,
-    FormHelperText,
     styled,
     type Theme,
     ToggleButton,
@@ -292,10 +292,17 @@ export const PayloadValueField = ({
                 }
             >
                 <PayloadEditorBody
+                    id={id}
+                    tabIndex={-1}
                     role='group'
                     aria-labelledby={labelId}
                     aria-describedby={error ? `${hintId} ${errorId}` : hintId}
                 >
+                    {error ? (
+                        <Alert id={errorId} severity='error' sx={{ mb: 2 }}>
+                            {error}
+                        </Alert>
+                    ) : null}
                     <SchemaForm
                         schema={renderableSchema}
                         value={jsonFormValue}
@@ -306,11 +313,6 @@ export const PayloadValueField = ({
                             })
                         }
                     />
-                    {error ? (
-                        <FormHelperText id={errorId} error role='alert'>
-                            {error}
-                        </FormHelperText>
-                    ) : null}
                 </PayloadEditorBody>
             </PayloadEditorBox>
         );

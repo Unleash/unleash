@@ -11,7 +11,10 @@ import {
     Typography,
 } from '@mui/material';
 import type { IStrategy, StrategyFormState } from 'interfaces/strategy';
-import type { FailedVariantsSubmit } from './useStrategyFormValidation.ts';
+import type {
+    FailedVariantsSubmit,
+    PayloadSchemaMismatch,
+} from './useStrategyFormValidation.ts';
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema';
 import produce from 'immer';
 import { FeatureStrategyType } from '../FeatureStrategyType/FeatureStrategyType.tsx';
@@ -38,6 +41,7 @@ export interface StrategyFormBodyProps<T extends StrategyFormState> {
     strategyDefinition: IStrategy;
     errors: IFormErrors;
     failedVariantsSubmit?: FailedVariantsSubmit;
+    payloadSchemaMismatch?: PayloadSchemaMismatch;
     clearFailedVariantsSubmit?: () => void;
 
     validateParameter?: (name: string, value: ParametersSchema[string]) => void;
@@ -183,6 +187,7 @@ export const StrategyFormBody = <T extends StrategyFormState>({
     strategyDefinition,
     errors,
     failedVariantsSubmit,
+    payloadSchemaMismatch,
     clearFailedVariantsSubmit,
     validateParameter,
     canRenamePreexistingVariants,
@@ -439,6 +444,9 @@ export const StrategyFormBody = <T extends StrategyFormState>({
                                     strategy={strategy}
                                     setStrategy={setStrategy}
                                     failedVariantsSubmit={failedVariantsSubmit}
+                                    payloadSchemaMismatch={
+                                        payloadSchemaMismatch
+                                    }
                                     clearFailedVariantsSubmit={
                                         clearFailedVariantsSubmit
                                     }

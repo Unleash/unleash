@@ -19,6 +19,7 @@ import { ActionCell } from 'component/common/Table/cells/ActionCell/ActionCell';
 import { DateCell } from 'component/common/Table/cells/DateCell/DateCell';
 import { TokenExpiryCell } from 'component/common/Table/cells/TokenExpiryCell/TokenExpiryCell';
 import { HighlightCell } from 'component/common/Table/cells/HighlightCell/HighlightCell';
+import { TextCell } from 'component/common/Table/cells/TextCell/TextCell';
 import { SearchHighlightProvider } from 'component/common/Table/SearchHighlightContext/SearchHighlightContext';
 import { PAT_LIMIT } from '@server/util/constants';
 import { usePersonalAPITokens } from 'hooks/api/getters/usePersonalAPITokens/usePersonalAPITokens';
@@ -27,7 +28,8 @@ import type {
     INewPersonalAPIToken,
     IPersonalAPIToken,
 } from 'interfaces/personalAPIToken';
-import { useEffect, useMemo, useState } from 'react';
+import { type ReactNode, useEffect, useMemo, useState } from 'react';
+import type { PatSchemaType } from 'openapi';
 import { useSearchParams } from 'react-router';
 import {
     type ColumnDef,
@@ -41,6 +43,8 @@ import { DeletePersonalAPIToken } from './DeletePersonalAPIToken/DeletePersonalA
 import { PersonalAPITokenDialog } from './PersonalAPITokenDialog/PersonalAPITokenDialog.tsx';
 import { TimeAgoCell } from 'component/common/Table/cells/TimeAgoCell/TimeAgoCell';
 import { useConditionallyHiddenColumns } from 'hooks/useConditionallyHiddenColumns';
+import { Badge } from 'component/common/Badge/Badge';
+import { useUiFlag } from 'hooks/useUiFlag';
 
 const StyledAlert = styled(Alert)(({ theme }) => ({
     marginBottom: theme.spacing(3),
@@ -63,11 +67,18 @@ const StyledPlaceholderSubtitle = styled(Typography)(({ theme }) => ({
     marginBottom: theme.spacing(4.5),
 }));
 
+const tokenTypeLabels: Record<NonNullable<PatSchemaType>, ReactNode> = {
+    personal: 'Personal',
+    'service-account': 'Service account',
+    mcp: <Badge color='secondary'>MCP</Badge>,
+};
+
 export const tokensPlaceholder: IPersonalAPIToken[] = Array.from(
     { length: 15 },
     (_, index) => ({
         id: `placeholder-${index}`,
         description: 'Short description of the feature',
+        type: null,
         expiresAt: '',
         createdAt: new Date(2022, 1, 1).toISOString(),
         seenAt: '',
@@ -90,6 +101,7 @@ export const PersonalAPITokensTab = () => {
     const isSmallScreen = useMediaQuery(theme.breakpoints.down('md'));
     const isExtraSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
     const { tokens = [], loading } = usePersonalAPITokens();
+    const accountTokenTypeEnabled = useUiFlag('accountTokenType');
 
     const [searchParams, setSearchParams] = useSearchParams();
 
@@ -141,6 +153,18 @@ export const PersonalAPITokensTab = () => {
                 accessorKey: 'seenAt',
                 cell: TimeAgoCell,
                 meta: { maxWidth: 150 },
+            },
+            {
+                id: 'type',
+                header: 'Type',
+                accessorKey: 'type',
+                cell: ({ row: { original: token } }) => (
+                    <TextCell>
+                        {token.type ? tokenTypeLabels[token.type] : null}
+                    </TextCell>
+                ),
+                sortingFn: 'text',
+                meta: { maxWidth: 100 },
             },
             {
                 id: 'Actions',
@@ -202,6 +226,10 @@ export const PersonalAPITokensTab = () => {
             {
                 condition: isSmallScreen,
                 columns: ['createdAt'],
+            },
+            {
+                condition: !accountTokenTypeEnabled,
+                columns: ['type'],
             },
         ],
         table.setColumnVisibility,

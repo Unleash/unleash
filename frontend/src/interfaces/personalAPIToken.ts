@@ -1,3 +1,5 @@
+import type { PatSchemaType } from 'openapi';
+
 export interface IPersonalAPIToken {
     id: string;
     description: string;
@@ -5,6 +7,7 @@ export interface IPersonalAPIToken {
     expiryWarning?: 'expires-soon' | 'expired';
     createdAt: string;
     seenAt: string;
+    type: PatSchemaType;
 }
 
 export interface INewPersonalAPIToken extends IPersonalAPIToken {

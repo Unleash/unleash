@@ -2,6 +2,7 @@
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import EventEmitter from 'events';
 import type {
+    IApplicationEvaluations,
     IClientMetricsEnv,
     IClientMetricsEnvKey,
     IClientMetricsStoreV2,
@@ -27,6 +28,12 @@ export default class FakeClientMetricsStoreV2
         _appName: string,
         _hoursBack?: number,
     ): Promise<string[]> {
+        throw new Error('Method not implemented.');
+    }
+    getApplicationEvaluations(
+        _appName: string,
+        _hoursBack?: number,
+    ): Promise<IApplicationEvaluations[]> {
         throw new Error('Method not implemented.');
     }
     clearMetrics(_hoursBack: number): Promise<void> {

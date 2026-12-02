@@ -15,6 +15,10 @@ import {
     featureMetricsSchema,
     type FeatureMetricsSchema,
 } from '../../../openapi/spec/feature-metrics-schema.js';
+import {
+    type ApplicationEvaluationsSchema,
+    applicationEvaluationsSchema,
+} from '../../../openapi/spec/application-evaluations-schema.js';
 import { getStandardResponses } from '../../../openapi/index.js';
 import type { IUnleashServices } from '../../../services/index.js';
 
@@ -93,6 +97,38 @@ class ClientMetricsController extends Controller {
                 }),
             ],
         });
+
+        this.route({
+            method: 'get',
+            path: '/applications/:appName',
+            handler: this.getApplicationEvaluations,
+            permission: NONE,
+            middleware: [
+                openApiService.validPath({
+                    release: { beta: '8.4.0', stable: '9.0.0' },
+                    operationId: 'getApplicationEvaluations',
+                    tags: ['Metrics'],
+                    summary: 'Get flag evaluations for an application',
+                    description:
+                        'Returns how many times the application (`appName`) evaluated feature flags, per environment and time bucket. Buckets are one hour wide for the last 48 hours and one day wide further back.',
+                    parameters: [
+                        {
+                            name: 'hoursBack',
+                            in: 'query',
+                            schema: { type: 'integer' },
+                            description:
+                                'How many hours back to look. Defaults to 24 when missing or out of range. Beyond 48 hours it is rounded up to whole days.',
+                        },
+                    ],
+                    responses: {
+                        200: createResponseSchema(
+                            'applicationEvaluationsSchema',
+                        ),
+                        ...getStandardResponses(400, 401, 403),
+                    },
+                }),
+            ],
+        });
     }
 
     async getRawToggleMetrics(
@@ -128,8 +164,27 @@ class ClientMetricsController extends Controller {
         );
     }
 
+    async getApplicationEvaluations(
+        req: Request<{ appName: string }, unknown, unknown, IHoursBack>,
+        res: Response<ApplicationEvaluationsSchema>,
+    ): Promise<void> {
+        const { appName } = req.params;
+        const { hoursBack } = req.query;
+        const evaluations = await this.metrics.getApplicationEvaluations(
+            appName,
+            this.parseHoursBackQueryParam(hoursBack),
+        );
+        this.openApiService.respondWithValidation(
+            200,
+            res,
+            applicationEvaluationsSchema.$id,
+            { evaluations: serializeDates(evaluations) },
+        );
+    }
+
     private parseHoursBackQueryParam(param: unknown): number | undefined {
-        if (typeof param !== 'string') {
+        // a number when the route's OpenAPI parameter is typed as an integer
+        if (typeof param !== 'string' && typeof param !== 'number') {
             return undefined;
         }
 

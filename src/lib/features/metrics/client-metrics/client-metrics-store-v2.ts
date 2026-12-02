@@ -1,5 +1,6 @@
 import type { LogProvider } from '../../../logger.js';
 import type {
+    IApplicationEvaluations,
     IClientMetricsEnv,
     IClientMetricsEnvKey,
     IClientMetricsEnvVariant,
@@ -385,6 +386,76 @@ export class ClientMetricsStoreV2 implements IClientMetricsStoreV2 {
             .andWhereRaw(`timestamp >= NOW() - INTERVAL '${hoursBack} hours'`)
             .pluck('feature_name')
             .orderBy('feature_name');
+    }
+
+    // evaluations of all flags by one application, per environment and
+    // per hour (up to 48 hours back) or per day (further back)
+    async getApplicationEvaluations(
+        appName: string,
+        hoursBack: number = 24,
+    ): Promise<IApplicationEvaluations[]> {
+        const usage =
+            hoursBack <= 48
+                ? this.hourlyApplicationUsage(appName, hoursBack)
+                : this.dailyApplicationUsage(appName, hoursBack);
+
+        const rows: {
+            environment: string;
+            timestamp: Date;
+            yes: string | number;
+            no: string | number;
+        }[] = await this.db
+            .select('environment', 'timestamp')
+            .sum({ yes: 'yes', no: 'no' })
+            .from(usage.as('usage'))
+            .groupBy('environment', 'timestamp')
+            .orderBy(['timestamp', 'environment']);
+
+        return rows.map(({ environment, timestamp, yes, no }) => ({
+            environment,
+            timestamp,
+            count: Number(yes) + Number(no),
+        }));
+    }
+
+    private hourlyApplicationUsage(appName: string, hoursBack: number) {
+        return this.db(HOURLY_TABLE)
+            .select('environment', 'timestamp', 'yes', 'no')
+            .where('app_name', appName)
+            .whereRaw('timestamp >= NOW() - make_interval(hours => ?)', [
+                hoursBack,
+            ]);
+    }
+
+    // today and yesterday come from the hourly table, older days from the
+    // daily one. The cut sits at the start of yesterday, like
+    // getTotalUsageForFeature.
+    private dailyApplicationUsage(appName: string, hoursBack: number) {
+        const sinceYesterday = this.db(HOURLY_TABLE)
+            .select(
+                'environment',
+                this.db.raw("date_trunc('day', timestamp) as timestamp"),
+                'yes',
+                'no',
+            )
+            .where('app_name', appName)
+            .whereRaw(
+                "timestamp >= date_trunc('day', now() - interval '1 day')",
+            );
+        const beforeYesterday = this.db(DAILY_TABLE)
+            .select(
+                'environment',
+                this.db.raw('date::timestamptz as timestamp'),
+                'yes',
+                'no',
+            )
+            .where('app_name', appName)
+            .whereRaw('date < CURRENT_DATE - 1')
+            .whereRaw('date > CURRENT_DATE - make_interval(hours => ?)', [
+                hoursBack,
+            ]);
+
+        return sinceYesterday.unionAll(beforeYesterday, true);
     }
 
     async clearMetrics(hoursAgo: number): Promise<void> {

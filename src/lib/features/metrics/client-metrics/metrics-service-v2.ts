@@ -3,6 +3,7 @@ import type { IFlagResolver, IUnleashConfig } from '../../../types/index.js';
 import type { ISdkHeartbeat, IUnleashStores } from '../../../types/index.js';
 import type { ToggleMetricsSummary } from '../../../types/models/metrics.js';
 import type {
+    IApplicationEvaluations,
     IClientMetricsEnv,
     IClientMetricsStoreV2,
 } from './client-metrics-store-v2-type.js';
@@ -393,6 +394,16 @@ export default class ClientMetricsServiceV2 {
             totalUsage,
             seenApplications,
         };
+    }
+
+    async getApplicationEvaluations(
+        appName: string,
+        hoursBack?: number,
+    ): Promise<IApplicationEvaluations[]> {
+        return this.clientMetricsStoreV2.getApplicationEvaluations(
+            appName,
+            hoursBack,
+        );
     }
 
     async getClientMetricsForToggle(

@@ -8,7 +8,7 @@ import {
 import getLogger from '../../../../test/fixtures/no-logger.js';
 import { DEFAULT_ENV } from '../../../server-impl.js';
 import type { IClientMetricsEnv } from './client-metrics-store-v2-type.js';
-import { subHours } from 'date-fns';
+import { startOfHour, subHours } from 'date-fns';
 
 let app: IUnleashTest;
 let db: ITestDb;
@@ -334,4 +334,84 @@ test('should support posting and receiving variants data', async () => {
     const hours1 = await fetchHoursBack(1);
 
     expect(hours1.data[0].variants).toMatchObject(metric.variants);
+});
+
+const fetchApplicationEvaluations = (appName: string, hoursBack?: number) =>
+    app.request
+        .get(`/api/admin/client-metrics/applications/${appName}`)
+        .query(hoursBack ? { hoursBack } : {})
+        .expect('Content-Type', /json/)
+        .expect(200)
+        .then((res) => res.body.evaluations);
+
+test('should sum the evaluations of an application per environment and hour', async () => {
+    const date = new Date();
+    const metric = {
+        featureName: 'demo',
+        appName: 'web',
+        environment: DEFAULT_ENV,
+        timestamp: date,
+        yes: 2,
+        no: 1,
+    };
+    await db.stores.clientMetricsStoreV2.batchInsertMetrics([
+        metric,
+        { ...metric, featureName: 'other-flag', yes: 4, no: 0 },
+        { ...metric, environment: 'test', yes: 5, no: 5 },
+        { ...metric, timestamp: subHours(date, 12), yes: 1, no: 0 },
+        { ...metric, timestamp: subHours(date, 32), yes: 9, no: 9 },
+        { ...metric, appName: 'backend-api', yes: 100, no: 100 },
+    ]);
+
+    const lastDay = await fetchApplicationEvaluations('web');
+    const lastTwoDays = await fetchApplicationEvaluations('web', 48);
+
+    expect(lastDay).toMatchObject([
+        { environment: DEFAULT_ENV, count: 1 },
+        { environment: DEFAULT_ENV, count: 7 },
+        { environment: 'test', count: 10 },
+    ]);
+    expect(lastDay[1].timestamp).toBe(startOfHour(date).toISOString());
+    expect(lastTwoDays.map(({ count }) => count)).toEqual([18, 1, 7, 10]);
+    expect(await fetchApplicationEvaluations('web', 24 * 92)).toEqual(lastDay);
+    expect(await fetchApplicationEvaluations('unknown')).toEqual([]);
+});
+
+test('should sum the evaluations of an application per day beyond 48 hours', async () => {
+    const date = new Date();
+    const metric = {
+        featureName: 'demo',
+        appName: 'web',
+        environment: DEFAULT_ENV,
+        timestamp: date,
+        yes: 2,
+        no: 1,
+    };
+    await db.stores.clientMetricsStoreV2.batchInsertMetrics([
+        metric,
+        { ...metric, featureName: 'other-flag', yes: 4, no: 0 },
+        { ...metric, timestamp: subHours(date, 24), yes: 5, no: 5 },
+    ]);
+    // yesterday now also has a daily row, which must not be counted twice
+    await db.stores.clientMetricsStoreV2.aggregateDailyMetrics();
+    const dailyRow = (daysAgo: number, yes: number) => ({
+        feature_name: 'demo',
+        app_name: 'web',
+        environment: DEFAULT_ENV,
+        date: db.rawDatabase.raw(`CURRENT_DATE - ${daysAgo}`),
+        yes,
+        no: 0,
+    });
+    await db.rawDatabase('client_metrics_env_daily').insert([
+        dailyRow(3, 30),
+        // the oldest of the 7 days, and the day just before them
+        dailyRow(6, 60),
+        dailyRow(7, 700),
+        { ...dailyRow(3, 500), app_name: 'backend-api' },
+    ]);
+
+    const lastWeek = await fetchApplicationEvaluations('web', 24 * 7);
+
+    expect(lastWeek.map(({ count }) => count)).toEqual([60, 30, 10, 7]);
+    expect(new Set(lastWeek.map(({ timestamp }) => timestamp)).size).toBe(4);
 });

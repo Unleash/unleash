@@ -19,6 +19,12 @@ export interface IClientMetricsEnvVariant extends IClientMetricsEnvKey {
     count: number;
 }
 
+export interface IApplicationEvaluations {
+    environment: string;
+    timestamp: Date;
+    count: number;
+}
+
 export interface IClientMetricsStoreV2
     extends Store<IClientMetricsEnv, IClientMetricsEnvKey> {
     batchInsertMetrics(metrics: IClientMetricsEnv[] | undefined): Promise<void>;
@@ -41,6 +47,10 @@ export interface IClientMetricsStoreV2
         appName: string,
         hoursBack?: number,
     ): Promise<string[]>;
+    getApplicationEvaluations(
+        appName: string,
+        hoursBack?: number,
+    ): Promise<IApplicationEvaluations[]>;
     clearMetrics(hoursAgo: number): Promise<void>;
     clearDailyMetrics(daysAgo: number): Promise<void>;
     countPreviousDayHourlyMetricsBuckets(): Promise<{

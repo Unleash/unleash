@@ -82,22 +82,13 @@ describe('signup navigation', () => {
     });
 
     test.each([
-        { dashboardV2: true, dashboardV2Widgets: true, route: '/personal' },
-        {
-            dashboardV2: true,
-            dashboardV2Widgets: true,
-            route: '/projects/default/features/my-flag?tab=metrics#details',
-        },
-        { dashboardV2: true, dashboardV2Widgets: false, route: '/personal' },
-    ])('completes signup at the appropriate destination (%j)', async ({
-        dashboardV2,
-        dashboardV2Widgets,
-        route,
-    }) => {
+        '/personal',
+        '/projects/default/features/my-flag?tab=metrics#details',
+    ])('preserves the current route after signup (%s)', async (route) => {
         testServerRoute(server, '/api/admin/ui-config', {
             billing: 'pay-as-you-go',
             versionInfo: { current: { enterprise: '8.3.1' } },
-            flags: { UNLEASH_CLOUD: true, dashboardV2, dashboardV2Widgets },
+            flags: { UNLEASH_CLOUD: true, dashboardV2: true },
         });
         render(createElement(SignupDialog), { route });
 
@@ -120,11 +111,7 @@ describe('signup navigation', () => {
                 window.location.pathname +
                     window.location.search +
                     window.location.hash,
-            ).toBe(
-                dashboardV2 && dashboardV2Widgets
-                    ? route
-                    : '/projects/my-project',
-            );
+            ).toBe(route);
         });
     });
 });

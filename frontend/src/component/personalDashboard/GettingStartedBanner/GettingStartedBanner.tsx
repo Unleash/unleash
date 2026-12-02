@@ -6,7 +6,6 @@ import ArrowForward from '@mui/icons-material/ArrowForward';
 import { Link } from 'react-router';
 import copy from 'copy-to-clipboard';
 import useToast from 'hooks/useToast';
-import { useUiFlag } from 'hooks/useUiFlag';
 import { useTracking } from 'hooks/useTracking';
 import { getSetupPrompt, type SetupPromptContext } from './getSetupPrompt.ts';
 import { OnboardingBanner } from '../OnboardingBanner.tsx';
@@ -50,13 +49,8 @@ export const GettingStartedBanner = ({
         props: trackingProps,
     });
 
-    const aiSetup = useUiFlag('dashboardOnboardingAI');
-    const aiEnabled = typeof aiSetup === 'boolean' ? aiSetup : aiSetup.enabled;
-
     const copySetupPrompt = () => {
-        if (
-            copy(getSetupPrompt(instanceUrl, projectId, promptContext, aiSetup))
-        ) {
+        if (copy(getSetupPrompt(instanceUrl, projectId, promptContext))) {
             setCopied(true);
             trackSelectSetup('succeeded', { method: 'ai-prompt' });
             setToastData({
@@ -83,9 +77,9 @@ export const GettingStartedBanner = ({
                 color='text.secondary'
                 sx={{ maxWidth: '70ch' }}
             >
-                {aiEnabled
-                    ? 'Let your AI coding agent connect Unleash to your application or build a demo. Copy the prompt and paste it into an agent with access to your local files.'
-                    : 'Create your first feature flag and connect it to your application to see changes without redeploying.'}
+                Let your AI coding agent connect Unleash to your application or
+                build a demo. Copy the prompt and paste it into an agent with
+                access to your local files.
             </Typography>
             <Stack
                 direction='row'
@@ -93,24 +87,20 @@ export const GettingStartedBanner = ({
                 spacing={2}
                 sx={{ flexWrap: 'wrap', mt: 1 }}
             >
-                {aiEnabled ? (
-                    <Tooltip
-                        title={copied ? 'Copied!' : ''}
-                        open={copied}
-                        describeChild
-                        arrow
+                <Tooltip
+                    title={copied ? 'Copied!' : ''}
+                    open={copied}
+                    describeChild
+                    arrow
+                >
+                    <Button
+                        variant='contained'
+                        endIcon={copied ? <Check /> : <ContentCopyOutlined />}
+                        onClick={copySetupPrompt}
                     >
-                        <Button
-                            variant='contained'
-                            endIcon={
-                                copied ? <Check /> : <ContentCopyOutlined />
-                            }
-                            onClick={copySetupPrompt}
-                        >
-                            Copy setup prompt
-                        </Button>
-                    </Tooltip>
-                ) : null}
+                        Copy setup prompt
+                    </Button>
+                </Tooltip>
                 <Button
                     onClick={() =>
                         trackSelectSetup('succeeded', { method: 'manual' })
@@ -118,12 +108,10 @@ export const GettingStartedBanner = ({
                     component={Link}
                     nativeButton={false}
                     to={`/projects/${encodeURIComponent(projectId)}?create=true`}
-                    variant={aiEnabled ? 'outlined' : 'contained'}
+                    variant='outlined'
                     endIcon={<ArrowForward />}
                 >
-                    {aiEnabled
-                        ? 'Create flag manually'
-                        : 'Create your first flag'}
+                    Create flag manually
                 </Button>
             </Stack>
         </OnboardingBanner>

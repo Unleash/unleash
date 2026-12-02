@@ -10,7 +10,6 @@ import useProjects from 'hooks/api/getters/useProjects/useProjects';
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
 import { useUserRecentFlags } from 'hooks/api/getters/useUserRecentFlags/useUserRecentFlags';
 import { useRemoteMcpSettings } from 'hooks/api/getters/useRemoteMcpSettings/useRemoteMcpSettings';
-import { useUiFlag } from 'hooks/useUiFlag';
 import { basePath } from 'utils/formatPath';
 import { DEFAULT_PROJECT_ID } from 'hooks/api/getters/useDefaultProject/useDefaultProjectId.ts';
 import { GettingStartedBanner } from './GettingStartedBanner/GettingStartedBanner.tsx';
@@ -35,7 +34,6 @@ const AdminGettingStartedBanner = (
 };
 
 export const DashboardOnboarding = ({ children }: { children?: ReactNode }) => {
-    const aiSetup = useUiFlag('dashboardOnboardingAI');
     const { permissions, error: permissionsError } = useAuthPermissions();
     const {
         projects,
@@ -91,9 +89,8 @@ export const DashboardOnboarding = ({ children }: { children?: ReactNode }) => {
         writableProjects.find(({ id }) => id === DEFAULT_PROJECT_ID) ??
         writableProjects[0];
     const oss = isOss();
-    const aiEnabled = typeof aiSetup === 'boolean' ? aiSetup : aiSetup.enabled;
     const Banner =
-        aiEnabled && !oss && hasAccess(permissions, ADMIN)
+        !oss && hasAccess(permissions, ADMIN)
             ? AdminGettingStartedBanner
             : GettingStartedBanner;
 

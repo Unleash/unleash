@@ -1,5 +1,4 @@
 import type { IPermission } from 'interfaces/user';
-import { PayloadType, type Variant } from 'utils/variants';
 import { hasAccess } from 'component/providers/AccessProvider/AccessProvider';
 import {
     ADMIN,
@@ -8,7 +7,7 @@ import {
     CREATE_PROJECT_API_TOKEN,
 } from 'component/providers/AccessProvider/permissions';
 
-const DEFAULT_SETUP_PROMPT = `Help me connect my first Unleash feature flag to an application and see its behavior change when I toggle it.
+const SETUP_PROMPT = `Help me connect my first Unleash feature flag to an application and see its behavior change when I toggle it.
 
 Use the instance context provided at the end of this prompt, and verify access before making changes.
 
@@ -46,14 +45,7 @@ export const getSetupPrompt = (
     instanceUrl: string,
     projectId: string,
     context: SetupPromptContext = {},
-    aiSetup?: boolean | Variant,
 ) => {
-    const payload = typeof aiSetup === 'object' ? aiSetup.payload : undefined;
-    const instructions =
-        payload?.type === PayloadType.STRING &&
-        typeof payload.value === 'string'
-            ? payload.value.trim() || DEFAULT_SETUP_PROMPT
-            : DEFAULT_SETUP_PROMPT;
     const baseUrl = instanceUrl.replace(/\/+$/, '');
     const projectUrl = `${baseUrl}/projects/${encodeURIComponent(projectId)}`;
     const canManageRemoteMcp =
@@ -99,7 +91,7 @@ export const getSetupPrompt = (
         );
     }
 
-    return `${instructions}
+    return `${SETUP_PROMPT}
 
 Context from Unleash when this prompt was copied (verify access before making changes):
 ${details.join('\n')}`;

@@ -68,7 +68,6 @@ export type IFlagKey =
     | 'hubspotChatEnabled'
     | 'allowDeprecatedApiTokenMiddleware'
     | 'serviceNowIntegration'
-    | 'dashboardOnboardingAI'
     | 'learningLab'
     | 'onboardingIntroTourAdvancedTopics'
     | 'secureAccountTokenStorage'
@@ -88,7 +87,6 @@ export type IFlagKey =
     | 'feedbackModuleSubmitResponses'
     | 'playgroundFeatureEvaluation'
     | 'dashboardV2'
-    | 'dashboardV2Widgets'
     | 'slackAppAuthV2'
     | 'redactFeatureLabelInMetrics'
     | 'redactProjectLabelInMetrics'
@@ -326,10 +324,6 @@ const flags: IFlags = {
         process.env.UNLEASH_EXPERIMENTAL_HUBSPOT_CHAT_ENABLED,
         false,
     ),
-    dashboardOnboardingAI: parseEnvVarBooleanOrStringVariant(
-        process.env.UNLEASH_EXPERIMENTAL_DASHBOARD_ONBOARDING_AI,
-        false,
-    ),
     learningLab: {
         name: 'learningLab',
         enabled: parseEnvVarBoolean(
@@ -419,10 +413,6 @@ const flags: IFlags = {
     ),
     dashboardV2: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_DASHBOARD_V2,
-        false,
-    ),
-    dashboardV2Widgets: parseEnvVarBoolean(
-        process.env.UNLEASH_EXPERIMENTAL_DASHBOARD_V2_WIDGETS,
         false,
     ),
     improvedSidebarNavigation: parseEnvVarBoolean(

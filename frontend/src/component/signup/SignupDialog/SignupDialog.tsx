@@ -254,7 +254,6 @@ export const SignupDialog = () => {
     const { submitSignupData } = useSignupApi();
     const navigate = useNavigate();
     const dashboardV2 = useUiFlag('dashboardV2');
-    const dashboardV2Widgets = useUiFlag('dashboardV2Widgets');
     const defaultProjectId = useDefaultProjectId();
     const { open: openIntro } = useIntro();
     const { isAdmin } = useContext(AccessContext);
@@ -319,7 +318,7 @@ export const SignupDialog = () => {
             setIsSubmitting(true);
             await submitSignupData(data);
             refetch();
-            if (!(dashboardV2 && dashboardV2Widgets)) {
+            if (!dashboardV2) {
                 navigate(`/projects/${defaultProjectId ?? DEFAULT_PROJECT_ID}`);
             }
             if (eventType === 'tour') {

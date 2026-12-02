@@ -283,8 +283,6 @@ export const PersonalDashboard = () => {
     const { setWelcomeDialog } = useWelcomeDialogContext();
     const { isOss, loading: configLoading } = useUiConfig();
     const dashboardV2 = useUiFlag('dashboardV2');
-    const dashboardV2Widgets = useUiFlag('dashboardV2Widgets');
-    const showOnboardingWidgets = dashboardV2 && dashboardV2Widgets;
 
     const name = user?.name || '';
 
@@ -312,14 +310,14 @@ export const PersonalDashboard = () => {
 
     return (
         <MainContent>
-            {isOss() && !showOnboardingWidgets && <InfoSection />}
+            {isOss() && !dashboardV2 && <InfoSection />}
 
             <WelcomeSection>
                 <Typography component='h2' variant='h1'>
                     Welcome {name}
                 </Typography>
 
-                {!showOnboardingWidgets ? (
+                {!dashboardV2 ? (
                     <ViewKeyConceptsButton
                         sx={{
                             fontWeight: 'normal',
@@ -340,7 +338,7 @@ export const PersonalDashboard = () => {
                 ) : null}
             </WelcomeSection>
 
-            {showOnboardingWidgets ? (
+            {dashboardV2 ? (
                 <DashboardOnboarding>{dashboardContent}</DashboardOnboarding>
             ) : (
                 dashboardContent

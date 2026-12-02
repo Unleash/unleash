@@ -22,7 +22,7 @@ vi.mock('./FlagMetricsChart.tsx', () => ({
 
 const server = testServerSetup();
 const config = {
-    flags: { dashboardV2: true, dashboardV2Widgets: true },
+    flags: { dashboardV2: true },
     versionInfo: { current: { enterprise: '8.3.1', oss: '8.3.1' } },
 };
 const flag = { name: 'my-flag', project: 'default', environments: [] };
@@ -75,7 +75,7 @@ test.each([
         'https://docs.getunleash.io/guides/migrate-from-open-source',
     );
     expect(
-        screen.getByRole('link', { name: 'Create your first flag' }),
+        screen.getByRole('link', { name: 'Create flag manually' }),
     ).toHaveAttribute('href', '/projects/default?create=true');
 });
 
@@ -110,7 +110,7 @@ test.each([
     render(<DashboardOnboarding />);
 
     expect(
-        await screen.findByRole('link', { name: 'Create your first flag' }),
+        await screen.findByRole('link', { name: 'Create flag manually' }),
     ).toHaveAttribute('href', '/projects/default?create=true');
 });
 
@@ -126,7 +126,7 @@ test('chooses the first writable project when default is not writable', async ()
     render(<DashboardOnboarding />);
 
     expect(
-        await screen.findByRole('link', { name: 'Create your first flag' }),
+        await screen.findByRole('link', { name: 'Create flag manually' }),
     ).toHaveAttribute('href', '/projects/my%20project?create=true');
 });
 
@@ -142,7 +142,7 @@ test('prefers a writable default project even if it is not first', async () => {
     render(<DashboardOnboarding />);
 
     expect(
-        await screen.findByRole('link', { name: 'Create your first flag' }),
+        await screen.findByRole('link', { name: 'Create flag manually' }),
     ).toHaveAttribute('href', '/projects/default?create=true');
 });
 
@@ -245,7 +245,7 @@ test.each([
     ).toBeInTheDocument();
 });
 
-test('does not flash dashboard panels before widget flags have loaded', async () => {
+test('does not flash dashboard panels before dashboard configuration has loaded', async () => {
     let finishLoading: () => void = () => {};
     const loading = new Promise<void>((resolve) => {
         finishLoading = resolve;
@@ -294,7 +294,6 @@ test('copies real instance context including its base path', async () => {
     testServerRoute(server, '/api/admin/ui-config', {
         ...config,
         baseUriPath: '/unleash',
-        flags: { ...config.flags, dashboardOnboardingAI: true },
     });
     render(<DashboardOnboarding />);
 
@@ -312,11 +311,11 @@ test('copies real instance context including its base path', async () => {
     ).toHaveAttribute('href', '/projects/default?create=true');
 });
 
-test.each([
-    { dashboardV2: false, dashboardV2Widgets: true },
-    { dashboardV2: true, dashboardV2Widgets: false },
-])('keeps onboarding off unless both dashboard flags are enabled (%j)', async (flags) => {
-    testServerRoute(server, '/api/admin/ui-config', { ...config, flags });
+test('keeps onboarding off when dashboard V2 is disabled', async () => {
+    testServerRoute(server, '/api/admin/ui-config', {
+        ...config,
+        flags: { dashboardV2: false },
+    });
     render(
         <WelcomeDialogProvider>
             <PersonalDashboard />
@@ -425,25 +424,6 @@ test('replaces the old OSS upsell when onboarding widgets are enabled', async ()
     ).not.toBeInTheDocument();
 });
 
-test('retains the old OSS upsell when onboarding widgets are disabled', async () => {
-    testServerRoute(server, '/api/admin/ui-config', {
-        flags: { dashboardV2: true, dashboardV2Widgets: false },
-        versionInfo: { current: { oss: '8.3.1' } },
-    });
-    render(
-        <WelcomeDialogProvider>
-            <PersonalDashboard />
-        </WelcomeDialogProvider>,
-    );
-
-    expect(
-        await screen.findByText('Explore our Enterprise solution'),
-    ).toBeInTheDocument();
-    expect(
-        screen.queryByText('Try Unleash Enterprise'),
-    ).not.toBeInTheDocument();
-});
-
 test.each([
     ['enabled', { enabled: true }, 200],
     ['disabled', { enabled: false }, 200],
@@ -453,10 +433,6 @@ test.each([
         user: { id: 1 },
         permissions: [{ permission: ADMIN }],
         splash: {},
-    });
-    testServerRoute(server, '/api/admin/ui-config', {
-        ...config,
-        flags: { ...config.flags, dashboardOnboardingAI: true },
     });
     testServerRoute(
         server,
@@ -475,34 +451,4 @@ test.each([
     expect(vi.mocked(copy).mock.calls[0][0]).toContain(
         `Remote MCP: ${status}.`,
     );
-});
-
-test.each([
-    false,
-    { enabled: false, name: 'disabled' },
-])('skips remote MCP settings for manual-only setup (%j)', async (aiSetup) => {
-    testServerRoute(server, '/api/admin/user', {
-        user: { id: 1 },
-        permissions: [{ permission: ADMIN }],
-        splash: {},
-    });
-    testServerRoute(server, '/api/admin/ui-config', {
-        ...config,
-        flags: { ...config.flags, dashboardOnboardingAI: aiSetup },
-    });
-    const requests: string[] = [];
-    server.use(
-        http.get('/api/admin/remote-mcp/settings', ({ request }) => {
-            requests.push(request.url);
-            return HttpResponse.json({ enabled: true });
-        }),
-    );
-    render(<DashboardOnboarding />);
-    await screen.findByRole('link', { name: 'Create your first flag' });
-    await settleProviders();
-
-    expect(
-        screen.queryByRole('button', { name: 'Copy setup prompt' }),
-    ).not.toBeInTheDocument();
-    expect(requests).toEqual([]);
 });

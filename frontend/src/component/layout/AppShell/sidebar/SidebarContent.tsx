@@ -36,22 +36,47 @@ import { sidebarSectionLabels } from './sidebarSectionLabels.ts';
 import { MyProjectsSection } from '../projects/MyProjectsSection.tsx';
 import { OpenedProjectSection } from '../projects/OpenedProjectSection.tsx';
 
-const StyledNav = styled('nav')(({ theme }) => ({
+const StyledNav = styled('nav', {
+    shouldForwardProp: (prop) => prop !== 'withHeader',
+})<{ withHeader: boolean }>(({ theme, withHeader }) => ({
     height: '100%',
+    overflowY: 'auto',
+    overscrollBehavior: 'none',
+    backgroundColor: theme.palette.appShell.sidebar,
+    // Keeps items focused with Tab from scrolling under the sticky logo and
+    // footer, so each value must exceed the height of what it clears.
+    scrollPaddingTop: withHeader ? theme.spacing(10) : 0,
+    scrollPaddingBottom: theme.spacing(9),
+}));
+
+const StyledColumn = styled('div')({
+    minHeight: '100%',
     display: 'flex',
     flexDirection: 'column',
+});
+
+const StyledHeader = styled('div')(({ theme }) => ({
+    position: 'sticky',
+    top: 0,
+    zIndex: 1,
+    padding: theme.spacing(1.5),
     backgroundColor: theme.palette.appShell.sidebar,
 }));
 
-const StyledScrollArea = styled('div')(({ theme }) => ({
+const StyledPanel = styled('div', {
+    shouldForwardProp: (prop) => prop !== 'withHeader',
+})<{ withHeader: boolean }>(({ theme, withHeader }) => ({
     flex: 1,
-    overflowY: 'auto',
     padding: theme.spacing(1.5),
+    paddingTop: withHeader ? 0 : theme.spacing(1.5),
 }));
 
 const StyledFooter = styled('div')(({ theme }) => ({
-    flex: 'none',
+    position: 'sticky',
+    bottom: 0,
+    zIndex: 1,
     padding: theme.spacing(0, 1.5, 1.5),
+    backgroundColor: theme.palette.appShell.sidebar,
 }));
 
 const StyledLogoLink = styled(Link)(({ theme }) => ({
@@ -68,11 +93,13 @@ const StyledNavBadge = styled(Badge)(({ theme }) => ({
 }));
 
 const StyledSearchSlot = styled('div')(({ theme }) => ({
-    margin: theme.spacing(1.5, 0, 2),
+    marginBottom: theme.spacing(2),
 }));
 
 type SidebarMode = 'app' | 'workspace' | 'admin';
 type ManualChoice = { mode: SidebarMode; pathname: string };
+
+const hasHeader = (mode: SidebarMode) => mode === 'app';
 
 const getPageMode = (pathname: string): SidebarMode => {
     if (isConfigureWorkspacePage(pathname)) return 'workspace';
@@ -96,48 +123,82 @@ export const SidebarContent: FC<{
     }
     const mode = choice ? choice.mode : getPageMode(pathname);
     const setMode = (next: SidebarMode) => setChoice({ mode: next, pathname });
-    const panelRef = useRef<HTMLDivElement>(null);
+    const navRef = useRef<HTMLElement>(null);
+    const showHeader = hasHeader(mode);
 
     // Only manual switches move focus, not navigation. This runs after the
     // Settings menu returns focus to its button, so it wins.
     useEffect(() => {
         if (!choice) return;
-        panelRef.current
-            ?.querySelector<HTMLElement>('a[href], button')
-            ?.focus();
+        navRef.current?.querySelector<HTMLElement>('a[href], button')?.focus();
     }, [choice]);
 
     return (
-        <StyledNav aria-label='Main'>
-            <StyledScrollArea ref={panelRef}>
-                {mode === 'app' ? (
-                    <AppNavigation
-                        searchOpen={searchOpen}
-                        onSearch={onSearch}
-                    />
-                ) : null}
-                {mode === 'workspace' ? (
-                    <ConfigureWorkspaceNavigation
-                        onBack={() => setMode('app')}
-                    />
-                ) : null}
-                {mode === 'admin' ? (
-                    <AdminSettingsNavigation onBack={() => setMode('app')} />
-                ) : null}
-            </StyledScrollArea>
-            <StyledFooter>
-                <SidebarList>
-                    <HelpAndResourcesMenu onSearchDocs={onSearchDocs} />
-                    <SettingsMenu
-                        layout={layout}
-                        onConfigureWorkspace={() => setMode('workspace')}
-                        onAdminSettings={() => setMode('admin')}
-                    />
-                </SidebarList>
-            </StyledFooter>
+        <StyledNav aria-label='Main' ref={navRef} withHeader={showHeader}>
+            <StyledColumn>
+                {showHeader ? <SidebarHeader /> : null}
+                <SidebarBody
+                    mode={mode}
+                    searchOpen={searchOpen}
+                    onSearch={onSearch}
+                    onBack={() => setMode('app')}
+                />
+                <SidebarFooter
+                    layout={layout}
+                    onSearchDocs={onSearchDocs}
+                    onConfigureWorkspace={() => setMode('workspace')}
+                    onAdminSettings={() => setMode('admin')}
+                />
+            </StyledColumn>
         </StyledNav>
     );
 };
+
+const SidebarBody: FC<{
+    mode: SidebarMode;
+    searchOpen: boolean;
+    onSearch: () => void;
+    onBack: () => void;
+}> = ({ mode, searchOpen, onSearch, onBack }) => (
+    <StyledPanel withHeader={hasHeader(mode)}>
+        {mode === 'app' ? (
+            <AppNavigation searchOpen={searchOpen} onSearch={onSearch} />
+        ) : null}
+        {mode === 'workspace' ? (
+            <ConfigureWorkspaceNavigation onBack={onBack} />
+        ) : null}
+        {mode === 'admin' ? <AdminSettingsNavigation onBack={onBack} /> : null}
+    </StyledPanel>
+);
+
+const SidebarFooter: FC<{
+    layout: 'drawer' | 'docked';
+    onSearchDocs?: () => void;
+    onConfigureWorkspace: () => void;
+    onAdminSettings: () => void;
+}> = ({ layout, onSearchDocs, onConfigureWorkspace, onAdminSettings }) => (
+    <StyledFooter>
+        <SidebarList>
+            <HelpAndResourcesMenu onSearchDocs={onSearchDocs} />
+            <SettingsMenu
+                layout={layout}
+                onConfigureWorkspace={onConfigureWorkspace}
+                onAdminSettings={onAdminSettings}
+            />
+        </SidebarList>
+    </StyledFooter>
+);
+
+const SidebarHeader: FC = () => (
+    <StyledHeader>
+        <StyledLogoLink to={appNavigationLinks.home.to} aria-label='Unleash'>
+            <ThemeMode
+                darkmode={<UnleashLogoWhite aria-label='Unleash logo' />}
+                lightmode={<UnleashLogo aria-label='Unleash logo' />}
+            />
+        </StyledLogoLink>
+    </StyledHeader>
+);
 
 const AppNavigation: FC<{ searchOpen: boolean; onSearch: () => void }> = ({
     searchOpen,
@@ -147,15 +208,6 @@ const AppNavigation: FC<{ searchOpen: boolean; onSearch: () => void }> = ({
 
     return (
         <>
-            <StyledLogoLink
-                to={appNavigationLinks.home.to}
-                aria-label='Unleash'
-            >
-                <ThemeMode
-                    darkmode={<UnleashLogoWhite aria-label='Unleash logo' />}
-                    lightmode={<UnleashLogo aria-label='Unleash logo' />}
-                />
-            </StyledLogoLink>
             <StyledSearchSlot>
                 <SearchButton expanded={searchOpen} onClick={onSearch} />
             </StyledSearchSlot>

@@ -8,6 +8,7 @@ import { formatUnknownError } from 'utils/formatUnknownError';
 import type { ApplicationOverviewSchema } from 'openapi';
 import { CreateTokenPanel } from '../ApplicationApiTokens/CreateTokenPanel/CreateTokenPanel.tsx';
 import { ApplicationEnvironments } from './ApplicationEnvironments/ApplicationEnvironments.tsx';
+import { ApplicationEvaluations } from './ApplicationEvaluations/ApplicationEvaluations.tsx';
 import { ApplicationProjects } from './ApplicationProjects/ApplicationProjects.tsx';
 import { buildApplicationEnvironments } from './buildApplicationEnvironments.ts';
 
@@ -58,6 +59,11 @@ export const ApplicationOverviewPanels = ({
                 allTokensVisible={allTokensVisible}
                 tokensPath={`/applications/${encodeURIComponent(name)}/tokens`}
                 onCreateToken={setCreateTokenIn}
+            />
+            <ApplicationEvaluations
+                appName={name}
+                environments={applicationEnvironments}
+                allTokensVisible={allTokensVisible}
             />
             <ApplicationProjects
                 environments={applicationEnvironments}

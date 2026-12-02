@@ -1347,6 +1347,7 @@ export * from './patchSchema.ts';
 export * from './patchSchemaOp.ts';
 export * from './patSchema.ts';
 export * from './patSchemaExpiryWarning.ts';
+export * from './patSchemaType.ts';
 export * from './patsSchema.ts';
 export * from './payloadSchemaValidationSchema.ts';
 export * from './payloadSchemaValidationSchemaOneOf.ts';

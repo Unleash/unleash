@@ -4,6 +4,7 @@
  * See `gen:api` script in package.json
  */
 import type { PatSchemaExpiryWarning } from './patSchemaExpiryWarning.ts';
+import type { PatSchemaType } from './patSchemaType.ts';
 
 /**
  * Describes a [personal access token](https://docs.getunleash.io/concepts/api-tokens-and-client-keys#personal-access-tokens), or PAT. PATs are automatically scoped to the authenticated user.
@@ -29,6 +30,11 @@ export interface PatSchema {
      * @nullable
      */
     seenAt?: string | null;
+    /**
+     * The token's type: `personal` for a PAT a user created, `service-account` for a service account token, `mcp` for a token created by signing in to the remote MCP server. `null` when the type is not known.
+     * @nullable
+     */
+    type: PatSchemaType;
     /** The ID of the user this PAT belongs to. */
     userId?: number;
 }

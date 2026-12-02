@@ -98,7 +98,7 @@ const StyledAccordionSummary = styled(AccordionSummary)(({ theme }) => ({
     '&:focus-visible': {
         background: theme.palette.table.headerHover,
     },
-}));
+})) as typeof AccordionSummary;
 
 const StyledAccordionDetails = styled(AccordionDetails)(({ theme }) => ({
     borderBottomLeftRadius: theme.shape.borderRadiusMedium,
@@ -416,6 +416,7 @@ export const MilestoneCard = ({
                     onChange={(_e, change) => setExpanded(change)}
                 >
                     <StyledAccordionSummary
+                        component='div'
                         expandIcon={
                             <ExpandMore
                                 titleAccess={`${expanded ? 'Hide' : 'Show'} milestone strategies`}

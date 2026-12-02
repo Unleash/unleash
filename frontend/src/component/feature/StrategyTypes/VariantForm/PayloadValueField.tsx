@@ -91,7 +91,6 @@ const ValueInput = styled(Input)({
     width: '100%',
     '& textarea': {
         resize: 'vertical',
-        fontFamily: 'monospace',
     },
 });
 

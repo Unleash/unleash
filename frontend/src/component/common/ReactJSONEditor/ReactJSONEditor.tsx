@@ -121,7 +121,7 @@ const StyledEditorWrapper = styled(Box, {
             paddingRight: theme.spacing(1),
         },
         '& .cm-scroller': {
-            fontFamily: theme.typography.fontFamily,
+            fontFamily: 'monospace',
             minHeight: 'inherit',
         },
         '& .cm-activeLine, & .cm-activeLineGutter': {

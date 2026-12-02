@@ -94,7 +94,7 @@ export default class PatController extends Controller {
                     summary:
                         'Create a new personal access token (PAT) for the current user.',
                     description:
-                        'Creates a new [personal access token](https://docs.getunleash.io/concepts/api-tokens-and-client-keys#personal-access-tokens (PAT) belonging to the current user.',
+                        'Creates a new [personal access token](https://docs.getunleash.io/concepts/api-tokens-and-client-keys#personal-access-tokens) (PAT) belonging to the current user.',
                     requestBody: createRequestSchema(createPatSchema.$id),
                     responses: {
                         201: resourceCreatedResponseSchema(patSchema.$id),

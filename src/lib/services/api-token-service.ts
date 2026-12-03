@@ -43,7 +43,11 @@ export interface ApiTokenAuthenticationContext {
     applicationName?: string;
 }
 
-const _mask = (secret: string): string => {
+/**
+ * Shortens a token secret for logs: keeps the text up to the first dot plus
+ * 8 characters, or returns `<unparseable>` when the secret has no dot.
+ */
+export const maskSecret = (secret: string): string => {
     const dot = secret.indexOf('.');
     return dot === -1 ? '<unparseable>' : `${secret.slice(0, dot + 9)}...`;
 };

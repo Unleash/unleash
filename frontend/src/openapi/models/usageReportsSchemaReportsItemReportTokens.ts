@@ -8,7 +8,7 @@ import type { UsageReportsSchemaReportsItemReportTokensMetrics } from './usageRe
 import type { UsageReportsSchemaReportsItemReportTokensStreaming } from './usageReportsSchemaReportsItemReportTokensStreaming.ts';
 
 /**
- * Counts by token key. A key is "v1:" followed by 16 lowercase hex characters (the first 8 bytes of the SHA-256 of a v1 token), or "v2:" followed by the 22 base64url characters of a v2 token selector. A token with a malformed key is dropped with all its counts and listed in the result’s warnings. An idle window sends {}.
+ * Counts by token key. A key is "v1:" followed by a v1 token’s secret exactly as the SDK sent it (1 to 512 characters, no whitespace), or "v2:" followed by the 22 base64url characters of a v2 token selector. A token with a malformed key is dropped with all its counts and listed in the result’s warnings. An idle window sends {}.
  */
 export type UsageReportsSchemaReportsItemReportTokens = {
     [key: string]: {

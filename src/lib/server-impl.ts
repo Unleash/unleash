@@ -722,3 +722,4 @@ export {
 } from './authentication/authorization-token.js';
 export * as eventtypes from './events/index.js';
 export * as interfaces from './interfaces/index.js';
+export { maskSecret } from './services/api-token-service.js';

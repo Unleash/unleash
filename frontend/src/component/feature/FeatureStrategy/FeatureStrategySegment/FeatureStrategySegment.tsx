@@ -5,7 +5,7 @@ import { SelectPopover } from 'component/common/SelectPopover/SelectPopover.tsx'
 import { FeatureStrategySegmentList } from 'component/feature/FeatureStrategy/FeatureStrategySegment/FeatureStrategySegmentList';
 import { SegmentDocsStrategyWarning } from 'component/segments/SegmentDocs';
 import { useSegmentLimits } from 'hooks/api/getters/useSegmentLimits/useSegmentLimits';
-import { Box, Button, styled, Typography } from '@mui/material';
+import { Box, Button, styled, Typography, useTheme } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
@@ -64,6 +64,7 @@ export const FeatureStrategySegment = ({
     setSegments: setSelectedSegments,
     availableSegments,
 }: IFeatureStrategySegmentProps) => {
+    const theme = useTheme();
     const titleId = useId();
     const addSegmentButtonRef = useRef<HTMLButtonElement>(null);
     const [addSegmentAnchor, setAddSegmentAnchor] =
@@ -112,6 +113,7 @@ export const FeatureStrategySegment = ({
                     <StyledTitle id={titleId}>Segments</StyledTitle>
                     <HelpIcon
                         htmlTooltip
+                        size={theme.fontSizes.smallBody}
                         tooltip={
                             <Box>
                                 <Typography variant='body2'>

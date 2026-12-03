@@ -137,6 +137,7 @@ export const FeatureStrategyConstraintAccordionList = forwardRef<
                     <StyledTitle>Constraints</StyledTitle>
                     <HelpIcon
                         htmlTooltip
+                        size={theme.fontSizes.smallBody}
                         tooltip={
                             <Box>
                                 <Typography variant='body2'>

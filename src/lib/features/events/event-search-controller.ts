@@ -15,10 +15,12 @@ import {
     type EventSearchResponseSchema,
     eventSearchResponseSchema,
 } from '../../openapi/index.js';
+import { getStandardResponses } from '../../openapi/util/standard-responses.js';
 import { normalizeQueryParams } from '../feature-search/search-utils.js';
 import Controller from '../../routes/controller.js';
 import type { IEnrichedEvent, IEvent } from '../../events/index.js';
 import { anonymiseKeys, extractUserIdFromUser } from '../../util/index.js';
+import { BadDataError } from '../../error/index.js';
 import {
     FeatureEventFormatterMd,
     type FeatureEventFormatter,
@@ -26,7 +28,20 @@ import {
 import type { IAuthRequest } from '../../routes/unleash-types.js';
 
 const ANON_KEYS = ['email', 'username', 'createdBy'];
+const CREATED_BY_FILTER = /^(IS|IS_ANY_OF):(.+)$/;
+const MIN_INTEGER_ID = -2147483648;
+const MAX_INTEGER_ID = 2147483647;
 const _version = 1 as const;
+
+const isValidCreatorId = (value: string): boolean => {
+    if (!/^-?\d+$/.test(value)) {
+        return false;
+    }
+
+    const id = Number(value);
+    return id >= MIN_INTEGER_ID && id <= MAX_INTEGER_ID;
+};
+
 export default class EventSearchController extends Controller {
     private eventService: EventService;
 
@@ -68,6 +83,7 @@ export default class EventSearchController extends Controller {
                     parameters: [...eventSearchQueryParameters],
                     responses: {
                         200: createResponseSchema('eventSearchResponseSchema'),
+                        ...getStandardResponses(400),
                     },
                 }),
             ],
@@ -79,6 +95,17 @@ export default class EventSearchController extends Controller {
         res: Response<EventSearchResponseSchema>,
     ): Promise<void> {
         const { user } = req;
+        if (req.query.createdBy !== undefined && req.query.createdBy !== '') {
+            const match = req.query.createdBy.match(CREATED_BY_FILTER);
+            const creatorIds = match?.[2].split(',').map((id) => id.trim());
+
+            if (!creatorIds?.every(isValidCreatorId)) {
+                throw new BadDataError(
+                    'createdBy must contain numeric user IDs.',
+                );
+            }
+        }
+
         const { normalizedLimit, normalizedOffset } = normalizeQueryParams(
             req.query,
             {

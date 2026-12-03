@@ -238,6 +238,31 @@ test('should filter events by created by', async () => {
     });
 });
 
+test('should treat an empty createdBy filter as omitted', async () => {
+    await eventService.storeEvent({
+        type: FEATURE_CREATED,
+        project: 'default',
+        createdBy: 'test-user',
+        createdByUserId: TEST_USER_ID,
+        ip: '127.0.0.1',
+    });
+
+    const omittedFilter = await searchEvents({});
+    const emptyFilter = await searchEvents({ createdBy: '' });
+
+    expect(emptyFilter.body).toEqual(omittedFilter.body);
+});
+
+test.each([
+    ['username', 'IS:service-account-user'],
+    ['email', 'IS:service-account@example.com'],
+    ['non-numeric ID in a list', 'IS_ANY_OF:1,service-account-user'],
+    ['operator-only filter', 'IS:'],
+    ['ID outside the integer range', 'IS:2147483648'],
+])('should reject createdBy filters containing an invalid %s', async (_, createdBy) => {
+    await searchEvents({ createdBy }, 400);
+});
+
 test('should filter events by created date range', async () => {
     await eventService.storeEvent({
         type: FEATURE_CREATED,

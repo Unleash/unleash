@@ -13,6 +13,7 @@ import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined';
 import { ChangeRequestIcon } from 'component/common/ChangeRequestIcon/ChangeRequestIcon';
 import { Badge } from 'component/common/Badge/Badge';
 import { useLocalStorageState } from 'hooks/useLocalStorageState';
+import { TOP_ROW_HEIGHT } from '../topRowHeight.ts';
 import { useHiddenScrollContent } from './useHiddenScrollContent.ts';
 import {
     ConfigureWorkspaceNavigation,
@@ -46,7 +47,7 @@ const StyledNav = styled('nav', {
     backgroundColor: theme.palette.appShell.sidebar,
     // Keeps items focused with Tab from scrolling under the sticky logo and
     // footer, so each value must exceed the height of what it clears.
-    scrollPaddingTop: withHeader ? theme.spacing(10) : 0,
+    scrollPaddingTop: withHeader ? TOP_ROW_HEIGHT + 8 : 0,
     scrollPaddingBottom: theme.spacing(10),
 }));
 
@@ -68,7 +69,10 @@ const StyledHeader = styled('div', {
     position: 'sticky',
     top: 0,
     zIndex: 1,
-    padding: theme.spacing(1.5),
+    display: 'flex',
+    alignItems: 'center',
+    height: TOP_ROW_HEIGHT,
+    padding: theme.spacing(0, 1.5),
     backgroundColor: theme.palette.appShell.sidebar,
     borderBottom: `1px solid ${dividerColor(theme, divided)}`,
 }));
@@ -94,7 +98,7 @@ const StyledFooter = styled('div', {
 
 const StyledLogoLink = styled(Link)(({ theme }) => ({
     display: 'inline-flex',
-    padding: theme.spacing(0.5),
+    padding: theme.spacing(0, 0.5),
     '& svg': { width: 110, height: 'auto' },
 }));
 

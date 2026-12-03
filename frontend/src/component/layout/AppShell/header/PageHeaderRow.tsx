@@ -1,13 +1,14 @@
 import type { FC } from 'react';
 import { IconButton, styled } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
+import { TOP_ROW_HEIGHT } from '../topRowHeight.ts';
 import { PageBreadcrumbs } from './PageBreadcrumbs.tsx';
 
 const StyledRow = styled('div')(({ theme }) => ({
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing(2),
-    height: theme.spacing(6),
+    height: TOP_ROW_HEIGHT,
 }));
 
 // Cancels the IconButton padding so the icon lines up with the page content below.

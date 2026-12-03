@@ -13,6 +13,11 @@ import { trialHasExpired, canExtendTrial } from 'utils/instanceTrial';
 import useToast from 'hooks/useToast';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import { UpgradeTrialDialog } from './UpgradeTrialDialog';
+import { useUiFlag } from 'hooks/useUiFlag';
+import {
+    showsSubscriptionCancellation,
+    SubscriptionCancelledBar,
+} from './SubscriptionCancelledBar.tsx';
 
 interface ITrialDialogProps {
     dialogOpen: boolean;
@@ -117,7 +122,12 @@ export const InstanceStatus: FC<{ children?: React.ReactNode }> = ({
     const { instanceStatus, refetchInstanceStatus } = useInstanceStatus();
     const { extendTrial } = useInstanceStatusApi();
     const { setToastApiError } = useToast();
-    const expired = trialHasExpired(instanceStatus);
+    const subscriptionCancellation = useUiFlag('subscriptionCancellation');
+    const cancelled = showsSubscriptionCancellation(
+        instanceStatus,
+        subscriptionCancellation,
+    );
+    const expired = trialHasExpired(instanceStatus) && !cancelled;
     const [dialogOpen, setDialogOpen] = useState(expired);
 
     useEffect(() => {
@@ -141,20 +151,26 @@ export const InstanceStatus: FC<{ children?: React.ReactNode }> = ({
         <>
             <ConditionallyRender
                 condition={Boolean(instanceStatus)}
-                show={() => (
-                    <>
-                        <InstanceStatusBarMemo
+                show={() =>
+                    cancelled ? (
+                        <SubscriptionCancelledBar
                             instanceStatus={instanceStatus!}
-                            setDialogOpen={setDialogOpen}
                         />
-                        <TrialDialog
-                            dialogOpen={dialogOpen}
-                            setDialogOpen={setDialogOpen}
-                            instanceStatus={instanceStatus!}
-                            onExtendTrial={onExtendTrial}
-                        />
-                    </>
-                )}
+                    ) : (
+                        <>
+                            <InstanceStatusBarMemo
+                                instanceStatus={instanceStatus!}
+                                setDialogOpen={setDialogOpen}
+                            />
+                            <TrialDialog
+                                dialogOpen={dialogOpen}
+                                setDialogOpen={setDialogOpen}
+                                instanceStatus={instanceStatus!}
+                                onExtendTrial={onExtendTrial}
+                            />
+                        </>
+                    )
+                }
             />
             {children}
         </>

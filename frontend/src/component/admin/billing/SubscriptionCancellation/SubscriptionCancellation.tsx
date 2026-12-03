@@ -14,7 +14,7 @@ import { InstanceState } from 'interfaces/instance';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import { CancelSubscriptionDialog } from './CancelSubscriptionDialog.tsx';
 
-const DELETION_DAYS_AFTER_ACCESS_ENDS = 14;
+export const DELETION_DAYS_AFTER_ACCESS_ENDS = 14;
 
 const StyledCancelledCard = styled(Paper)(({ theme }) => ({
     padding: theme.spacing(2),

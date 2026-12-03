@@ -103,6 +103,7 @@ import { throwExceedsLimitError } from '../../error/exceeds-limit-error.js';
 import type { Collaborator } from './types/feature-collaborators-read-model-type.js';
 import { sortStrategies } from '../../util/sortStrategies.js';
 import type FeatureLinkService from '../feature-links/feature-link-service.js';
+import type FeatureTagService from '../../services/feature-tag-service.js';
 import type { IFeatureLink } from '../feature-links/feature-links-read-model-type.js';
 import type { ResourceLimitsService } from '../resource-limits/resource-limits-service.js';
 import type { VariantPayloadValidator } from '../payload-schema/variant-payload-validator.js';
@@ -162,6 +163,7 @@ export type ServicesAndReadModels = {
     featureLifecycleReadModel: IFeatureLifecycleReadModel;
     featureCollaboratorsReadModel: IFeatureCollaboratorsReadModel;
     featureLinkService: FeatureLinkService;
+    featureTagService: FeatureTagService;
     featureLinksReadModel: IFeatureLinksReadModel;
     resourceLimitsService: ResourceLimitsService;
     variantPayloadValidator: VariantPayloadValidator;
@@ -206,6 +208,8 @@ export class FeatureToggleService {
 
     private featureLinkService: FeatureLinkService;
 
+    private featureTagService: FeatureTagService;
+
     private dependentFeaturesService: DependentFeaturesService;
 
     private eventBus: EventEmitter;
@@ -237,6 +241,7 @@ export class FeatureToggleService {
             featureCollaboratorsReadModel,
             featureLinksReadModel,
             featureLinkService,
+            featureTagService,
             resourceLimitsService,
             variantPayloadValidator,
             clonePayloadSchemaService,
@@ -263,6 +268,7 @@ export class FeatureToggleService {
         this.featureCollaboratorsReadModel = featureCollaboratorsReadModel;
         this.featureLinksReadModel = featureLinksReadModel;
         this.featureLinkService = featureLinkService;
+        this.featureTagService = featureTagService;
         this.eventBus = eventBus;
         this.resourceLimitsService = resourceLimitsService;
         this.variantPayloadValidator = variantPayloadValidator;
@@ -1196,13 +1202,12 @@ export class FeatureToggleService {
             }
 
             if (value.tags && value.tags.length > 0) {
-                const mapTagsToFeatureTagInserts = value.tags.map((tag) => ({
-                    tagValue: tag.value,
-                    tagType: tag.type,
-                    createdByUserId: auditUser.id,
-                    featureName: featureName,
-                }));
-                await this.tagStore.tagFeatures(mapTagsToFeatureTagInserts);
+                await this.featureTagService.tagNewFeature({
+                    featureName,
+                    project: projectId,
+                    tags: value.tags,
+                    auditUser,
+                });
             }
 
             await this.eventService.storeEvent(

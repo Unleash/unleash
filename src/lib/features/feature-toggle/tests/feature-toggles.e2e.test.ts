@@ -2459,6 +2459,41 @@ test('Can create a feature with impression data', async () => {
         });
 });
 
+test('Creating a flag with a tag that does not exist yet creates the tag', async () => {
+    const newTag = { type: 'simple', value: 'tag-first-seen-on-flag-creation' };
+
+    await app.request
+        .post('/api/admin/projects/default/features')
+        .send({ name: 'flag.with.new.tag', tags: [newTag] })
+        .expect(201);
+
+    const { body } = await app.request
+        .get('/api/admin/features/flag.with.new.tag/tags')
+        .expect(200);
+    expect(body.tags).toMatchObject([newTag]);
+
+    const { body: flagEvents } = await app.request
+        .get('/api/admin/events/flag.with.new.tag')
+        .expect(200);
+    expect(flagEvents.events).toMatchObject([
+        { type: 'feature-created', tags: [newTag] },
+        { type: 'feature-tagged', project: 'default', data: newTag },
+    ]);
+});
+
+test('Creating a flag with a tag of an unknown tag type is a bad request', async () => {
+    const tagOfUnknownType = { type: 'no-such-tag-type', value: 'anything' };
+
+    await app.request
+        .post('/api/admin/projects/default/features')
+        .send({ name: 'flag.with.unknown.tag.type', tags: [tagOfUnknownType] })
+        .expect(400);
+
+    await app.request
+        .get('/api/admin/projects/default/features/flag.with.unknown.tag.type')
+        .expect(404);
+});
+
 test('Can create a feature without impression data', async () => {
     await app.request
         .post('/api/admin/projects/default/features')

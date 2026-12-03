@@ -190,6 +190,42 @@ class FeatureTagService {
         ]);
     }
 
+    async tagNewFeature({
+        featureName,
+        project,
+        tags,
+        auditUser,
+    }: {
+        featureName: string;
+        project: string;
+        tags: ITag[];
+        auditUser: IAuditUser;
+    }): Promise<void> {
+        const sortedTagsToAdd = sortedTags(tags);
+        // They all share one database transaction, which can only run one query at a time.
+        for (const tag of sortedTagsToAdd) {
+            await this.createTagIfNeeded(tag, auditUser);
+        }
+        const featureTags = sortedTagsToAdd.map((tag) => ({
+            featureName,
+            tagType: tag.type,
+            tagValue: tag.value,
+            createdByUserId: auditUser.id,
+        }));
+        await this.featureTagStore.tagFeatures(featureTags);
+
+        const featureTaggedEvents = sortedTagsToAdd.map(
+            (tag) =>
+                new FeatureTaggedEvent({
+                    featureName,
+                    project,
+                    data: tag,
+                    auditUser,
+                }),
+        );
+        await this.eventService.storeEvents(featureTaggedEvents);
+    }
+
     async createTagIfNeeded(tag: ITag, auditUser: IAuditUser): Promise<void> {
         try {
             await this.tagStore.getTag(tag.type, tag.value);

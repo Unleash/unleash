@@ -43,6 +43,10 @@ import { FakeDependentFeaturesReadModel } from '../dependent-features/fake-depen
 import FeatureTagStore from '../../db/feature-tag-store.js';
 import FakeFeatureTagStore from '../../../test/fixtures/fake-feature-tag-store.js';
 import {
+    createFakeFeatureTagService,
+    createFeatureTagService,
+} from '../../services/createFeatureTagService.js';
+import {
     createDependentFeaturesService,
     createFakeDependentFeaturesService,
 } from '../dependent-features/createDependentFeaturesService.js';
@@ -142,6 +146,7 @@ export const createFeatureToggleService = (
     const featureLinksReadModel = new FeatureLinksReadModel(db, eventBus);
 
     const featureLinkService = createFeatureLinkService(config)(db);
+    const featureTagService = createFeatureTagService(config)(db);
 
     const resourceLimitsService = new ResourceLimitsService(config);
 
@@ -181,6 +186,7 @@ export const createFeatureToggleService = (
             featureCollaboratorsReadModel,
             featureLinksReadModel,
             featureLinkService,
+            featureTagService,
             resourceLimitsService,
             variantPayloadValidator,
             clonePayloadSchemaService,
@@ -233,6 +239,7 @@ export const createFakeFeatureToggleService = (
         new FakeFeatureCollaboratorsReadModel();
     const featureLinksReadModel = new FakeFeatureLinksReadModel();
     const { featureLinkService } = createFakeFeatureLinkService(config);
+    const featureTagService = createFakeFeatureTagService(config);
     // not using fake as validation is checked in tests.
     // TODO: think if this should be refactored
     const constraintValidator = new ConstraintValidator(contextFieldStore);
@@ -277,6 +284,7 @@ export const createFakeFeatureToggleService = (
             featureCollaboratorsReadModel,
             featureLinksReadModel,
             featureLinkService,
+            featureTagService,
             resourceLimitsService,
             variantPayloadValidator,
             clonePayloadSchemaService,

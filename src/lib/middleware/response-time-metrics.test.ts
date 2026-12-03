@@ -6,6 +6,7 @@ import { REQUEST_TIME } from '../metric-events.js';
 import { vi } from 'vitest';
 import type { IFlagResolver } from '../server-impl.js';
 import EventEmitter from 'events';
+import type { RequestHandler } from 'express';
 
 const isDefined = async (timeInfo: any, limit = 10) => {
     let counter = 0;
@@ -211,5 +212,109 @@ describe('responseTimeMetrics new behavior', () => {
             statusCode: 200,
         });
         expect(timeInfo.time).toBeGreaterThan(0);
+    });
+});
+
+describe('responseTimeMetrics app name', () => {
+    const eventBus = new EventEmitter();
+    const instanceStatsService = { getAppCountSnapshot: () => 0 };
+    const apiUser = { isAPI: true };
+
+    afterEach(() => {
+        eventBus.removeAllListeners();
+    });
+
+    const reportedAppName = (
+        middleware: RequestHandler,
+        req: { user?: { isAPI: boolean }; headers: Record<string, string> },
+    ): string | undefined => {
+        let appName: string | undefined;
+        eventBus.once(REQUEST_TIME, (data) => {
+            appName = data.appName;
+        });
+        middleware(
+            // @ts-expect-error req doesn't have all properties
+            { method: 'GET', path: '/api/client/features', query: {}, ...req },
+            res,
+            () => {},
+        );
+        return appName;
+    };
+
+    const reportAppNames = (middleware: RequestHandler, appNames: string[]) => {
+        for (const appName of appNames) {
+            reportedAppName(middleware, {
+                user: apiUser,
+                headers: { 'x-unleash-appname': appName },
+            });
+        }
+    };
+
+    test('reports the app name of requests made with an API token', () => {
+        const middleware = responseTimeMetrics(
+            eventBus,
+            flagResolver,
+            instanceStatsService,
+        );
+
+        const appName = reportedAppName(middleware, {
+            user: apiUser,
+            headers: { 'x-unleash-appname': 'my-app' },
+        });
+
+        expect(appName).toBe('my-app');
+    });
+
+    test('does not report an app name for requests without an API token', () => {
+        const middleware = responseTimeMetrics(
+            eventBus,
+            flagResolver,
+            instanceStatsService,
+        );
+
+        const appName = reportedAppName(middleware, {
+            headers: { 'x-unleash-appname': 'my-app' },
+        });
+
+        expect(appName).toBeUndefined();
+    });
+
+    test('shortens a long app name to 255 characters', () => {
+        const middleware = responseTimeMetrics(
+            eventBus,
+            flagResolver,
+            instanceStatsService,
+        );
+
+        const appName = reportedAppName(middleware, {
+            user: apiUser,
+            headers: { 'x-unleash-appname': 'a'.repeat(300) },
+        });
+
+        expect(appName).toBe('a'.repeat(255));
+    });
+
+    test('stops reporting new app names after 1000 distinct ones', () => {
+        const middleware = responseTimeMetrics(
+            eventBus,
+            flagResolver,
+            instanceStatsService,
+        );
+        reportAppNames(
+            middleware,
+            Array.from({ length: 1000 }, (_, index) => `app-${index}`),
+        );
+
+        const newAppName = reportedAppName(middleware, {
+            user: apiUser,
+            headers: { 'x-unleash-appname': 'app-1000' },
+        });
+        const knownAppName = reportedAppName(middleware, {
+            user: apiUser,
+            headers: { 'x-unleash-appname': 'app-0' },
+        });
+
+        expect(newAppName).toBeUndefined();
+        expect(knownAppName).toBe('app-0');
     });
 });

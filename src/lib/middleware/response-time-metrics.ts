@@ -4,8 +4,10 @@ import type EventEmitter from 'events';
 import type { RequestHandler } from 'express';
 import type { IFlagResolver } from '../internals.js';
 import type { InstanceStatsService } from '../server-impl.js';
+import type { IAuthRequest } from '../routes/unleash-types.js';
 
 const appNameReportingThreshold = 1000;
+const maxAppNameLength = 255;
 
 export const storeRequestedRoute: RequestHandler = (req, res, next) => {
     if (req.route) {
@@ -43,11 +45,30 @@ export function responseTimeMetrics(
     flagResolver: IFlagResolver,
     instanceStatsService: Pick<InstanceStatsService, 'getAppCountSnapshot'>,
 ): RequestHandler {
+    const reportedAppNames = new Set<string>();
+    const tryAddAppName = (appName: string): boolean => {
+        if (reportedAppNames.has(appName)) {
+            return true;
+        }
+        if (reportedAppNames.size >= appNameReportingThreshold) {
+            return false;
+        }
+        reportedAppNames.add(appName);
+        return true;
+    };
+
     return (req, res, next) => {
         const start = performance.now();
 
         res.once('finish', () => {
-            const { method, path: reqPath, originalUrl, headers, query } = req;
+            const {
+                method,
+                path: reqPath,
+                originalUrl,
+                headers,
+                query,
+                user,
+            } = req as IAuthRequest;
             const statusCode = res.statusCode;
 
             // — derive pathname —
@@ -59,18 +80,27 @@ export function responseTimeMetrics(
             }
             pathname = pathname ?? collapse(reqPath);
 
-            // — derive appName (feature‐flagged) —
+            // — derive appName (API-token requests only, feature‐flagged, capped) —
             let appName: string | undefined;
             if (
+                user?.isAPI &&
                 !flagResolver.isEnabled('responseTimeWithAppNameKillSwitch') &&
                 (instanceStatsService.getAppCountSnapshot('7d') ??
                     appNameReportingThreshold) < appNameReportingThreshold
             ) {
-                // @ts-expect-error one of the types of headers is not string nor undefined
-                appName =
+                const reportedAppName =
                     headers['x-unleash-appname'] ??
                     headers['unleash-appname'] ??
                     query.appName;
+                if (typeof reportedAppName === 'string') {
+                    const shortenedAppName = reportedAppName.slice(
+                        0,
+                        maxAppNameLength,
+                    );
+                    if (tryAddAppName(shortenedAppName)) {
+                        appName = shortenedAppName;
+                    }
+                }
             }
 
             // — optional SDK connection tracking —

@@ -43,12 +43,10 @@ const StyledTitle = styled('h3')(({ theme }) => ({
     color: theme.palette.text.secondary,
 }));
 
-const StyledHelpIconBox = styled(Box)(({ theme }) => ({
+const StyledHelpIconBox = styled(Box)({
     display: 'flex',
     alignItems: 'center',
-    marginTop: theme.spacing(1),
-    marginBottom: theme.spacing(1),
-}));
+});
 
 const StyledLimitBox = styled(Box)(({ theme }) => ({
     marginTop: theme.spacing(2),

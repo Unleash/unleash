@@ -157,6 +157,7 @@ const EditDefaultStrategy = () => {
                     validateParameter={
                         singlePageStrategyForm ? validateParameter : undefined
                     }
+                    canRenamePreexistingVariants
                     groupIdTooltip='Defaults to the feature flag name if not set.'
                     onSubmit={onSubmit}
                 >

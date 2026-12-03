@@ -7,6 +7,7 @@ import { SegmentDocsStrategyWarning } from 'component/segments/SegmentDocs';
 import { useSegmentLimits } from 'hooks/api/getters/useSegmentLimits/useSegmentLimits';
 import { Box, Button, styled, Typography } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
 
 const pluralize = (count: number, noun: string) =>
@@ -43,6 +44,22 @@ const StyledHelpIconBox = styled(Box)(({ theme }) => ({
     marginBottom: theme.spacing(1),
 }));
 
+const StyledLimitWarning = styled('div')(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(1.5),
+    marginTop: theme.spacing(-1),
+    padding: theme.spacing(1, 2),
+    borderTop: `1px solid ${theme.palette.warning.containerBorder}`,
+    backgroundColor: theme.palette.warning.container,
+    color: theme.palette.warning.onContainer,
+    fontSize: theme.typography.body2.fontSize,
+}));
+
+const StyledLimitWarningIcon = styled(WarningAmberIcon)(({ theme }) => ({
+    color: theme.palette.warning.main,
+}));
+
 export const FeatureStrategySegment = ({
     segments: selectedSegments,
     setSegments: setSelectedSegments,
@@ -70,10 +87,16 @@ export const FeatureStrategySegment = ({
         [availableSegments],
     );
 
+    const selectedSegmentIds = new Set(
+        selectedSegments.map((segment) => segment.id),
+    );
+
     const segmentOptions = availableSegments.map((segment) => ({
         value: String(segment.id),
         label: segment.name,
         detail: pluralize(segment.constraints?.length ?? 0, 'rule'),
+        disabled:
+            atStrategySegmentsLimit && !selectedSegmentIds.has(segment.id),
     }));
 
     const onSegmentsChange = (keys: string[]) => {
@@ -134,6 +157,15 @@ export const FeatureStrategySegment = ({
                     onChange={onSegmentsChange}
                     searchPlaceholderText='Search segments'
                     horizontalAlign='right'
+                    renderBelowOptions={() =>
+                        atStrategySegmentsLimit ? (
+                            <StyledLimitWarning role='alert'>
+                                <StyledLimitWarningIcon />
+                                Max {strategySegmentsLimit} segments per
+                                strategy.
+                            </StyledLimitWarning>
+                        ) : null
+                    }
                 />
             </StyledRow>
             {atStrategySegmentsLimit && <SegmentDocsStrategyWarning />}

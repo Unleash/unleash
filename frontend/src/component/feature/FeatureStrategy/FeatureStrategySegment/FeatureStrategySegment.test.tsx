@@ -1,0 +1,55 @@
+import { useState } from 'react';
+import { expect, test } from 'vitest';
+import { screen } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
+import { render } from 'utils/testRenderer';
+import { testServerRoute, testServerSetup } from 'utils/testServer';
+import type { ISegment } from 'interfaces/segment';
+import { FeatureStrategySegment } from './FeatureStrategySegment.tsx';
+
+const server = testServerSetup();
+
+const segment = (id: number): ISegment => ({
+    id,
+    name: `segment-${id}`,
+    description: '',
+    createdAt: '2023-01-01T00:00:00Z',
+    createdBy: 'test-user',
+    constraints: [],
+});
+
+const availableSegments = [1, 2].map(segment);
+
+const SegmentPicker = () => {
+    const [segments, setSegments] = useState<ISegment[]>([]);
+    return (
+        <FeatureStrategySegment
+            segments={segments}
+            setSegments={setSegments}
+            availableSegments={availableSegments}
+        />
+    );
+};
+
+test('reaching the strategy segment limit warns and blocks further segments', async () => {
+    testServerRoute(server, '/api/admin/ui-config', {
+        resourceLimits: { strategySegments: 1 },
+    });
+    render(<SegmentPicker />);
+    await userEvent.click(screen.getByRole('button', { name: 'Add segment' }));
+    const limitWarning = 'Max 1 segments per strategy.';
+
+    expect(screen.queryByText(limitWarning)).not.toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('option', { name: /segment-1/ }));
+    expect(await screen.findByText(limitWarning)).toBeInTheDocument();
+
+    await userEvent.click(screen.getByRole('option', { name: /segment-2/ }));
+    expect(screen.getByRole('option', { name: /segment-2/ })).toHaveAttribute(
+        'aria-selected',
+        'false',
+    );
+
+    await userEvent.click(screen.getByRole('option', { name: /segment-1/ }));
+    expect(screen.queryByText(limitWarning)).not.toBeInTheDocument();
+});

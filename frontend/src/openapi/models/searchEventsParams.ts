@@ -36,7 +36,7 @@ export type SearchEventsParams = {
     type?: string;
     /**
      * Filter by the ID of the event creator, using supported operators: IS, IS_ANY_OF.
-     * @pattern ^(IS|IS_ANY_OF):(.*?)(,([a-zA-Z0-9_]+))*$
+     * @pattern ^(?:$|(IS|IS_ANY_OF):\s*-?[0-9]+(\s*,\s*-?[0-9]+)*)$
      */
     createdBy?: string;
     /**

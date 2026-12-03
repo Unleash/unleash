@@ -1617,6 +1617,7 @@ export * from './searchChangeRequests403.ts';
 export * from './searchChangeRequests404.ts';
 export * from './searchChangeRequestsParams.ts';
 export * from './searchChangeRequestsState.ts';
+export * from './searchEvents400.ts';
 export * from './searchEventsParams.ts';
 export * from './searchFeatures401.ts';
 export * from './searchFeatures403.ts';

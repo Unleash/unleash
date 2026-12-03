@@ -49,8 +49,8 @@ const CommandResultsPaper = styled(Paper)(({ theme }) => ({
     borderTop: theme.spacing(0),
     padding: theme.spacing(1.5, 0, 1.5),
     borderRadius: 0,
-    borderBottomLeftRadius: theme.spacing(1),
-    borderBottomRightRadius: theme.spacing(1),
+    borderBottomLeftRadius: theme.shape.borderRadiusLarge,
+    borderBottomRightRadius: theme.shape.borderRadiusLarge,
     boxShadow: theme.shadows[2],
     fontSize: theme.fontSizes.smallBody,
     color: theme.palette.text.secondary,
@@ -82,8 +82,8 @@ const StyledContainer = styled('div', {
           }),
 }));
 
-const StyledSearch = styled('div')<{ isOpen?: boolean }>(
-    ({ theme, isOpen }) => ({
+const StyledSearch = styled('div')<{ isOpen?: boolean; variant: Variant }>(
+    ({ theme, isOpen, variant }) => ({
         display: 'flex',
         alignItems: 'center',
         // Fixed integer height (a touch taller than the largest 36px control)
@@ -92,7 +92,10 @@ const StyledSearch = styled('div')<{ isOpen?: boolean }>(
         height: 40,
         backgroundColor: theme.palette.background.paper,
         border: `1px solid ${theme.palette.neutral.containerBorder}`,
-        borderRadius: theme.shape.borderRadiusExtraLarge,
+        borderRadius:
+            variant === 'dialog'
+                ? theme.shape.borderRadiusLarge
+                : theme.shape.borderRadiusExtraLarge,
         padding: '3px 5px 3px 12px',
         width: '100%',
         zIndex: 3,
@@ -392,7 +395,7 @@ export const CommandBarPanel = ({
             active={showSuggestions}
             variant={variant}
         >
-            <StyledSearch isOpen={showSuggestions}>
+            <StyledSearch isOpen={showSuggestions} variant={variant}>
                 <SearchIcon
                     sx={{
                         mr: 1,

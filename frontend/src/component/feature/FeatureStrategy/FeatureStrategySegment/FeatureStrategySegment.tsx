@@ -48,7 +48,6 @@ const StyledLimitWarning = styled('div')(({ theme }) => ({
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing(1.5),
-    marginTop: theme.spacing(-1),
     padding: theme.spacing(1, 2),
     borderTop: `1px solid ${theme.palette.warning.containerBorder}`,
     backgroundColor: theme.palette.warning.container,

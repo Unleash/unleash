@@ -2,15 +2,18 @@ import type { CSSProperties, ElementType, HTMLAttributes } from 'react';
 import { Checkbox, ListSubheader, styled } from '@mui/material';
 import type { FlatOption } from './useSelectListbox.ts';
 
-const StyledList = styled('ul')(({ theme }) => ({
+const StyledScrollingList = styled('ul')({
     listStyle: 'none',
-    margin: theme.spacing(1, 0),
+    margin: 0,
     overflowY: 'auto',
     padding: 0,
-    '&:empty': {
-        padding: 0,
-    },
-}));
+});
+
+const StyledGroupList = styled('ul')({
+    listStyle: 'none',
+    margin: 0,
+    padding: 0,
+});
 
 const StyledRow = styled('li')(({ theme }) => ({
     display: 'flex',
@@ -126,7 +129,7 @@ export const SelectOptionsList = <T extends string | number>({
     };
 
     return (
-        <StyledList
+        <StyledScrollingList
             {...listboxProps}
             aria-multiselectable={multiple}
             sx={{ maxHeight: listMaxHeight }}
@@ -138,13 +141,13 @@ export const SelectOptionsList = <T extends string | number>({
                             {group.group}
                         </StyledListSubheader>
                     ) : null}
-                    <StyledList sx={{ margin: 0 }}>
+                    <StyledGroupList>
                         {group.options.map((option, idx) =>
                             renderRow(option, group.index + idx),
                         )}
-                    </StyledList>
+                    </StyledGroupList>
                 </StyledGroup>
             ))}
-        </StyledList>
+        </StyledScrollingList>
     );
 };

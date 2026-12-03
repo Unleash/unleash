@@ -117,7 +117,6 @@ export interface IServerOption {
     unleashUrl: string;
     slackAppBrokerUrl: string;
     logRocketAppId?: string;
-    hubspotPortalId?: string;
     serverMetrics: boolean;
     enableHeapSnapshotEnpoint: boolean;
     enableStoriesPage: boolean;

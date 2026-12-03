@@ -22,7 +22,6 @@ export interface IUiConfig {
     unleashUrl?: string;
     edgeUrl?: string;
     logRocketAppId?: string;
-    hubspotPortalId?: string;
     version: string;
     versionInfo?: IVersionInfo;
     links: ILinks[];
@@ -96,7 +95,6 @@ export type UiFlags = {
     uxTweakSurveys?: boolean;
     multiMetricChart?: boolean;
     logRocketEnabled?: boolean;
-    hubspotChatEnabled?: boolean;
     learningLab?: Variant;
     flightRecorderFrontend?: Variant;
     searchDocsWidget?: boolean;

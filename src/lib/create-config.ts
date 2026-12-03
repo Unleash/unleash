@@ -357,7 +357,6 @@ const defaultServerOption: IServerOption = {
         process.env.UNLEASH_SLACK_APP_BROKER_URL ||
         'https://app-for-slack.getunleash.io',
     logRocketAppId: process.env.LOGROCKET_APP_ID,
-    hubspotPortalId: process.env.HUBSPOT_PORTAL_ID,
     serverMetrics: true,
     enableHeapSnapshotEnpoint: parseEnvVarBoolean(
         process.env.ENABLE_HEAP_SNAPSHOT_ENPOINT,

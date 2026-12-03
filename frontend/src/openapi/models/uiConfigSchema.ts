@@ -36,8 +36,6 @@ export interface UiConfigSchema {
     flags?: UiConfigSchemaFlags;
     /** The list of origins that the front-end API should accept requests from. */
     frontendApiOrigins?: string[];
-    /** The HubSpot portal ID. Currently used to load the customer support chat widget when the `hubspotChatEnabled` flag is on and the instance is a PAYG trial; may be reused by future HubSpot integrations. */
-    hubspotPortalId?: string;
     /** Impact metrics availability for this instance. `disabled` when the killswitch is on; `unconfigured` when no source is set up yet; `internal`/`external`/`full` depending on which data sources are available. */
     impactMetrics?: UiConfigSchemaImpactMetrics;
     /** Relevant links to use in the UI. */

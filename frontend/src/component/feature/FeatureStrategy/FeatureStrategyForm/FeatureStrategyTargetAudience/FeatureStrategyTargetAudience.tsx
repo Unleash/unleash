@@ -79,14 +79,13 @@ const StyledRow = styled('div')(({ theme }) => ({
     padding: theme.spacing(2),
 }));
 
-const StyledDividerBox = styled('div')({
+const StyledDividerBox = styled('div')(({ theme }) => ({
     position: 'relative',
-});
+    marginTop: theme.spacing(1),
+}));
 
 const StyledConstraintSeparator = styled(ConstraintSeparator)(({ theme }) => ({
-    top: '0',
-    left: theme.spacing(2),
-    transform: 'translateY(-50%)',
+    top: '50%',
     height: '22px',
     padding: theme.spacing(0.5, 1),
     borderRadius: theme.shape.borderRadius,
@@ -128,6 +127,7 @@ export const FeatureStrategyTargetAudience = <T extends StrategyFormState>({
 
     const hasSegments = (strategy.segments?.length ?? 0) > 0;
     const hasConstraints = (strategy.constraints?.length ?? 0) > 0;
+    const combinedTargeting = hasSegments && hasConstraints;
 
     const everyoneDescriptionId = useId();
     const subsetDescriptionId = useId();
@@ -203,12 +203,14 @@ export const FeatureStrategyTargetAudience = <T extends StrategyFormState>({
                                     availableSegments={assignableSegments}
                                 />
                             </StyledRow>
-                            <StyledDividerBox>
-                                <Divider />
-                                {hasSegments && hasConstraints ? (
+                            {combinedTargeting ? (
+                                <StyledDividerBox>
+                                    <Divider />
                                     <StyledConstraintSeparator />
-                                ) : null}
-                            </StyledDividerBox>
+                                </StyledDividerBox>
+                            ) : (
+                                <Divider />
+                            )}
                         </>
                     ) : null}
                     <StyledRow>

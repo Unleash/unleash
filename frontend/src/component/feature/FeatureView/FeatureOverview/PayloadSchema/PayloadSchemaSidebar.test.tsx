@@ -154,7 +154,7 @@ test('shows why the server refused a payload schema until the schema changes', a
     expect(screen.queryByText('Invalid payload schema')).toBeNull();
 });
 
-test('while editing, shows why the staged schema is invalid or does not match stored payloads', async () => {
+test('while editing, shows and announces why the staged schema is invalid or does not match stored payloads', async () => {
     testServerRoute(server, flagPath, {});
     const validatePath = `${flagPath}/payload-schema/validate`;
     testServerRoute(
@@ -200,8 +200,11 @@ test('while editing, shows why the staged schema is invalid or does not match st
     await userEvent.click(applyButton());
 
     expect(
-        await screen.findByText('Invalid payload schema'),
-    ).toBeInTheDocument();
+        await screen.findByRole('textbox', { name: 'Payload schema' }),
+    ).toHaveAccessibleDescription('Invalid payload schema');
+    expect(screen.getByRole('status')).toHaveTextContent(
+        'Invalid payload schema',
+    );
     expect(screen.queryByText(/variant "blue"/)).toBeNull();
 });
 

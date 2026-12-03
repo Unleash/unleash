@@ -11,7 +11,14 @@ import {
     useTheme,
 } from '@mui/material';
 import CodeMirror, { EditorView, type Extension } from '@uiw/react-codemirror';
-import { type FC, useCallback, useEffect, useMemo, useState } from 'react';
+import {
+    type FC,
+    useCallback,
+    useEffect,
+    useId,
+    useMemo,
+    useState,
+} from 'react';
 
 export type EditorStyle = 'default' | 'embedded' | 'sidePanel' | 'fill';
 
@@ -37,7 +44,12 @@ export type JSONContent = { text: string } | { json: unknown };
 
 type JSONEditorChange = (text: string) => void;
 
-interface IReactJSONEditorProps {
+type EditorLabel =
+    | { 'aria-label': string; 'aria-labelledby'?: never }
+    | { 'aria-labelledby': string; 'aria-label'?: never }
+    | { 'aria-label'?: never; 'aria-labelledby'?: never };
+
+type IReactJSONEditorProps = EditorLabel & {
     id?: string;
     autoFocus?: boolean;
     content: JSONContent;
@@ -49,7 +61,7 @@ interface IReactJSONEditorProps {
     statusBar?: boolean;
     editorStyle?: EditorStyle;
     formatButtonProps?: ButtonProps;
-}
+};
 
 const StyledEditorWrapper = styled(Box, {
     shouldForwardProp: (prop) => prop !== 'editorStyle' && prop !== 'hasError',
@@ -230,6 +242,8 @@ const getJsonValidationError = (value: string): string | undefined => {
 
 const ReactJSONEditor: FC<IReactJSONEditorProps> = ({
     id,
+    'aria-label': ariaLabel,
+    'aria-labelledby': ariaLabelledBy,
     autoFocus,
     content,
     onChange,
@@ -244,16 +258,27 @@ const ReactJSONEditor: FC<IReactJSONEditorProps> = ({
     const theme = useTheme();
     const value = useMemo(() => contentToText(content), [content]);
     const [validationError, setValidationError] = useState<string>();
+    const errorId = useId();
+    const visibleValidationError = validationErrorProp ?? validationError;
+    const hasError = Boolean(visibleValidationError);
     const extensions = useMemo(() => {
-        const extensions: Extension[] = [json()];
-        if (id) {
-            extensions.push(EditorView.contentAttributes.of({ id }));
-        }
+        const extensions: Extension[] = [
+            json(),
+            EditorView.contentAttributes.of({
+                ...(id && { id }),
+                ...(ariaLabel && { 'aria-label': ariaLabel }),
+                ...(ariaLabelledBy && { 'aria-labelledby': ariaLabelledBy }),
+                ...(hasError && {
+                    'aria-invalid': 'true',
+                    'aria-describedby': errorId,
+                }),
+            }),
+        ];
         if (!readOnly) {
             extensions.push(linter(jsonParseLinter()));
         }
         return extensions;
-    }, [id, readOnly]);
+    }, [id, ariaLabel, ariaLabelledBy, readOnly, hasError, errorId]);
     const shouldValidateInternally =
         !readOnly && validationErrorProp === undefined;
 
@@ -289,14 +314,10 @@ const ReactJSONEditor: FC<IReactJSONEditorProps> = ({
 
     const fillsHeight = editorStyle === 'sidePanel' || editorStyle === 'fill';
     const minHeight = fillsHeight ? undefined : theme.spacing(10);
-    const visibleValidationError = validationErrorProp ?? validationError;
 
     return (
         <StyledEditorContainer editorStyle={editorStyle}>
-            <StyledEditorWrapper
-                editorStyle={editorStyle}
-                hasError={Boolean(visibleValidationError)}
-            >
+            <StyledEditorWrapper editorStyle={editorStyle} hasError={hasError}>
                 {!readOnly ? (
                     <StyledFormatButton
                         size='medium'
@@ -320,6 +341,7 @@ const ReactJSONEditor: FC<IReactJSONEditorProps> = ({
                     onBlur={onBlur}
                     readOnly={readOnly}
                     editable={!readOnly}
+                    indentWithTab={false}
                     basicSetup={{
                         foldGutter: false,
                         lineNumbers: false,
@@ -329,9 +351,16 @@ const ReactJSONEditor: FC<IReactJSONEditorProps> = ({
                 />
                 {statusBar ? <StyledStatusBar>JSON</StyledStatusBar> : null}
             </StyledEditorWrapper>
-            {visibleValidationError ? (
-                <FormHelperText error role='alert'>
-                    {visibleValidationError}
+            <div role='status'>
+                {validationErrorProp ? (
+                    <FormHelperText error id={errorId}>
+                        {validationErrorProp}
+                    </FormHelperText>
+                ) : null}
+            </div>
+            {!validationErrorProp && validationError ? (
+                <FormHelperText error id={errorId}>
+                    {validationError}
                 </FormHelperText>
             ) : null}
         </StyledEditorContainer>

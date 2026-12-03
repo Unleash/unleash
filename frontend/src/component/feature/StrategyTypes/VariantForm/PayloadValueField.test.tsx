@@ -106,7 +106,7 @@ test('defaults to the schema form and preserves the value when toggling to JSON 
     expect(screen.getByLabelText('CTA')).toHaveValue('Start free trial');
 });
 
-test('shows the field error in every JSON payload editor', async () => {
+test('every JSON payload editor is named Value, is described by the field error and announces it', async () => {
     const { rerender } = render(
         <PayloadValueField
             {...defaultProps}
@@ -124,8 +124,11 @@ test('shows the field error in every JSON payload editor', async () => {
     await userEvent.click(screen.getByRole('button', { name: 'JSON' }));
 
     expect(
-        await screen.findByText('The payload is too long'),
-    ).toBeInTheDocument();
+        await screen.findByRole('textbox', { name: 'Value' }),
+    ).toHaveAccessibleDescription('The payload is too long');
+    expect(screen.getByRole('status')).toHaveTextContent(
+        'The payload is too long',
+    );
 
     rerender(
         <PayloadValueField
@@ -137,8 +140,24 @@ test('shows the field error in every JSON payload editor', async () => {
     );
 
     expect(
-        await screen.findByText('The payload is too short'),
-    ).toBeInTheDocument();
+        await screen.findByRole('textbox', { name: 'Value' }),
+    ).toHaveAccessibleDescription('The payload is too short');
+    expect(screen.getByRole('status')).toHaveTextContent(
+        'The payload is too short',
+    );
+
+    rerender(
+        <PayloadValueField
+            {...defaultProps}
+            value={{ type: 'json', value: '{"cta":' }}
+            onChange={() => {}}
+        />,
+    );
+
+    expect(
+        await screen.findByRole('textbox', { name: 'Value' }),
+    ).toHaveAttribute('aria-invalid', 'true');
+    expect(screen.getByRole('status')).toBeEmptyDOMElement();
 });
 
 test('invalid JSON disables the form view, and fixing it keeps the JSON view until the user picks the form', () => {

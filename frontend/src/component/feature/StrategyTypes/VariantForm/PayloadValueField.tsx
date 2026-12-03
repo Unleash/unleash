@@ -189,6 +189,7 @@ const formatButtonProps: ButtonProps = {
 
 interface PayloadJsonEditorProps {
     id: string;
+    labelId: string;
     autoFocus?: boolean;
     value: IPayload;
     onChange: (payload: IPayload) => void;
@@ -198,6 +199,7 @@ interface PayloadJsonEditorProps {
 
 const PayloadJsonEditor = ({
     id,
+    labelId,
     autoFocus,
     value,
     onChange,
@@ -207,6 +209,7 @@ const PayloadJsonEditor = ({
     <Suspense fallback={null}>
         <LazyReactJSONEditor
             id={id}
+            aria-labelledby={labelId}
             autoFocus={autoFocus}
             content={{ text: value.value }}
             placeholder='{"cta" : "Start free trial"}'
@@ -340,6 +343,7 @@ export const PayloadValueField = ({
                 <PayloadEditorBody>
                     <PayloadJsonEditor
                         id={id}
+                        labelId={labelId}
                         autoFocus={autoFocusJsonEditor}
                         value={value}
                         onChange={onChange}
@@ -353,10 +357,13 @@ export const PayloadValueField = ({
 
     return (
         <Field>
-            <FieldLabel htmlFor={id}>Value</FieldLabel>
+            <FieldLabel id={labelId} htmlFor={id}>
+                Value
+            </FieldLabel>
             {value.type === 'json' ? (
                 <PayloadJsonEditor
                     id={id}
+                    labelId={labelId}
                     autoFocus={autoFocusJsonEditor}
                     value={value}
                     onChange={onChange}

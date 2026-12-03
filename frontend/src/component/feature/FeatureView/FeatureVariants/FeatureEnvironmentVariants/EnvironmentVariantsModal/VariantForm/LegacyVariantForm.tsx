@@ -1,6 +1,9 @@
-import React, { Suspense, useEffect, useState } from 'react';
+import React, { Suspense, useEffect, useId, useState } from 'react';
 import Input from 'component/common/Input/Input';
-import { FormField } from 'component/common/FormField/FormField';
+import {
+    FormField,
+    formFieldLabelId,
+} from 'component/common/FormField/FormField';
 import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
 import SelectMenu from 'component/common/select';
 import { OverrideConfig } from 'component/feature/FeatureView/FeatureVariants/FeatureEnvironmentVariants/EnvironmentVariantsModal/VariantForm/VariantOverrides/VariantOverrides';
@@ -192,6 +195,7 @@ export const LegacyVariantForm = ({
     decorationColor,
     weightsError,
 }: IVariantFormProps) => {
+    const payloadValueId = useId();
     const [name, setName] = useState(variant.name);
     const [customPercentage, setCustomPercentage] = useState(
         variant.weightType === WeightType.FIX,
@@ -464,9 +468,12 @@ export const LegacyVariantForm = ({
                         condition={payload.type === 'json'}
                         show={
                             <FormField label='Value'>
-                                <div>
+                                <div id={payloadValueId}>
                                     <Suspense fallback={null}>
                                         <LazyReactJSONEditor
+                                            aria-labelledby={formFieldLabelId(
+                                                payloadValueId,
+                                            )}
                                             content={{ text: payload.value }}
                                             onChange={(text) =>
                                                 setPayload((payload) => {

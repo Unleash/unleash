@@ -252,6 +252,7 @@ const PayloadSchemaForm = ({
         import: (
             <Suspense key='import' fallback={null}>
                 <LazyReactJSONEditor
+                    aria-label={paneTitles.import}
                     content={{ text: drafts.import ?? '' }}
                     onChange={setImportDraft}
                     editorStyle='fill'
@@ -263,6 +264,7 @@ const PayloadSchemaForm = ({
     const stagedPane = (
         <Suspense key='staged' fallback={null}>
             <LazyReactJSONEditor
+                aria-label='Payload schema'
                 content={staged.state.content}
                 validationError={
                     staged.state.status === 'rejected'

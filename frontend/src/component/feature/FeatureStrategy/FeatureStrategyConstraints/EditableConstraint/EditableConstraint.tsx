@@ -384,7 +384,7 @@ export const EditableConstraint: FC<Props> = ({
                         removeValue={removeValue}
                         getValueTitle={valueTitle}
                         getValueLabel={formatValue}
-                        getExternalFocusTarget={() => null}
+                        getEmptyListFocusTarget={() => null}
                         onEditValue={onEditValue}
                     >
                         <TopRowInput

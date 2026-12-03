@@ -1,7 +1,8 @@
 import { chipClasses, styled } from '@mui/material';
-import { forwardRef, useImperativeHandle, useRef } from 'react';
+import { forwardRef, useImperativeHandle } from 'react';
 import { FeatureStrategyChip } from 'component/feature/FeatureStrategy/FeatureStrategyChip/FeatureStrategyChip';
 import { HtmlTooltip } from 'component/common/HtmlTooltip/HtmlTooltip';
+import { useRemovableListFocus } from 'hooks/useRemovableListFocus';
 
 const ValueListWrapper = styled('div')({
     display: 'contents',
@@ -24,7 +25,7 @@ export type ValueListProps = {
     values?: string[];
     removeValue: (value: string) => void;
     // the element that should receive focus when all value chips are deleted
-    getExternalFocusTarget: () => HTMLElement | null;
+    getEmptyListFocusTarget: () => HTMLElement | null;
     getValueTitle?: (value: string) => string | undefined;
     getValueLabel?: (value: string) => string;
     // when set, values can be clicked to edit them in place
@@ -40,33 +41,20 @@ export const ValueList = forwardRef<ValueListHandle, ValueListProps>(
         {
             values = [],
             removeValue,
-            getExternalFocusTarget,
+            getEmptyListFocusTarget,
             getValueTitle,
             getValueLabel,
             onEditValue,
         },
         ref,
     ) => {
-        const constraintElementRefs: React.MutableRefObject<
-            (HTMLDivElement | null)[]
-        > = useRef([]);
+        const { setItemRef, focusItem, moveFocusAfterRemoval } =
+            useRemovableListFocus<HTMLDivElement>(
+                values.length,
+                getEmptyListFocusTarget,
+            );
 
-        useImperativeHandle(ref, () => ({
-            focusValue: (index) =>
-                constraintElementRefs.current[index]?.focus(),
-        }));
-
-        const nextFocusTarget = (deletedIndex: number) => {
-            if (deletedIndex === values.length - 1) {
-                if (deletedIndex === 0) {
-                    return getExternalFocusTarget();
-                } else {
-                    return constraintElementRefs.current[deletedIndex - 1];
-                }
-            } else {
-                return constraintElementRefs.current[deletedIndex + 1];
-            }
-        };
+        useImperativeHandle(ref, () => ({ focusValue: focusItem }));
 
         const Chip = onEditValue ? EditableValueChip : FeatureStrategyChip;
 
@@ -76,9 +64,7 @@ export const ValueList = forwardRef<ValueListHandle, ValueListProps>(
                     {values.map((value, index) => {
                         const chip = (
                             <Chip
-                                ref={(el: HTMLDivElement | null) => {
-                                    constraintElementRefs.current[index] = el;
-                                }}
+                                ref={setItemRef(index)}
                                 labelSx={{
                                     display: 'block',
                                     whiteSpace: 'normal',
@@ -92,7 +78,7 @@ export const ValueList = forwardRef<ValueListHandle, ValueListProps>(
                                         : undefined
                                 }
                                 onDelete={() => {
-                                    nextFocusTarget(index)?.focus();
+                                    moveFocusAfterRemoval(index);
                                     removeValue(value);
                                 }}
                             />

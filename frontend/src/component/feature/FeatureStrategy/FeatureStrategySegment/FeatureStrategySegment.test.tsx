@@ -18,10 +18,14 @@ const segment = (id: number): ISegment => ({
     constraints: [],
 });
 
-const availableSegments = [1, 2].map(segment);
+const availableSegments = [1, 2, 3].map(segment);
 
-const SegmentPicker = () => {
-    const [segments, setSegments] = useState<ISegment[]>([]);
+const SegmentPicker = ({
+    initialSegments = [],
+}: {
+    initialSegments?: ISegment[];
+}) => {
+    const [segments, setSegments] = useState<ISegment[]>(initialSegments);
     return (
         <FeatureStrategySegment
             segments={segments}
@@ -52,4 +56,19 @@ test('reaching the strategy segment limit warns and blocks further segments', as
 
     await userEvent.click(screen.getByRole('option', { name: /segment-1/ }));
     expect(screen.queryByText(limitWarning)).not.toBeInTheDocument();
+});
+
+test('deleting a segment chip with the keyboard keeps focus on a neighbouring chip, and on the add segment button when none are left', async () => {
+    render(<SegmentPicker initialSegments={availableSegments} />);
+
+    screen.getByRole('button', { name: 'segment-3' }).focus();
+    await userEvent.keyboard('{Backspace}');
+    expect(screen.getByRole('button', { name: 'segment-2' })).toHaveFocus();
+
+    screen.getByRole('button', { name: 'segment-1' }).focus();
+    await userEvent.keyboard('{Backspace}');
+    expect(screen.getByRole('button', { name: 'segment-2' })).toHaveFocus();
+
+    await userEvent.keyboard('{Backspace}');
+    expect(screen.getByRole('button', { name: 'Add segment' })).toHaveFocus();
 });

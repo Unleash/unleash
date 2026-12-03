@@ -33,6 +33,7 @@ describe('FeatureStrategySegmentList', () => {
             <FeatureStrategySegmentList
                 segments={segments}
                 setSegments={() => {}}
+                getEmptyListFocusTarget={() => null}
             />,
         );
 
@@ -53,6 +54,7 @@ describe('FeatureStrategySegmentList', () => {
             <FeatureStrategySegmentList
                 segments={segments}
                 setSegments={() => {}}
+                getEmptyListFocusTarget={() => null}
             />,
         );
 

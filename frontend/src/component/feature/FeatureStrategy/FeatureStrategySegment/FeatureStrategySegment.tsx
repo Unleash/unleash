@@ -171,6 +171,7 @@ export const FeatureStrategySegment = ({
             <FeatureStrategySegmentList
                 segments={selectedSegments}
                 setSegments={setSelectedSegments}
+                getEmptyListFocusTarget={() => addSegmentButtonRef.current}
             />
         </StyledBox>
     );

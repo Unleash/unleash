@@ -1,5 +1,5 @@
 import { type FC, useEffect, useRef, useState } from 'react';
-import { styled } from '@mui/material';
+import { styled, type Theme } from '@mui/material';
 import { Link, useLocation } from 'react-router';
 import { ThemeMode } from 'component/common/ThemeMode/ThemeMode';
 import UnleashLogo from 'assets/img/logoDarkWithText.svg?react';
@@ -13,6 +13,7 @@ import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined';
 import { ChangeRequestIcon } from 'component/common/ChangeRequestIcon/ChangeRequestIcon';
 import { Badge } from 'component/common/Badge/Badge';
 import { useLocalStorageState } from 'hooks/useLocalStorageState';
+import { useHiddenScrollContent } from './useHiddenScrollContent.ts';
 import {
     ConfigureWorkspaceNavigation,
     isConfigureWorkspacePage,
@@ -46,21 +47,30 @@ const StyledNav = styled('nav', {
     // Keeps items focused with Tab from scrolling under the sticky logo and
     // footer, so each value must exceed the height of what it clears.
     scrollPaddingTop: withHeader ? theme.spacing(10) : 0,
-    scrollPaddingBottom: theme.spacing(9),
+    scrollPaddingBottom: theme.spacing(10),
 }));
 
-const StyledColumn = styled('div')({
+const dividerColor = (theme: Theme, shown: boolean) =>
+    shown ? theme.palette.divider : 'transparent';
+
+const StyledColumn = styled('div', {
+    shouldForwardProp: (prop) => prop !== 'scrollable',
+})<{ scrollable: boolean }>(({ theme, scrollable }) => ({
     minHeight: '100%',
     display: 'flex',
     flexDirection: 'column',
-});
+    borderRight: `1px solid ${dividerColor(theme, scrollable)}`,
+}));
 
-const StyledHeader = styled('div')(({ theme }) => ({
+const StyledHeader = styled('div', {
+    shouldForwardProp: (prop) => prop !== 'divided',
+})<{ divided: boolean }>(({ theme, divided }) => ({
     position: 'sticky',
     top: 0,
     zIndex: 1,
     padding: theme.spacing(1.5),
     backgroundColor: theme.palette.appShell.sidebar,
+    borderBottom: `1px solid ${dividerColor(theme, divided)}`,
 }));
 
 const StyledPanel = styled('div', {
@@ -71,12 +81,15 @@ const StyledPanel = styled('div', {
     paddingTop: withHeader ? 0 : theme.spacing(1.5),
 }));
 
-const StyledFooter = styled('div')(({ theme }) => ({
+const StyledFooter = styled('div', {
+    shouldForwardProp: (prop) => prop !== 'divided',
+})<{ divided: boolean }>(({ theme, divided }) => ({
     position: 'sticky',
     bottom: 0,
     zIndex: 1,
-    padding: theme.spacing(0, 1.5, 1.5),
+    padding: theme.spacing(1, 1.5, 1.5),
     backgroundColor: theme.palette.appShell.sidebar,
+    borderTop: `1px solid ${dividerColor(theme, divided)}`,
 }));
 
 const StyledLogoLink = styled(Link)(({ theme }) => ({
@@ -125,6 +138,7 @@ export const SidebarContent: FC<{
     const setMode = (next: SidebarMode) => setChoice({ mode: next, pathname });
     const navRef = useRef<HTMLElement>(null);
     const showHeader = hasHeader(mode);
+    const contentHidden = useHiddenScrollContent(navRef);
 
     // Only manual switches move focus, not navigation. This runs after the
     // Settings menu returns focus to its button, so it wins.
@@ -135,8 +149,12 @@ export const SidebarContent: FC<{
 
     return (
         <StyledNav aria-label='Main' ref={navRef} withHeader={showHeader}>
-            <StyledColumn>
-                {showHeader ? <SidebarHeader /> : null}
+            <StyledColumn
+                scrollable={contentHidden.above || contentHidden.below}
+            >
+                {showHeader ? (
+                    <SidebarHeader divided={contentHidden.above} />
+                ) : null}
                 <SidebarBody
                     mode={mode}
                     searchOpen={searchOpen}
@@ -144,6 +162,7 @@ export const SidebarContent: FC<{
                     onBack={() => setMode('app')}
                 />
                 <SidebarFooter
+                    divided={contentHidden.below}
                     layout={layout}
                     onSearchDocs={onSearchDocs}
                     onConfigureWorkspace={() => setMode('workspace')}
@@ -172,12 +191,19 @@ const SidebarBody: FC<{
 );
 
 const SidebarFooter: FC<{
+    divided: boolean;
     layout: 'drawer' | 'docked';
     onSearchDocs?: () => void;
     onConfigureWorkspace: () => void;
     onAdminSettings: () => void;
-}> = ({ layout, onSearchDocs, onConfigureWorkspace, onAdminSettings }) => (
-    <StyledFooter>
+}> = ({
+    divided,
+    layout,
+    onSearchDocs,
+    onConfigureWorkspace,
+    onAdminSettings,
+}) => (
+    <StyledFooter divided={divided}>
         <SidebarList>
             <HelpAndResourcesMenu onSearchDocs={onSearchDocs} />
             <SettingsMenu
@@ -189,8 +215,8 @@ const SidebarFooter: FC<{
     </StyledFooter>
 );
 
-const SidebarHeader: FC = () => (
-    <StyledHeader>
+const SidebarHeader: FC<{ divided: boolean }> = ({ divided }) => (
+    <StyledHeader divided={divided}>
         <StyledLogoLink to={appNavigationLinks.home.to} aria-label='Unleash'>
             <ThemeMode
                 darkmode={<UnleashLogoWhite aria-label='Unleash logo' />}

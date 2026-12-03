@@ -100,12 +100,6 @@ const PayloadTypeSelect = styled(SelectMenu)(({ theme }) => ({
 const RemoveButton = styled(Button)(({ theme }) => ({
     alignSelf: 'flex-start',
     marginLeft: theme.spacing(-0.5),
-    color: theme.palette.text.secondary,
-    fontWeight: theme.typography.fontWeightRegular,
-    '&:hover': {
-        backgroundColor: 'transparent',
-        color: theme.palette.error.main,
-    },
 }));
 
 const payloadOptions = [

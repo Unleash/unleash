@@ -76,6 +76,9 @@ interface IEventData {
     path?: string;
 }
 
+const CONTEXT_FIELD_PATH =
+    '{{#event.project}}/projects/{{event.project}}/settings/context{{/event.project}}{{^event.project}}/context{{/event.project}}';
+
 export const EVENT_MAP: Record<string, IEventData> = {
     [ADDON_CONFIG_CREATED]: {
         label: 'Integration configuration created',
@@ -180,17 +183,17 @@ export const EVENT_MAP: Record<string, IEventData> = {
     [CONTEXT_FIELD_CREATED]: {
         label: 'Context field created',
         action: '{{b}}{{user}}{{b}} created context field {{b}}{{event.data.name}}{{b}}',
-        path: '/context',
+        path: CONTEXT_FIELD_PATH,
     },
     [CONTEXT_FIELD_DELETED]: {
         label: 'Context field deleted',
         action: '{{b}}{{user}}{{b}} deleted context field {{b}}{{event.preData.name}}{{b}}',
-        path: '/context',
+        path: CONTEXT_FIELD_PATH,
     },
     [CONTEXT_FIELD_UPDATED]: {
         label: 'Context field updated',
         action: '{{b}}{{user}}{{b}} updated context field {{b}}{{event.preData.name}}{{b}}',
-        path: '/context',
+        path: CONTEXT_FIELD_PATH,
     },
     [FEATURE_ARCHIVED]: {
         label: 'Flag archived',

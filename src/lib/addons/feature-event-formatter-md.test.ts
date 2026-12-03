@@ -3,6 +3,7 @@ import {
     CHANGE_REQUEST_SCHEDULED_APPLICATION_FAILURE,
     CHANGE_REQUEST_SCHEDULED_APPLICATION_SUCCESS,
     CHANGE_REQUEST_SCHEDULE_SUSPENDED,
+    CONTEXT_FIELD_UPDATED,
     FEATURE_STRATEGY_ADD,
     FEATURE_STRATEGY_REMOVE,
     FEATURE_STRATEGY_UPDATE,
@@ -611,4 +612,21 @@ testCases.forEach(([description, event]) => {
         const formattedEvent = formatter.format(event);
         expect(formattedEvent).toMatchSnapshot();
     });
+});
+
+test('context field events link to the owning project context page, or the global one without a project', () => {
+    const formatter = new FeatureEventFormatterMd({ unleashUrl: 'unleashUrl' });
+    const event = (project?: string): IEvent => ({
+        id: 1,
+        createdAt: new Date(),
+        createdBy: 'user@company.com',
+        createdByUserId: SYSTEM_USER_ID,
+        type: CONTEXT_FIELD_UPDATED,
+        project,
+    });
+
+    expect(formatter.format(event('my-project')).url).toBe(
+        'unleashUrl/projects/my-project/settings/context',
+    );
+    expect(formatter.format(event()).url).toBe('unleashUrl/context');
 });

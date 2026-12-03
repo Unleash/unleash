@@ -180,6 +180,7 @@ class ContextService {
         await this.eventService.storeEvent({
             type: CONTEXT_FIELD_CREATED,
             ...auditEventFields(auditUser),
+            project: contextField.project,
             data: contextField,
         });
 
@@ -203,6 +204,7 @@ class ContextService {
         await this.eventService.storeEvent({
             type: CONTEXT_FIELD_UPDATED,
             ...auditEventFields(auditUser),
+            project: contextField.project,
             preData: previousContextField,
             data: value,
         });
@@ -242,6 +244,7 @@ class ContextService {
         await this.eventService.storeEvent({
             type: CONTEXT_FIELD_UPDATED,
             ...auditEventFields(auditUser),
+            project: contextField.project,
             preData: contextField,
             data: newContextField,
         });
@@ -270,6 +273,7 @@ class ContextService {
         await this.eventService.storeEvent({
             type: CONTEXT_FIELD_UPDATED,
             ...auditEventFields(auditUser),
+            project: contextField.project,
             preData: contextField,
             data: newContextField,
         });
@@ -297,6 +301,7 @@ class ContextService {
         await this.eventService.storeEvent({
             type: CONTEXT_FIELD_DELETED,
             ...auditEventFields(auditUser),
+            project: contextField.project,
             preData: contextField,
         });
     }

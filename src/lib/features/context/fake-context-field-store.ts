@@ -73,7 +73,11 @@ export default class FakeContextFieldStore implements IContextFieldStore {
     }
 
     async update(data: IContextFieldDto): Promise<IContextField> {
+        const existing = await this.get(data.name);
         await this.delete(data.name);
-        return this.create(data);
+        return this.create({
+            ...data,
+            project: data.project || existing?.project,
+        });
     }
 }

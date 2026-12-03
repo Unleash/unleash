@@ -2,6 +2,11 @@ import { createTestConfig } from '../../../test/config/test-config.js';
 import { TEST_AUDIT_USER } from '../../types/index.js';
 import { NotFoundError } from '../../error/index.js';
 import { createFakeContextService } from './createContextService.js';
+import {
+    CONTEXT_FIELD_CREATED,
+    CONTEXT_FIELD_DELETED,
+    CONTEXT_FIELD_UPDATED,
+} from '../../events/index.js';
 
 const { contextService } = createFakeContextService(createTestConfig());
 
@@ -68,4 +73,45 @@ test('a project can only mutate its own context fields, not global ones', async 
             'any-project',
         ),
     ).rejects.toThrow(NotFoundError);
+});
+
+test('context field events carry the project that owns the field', async () => {
+    const { contextService, eventService } = createFakeContextService(
+        createTestConfig(),
+    );
+    const project = 'owner-project';
+
+    await contextService.createContextField(
+        { name: 'projectField', project },
+        TEST_AUDIT_USER,
+    );
+    await contextService.updateContextField(
+        { name: 'projectField', description: 'changed' },
+        TEST_AUDIT_USER,
+        project,
+    );
+    await contextService.updateLegalValue(
+        { name: 'projectField', legalValue: { value: 'a' } },
+        TEST_AUDIT_USER,
+        project,
+    );
+    await contextService.deleteLegalValue(
+        { name: 'projectField', legalValue: 'a' },
+        TEST_AUDIT_USER,
+        project,
+    );
+    await contextService.deleteContextField(
+        'projectField',
+        TEST_AUDIT_USER,
+        project,
+    );
+
+    const { events } = await eventService.getEvents();
+    expect(events).toMatchObject([
+        { type: CONTEXT_FIELD_CREATED, project },
+        { type: CONTEXT_FIELD_UPDATED, project },
+        { type: CONTEXT_FIELD_UPDATED, project },
+        { type: CONTEXT_FIELD_UPDATED, project },
+        { type: CONTEXT_FIELD_DELETED, project },
+    ]);
 });

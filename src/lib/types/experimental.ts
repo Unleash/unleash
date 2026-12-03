@@ -86,7 +86,6 @@ export type IFlagKey =
     | 'feedbackModuleDisplaySurvey'
     | 'feedbackModuleSubmitResponses'
     | 'playgroundFeatureEvaluation'
-    | 'dashboardV2'
     | 'slackAppAuthV2'
     | 'redactFeatureLabelInMetrics'
     | 'redactProjectLabelInMetrics'
@@ -410,10 +409,6 @@ const flags: IFlags = {
     ),
     playgroundFeatureEvaluation: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_PLAYGROUND_FEATURE_EVALUATION,
-        false,
-    ),
-    dashboardV2: parseEnvVarBoolean(
-        process.env.UNLEASH_EXPERIMENTAL_DASHBOARD_V2,
         false,
     ),
     improvedSidebarNavigation: parseEnvVarBoolean(

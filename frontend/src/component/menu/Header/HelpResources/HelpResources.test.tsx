@@ -34,7 +34,6 @@ const baseChecklistContext = (
     markCompleted: vi.fn(),
     open: vi.fn(),
     openRequestCounter: 0,
-    dismissed: false,
     projectId: 'default',
     visibleSteps: ['tour', 'flag', 'sdk', 'on'],
     done: { tour: false, flag: false, sdk: false, on: false },
@@ -201,11 +200,8 @@ test('shows Get started with progress badge when the user is already known to be
     expect(item).toHaveTextContent('1/4');
 });
 
-test('opens the closed dashboard V2 checklist from Help', async () => {
+test('opens the closed checklist from Help', async () => {
     window.localStorage.clear();
-    testServerRoute(server, '/api/admin/ui-config', {
-        flags: { dashboardV2: true },
-    });
     mockUserWithSplash(server, CHECKLIST_ELIGIBLE_SPLASH);
     mockChecklistProjectOnboardingStarted(server);
     const ChecklistStatus = () => {
@@ -213,7 +209,7 @@ test('opens the closed dashboard V2 checklist from Help', async () => {
         return (
             <span>
                 {checklist
-                    ? checklist.dismissed
+                    ? checklist.state.dismissed
                         ? 'Checklist closed'
                         : 'Checklist open'
                     : 'Loading checklist'}

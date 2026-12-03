@@ -28,7 +28,7 @@ export const useHelpMenuRelocationHint = () => {
     const checklistVisibility = useOnboardingChecklistVisibility();
     const checklist = useContext(FloatingOnboardingChecklistContext);
     const checklistClearsWay =
-        checklistVisibility === 'hidden' || Boolean(checklist?.dismissed);
+        checklistVisibility === 'hidden' || Boolean(checklist?.state.dismissed);
 
     const { activeHint, showHint, isHintSeen } = useHelpButtonHint();
 

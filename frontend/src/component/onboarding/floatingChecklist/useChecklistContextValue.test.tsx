@@ -11,7 +11,6 @@ import {
     useChecklistContextValue,
 } from './useChecklistContextValue.ts';
 import { ONBOARDING_INTRO_FINISHED_SPLASH_ID } from 'component/onboarding/intro/IntroProvider.tsx';
-import { ONBOARDING_CHECKLIST_SPLASH_ID } from './useOnboardingChecklistEligibility.ts';
 import {
     CHECKLIST_ELIGIBLE_SPLASH,
     mockUserWithSplash,
@@ -23,7 +22,8 @@ const server = testServerSetup();
 const TestComponent: FC = () => {
     const value = useChecklistContextValue();
     if (!value) return <div>null</div>;
-    const { done, completedCount, totalSteps, dismissed, open } = value;
+    const { done, completedCount, totalSteps, state, open } = value;
+    const { dismissed } = state;
 
     return (
         <div>
@@ -42,16 +42,7 @@ const TestComponent: FC = () => {
     );
 };
 
-const mockEligibleUser = ({
-    splash = {},
-    dashboardV2 = false,
-}: {
-    splash?: Record<string, boolean>;
-    dashboardV2?: boolean;
-} = {}) => {
-    testServerRoute(server, '/api/admin/ui-config', {
-        flags: { dashboardV2 },
-    });
+const mockEligibleUser = (splash: Record<string, boolean> = {}) => {
     mockUserWithSplash(server, { ...CHECKLIST_ELIGIBLE_SPLASH, ...splash });
 };
 
@@ -81,11 +72,11 @@ const mockProjectOverview = (
     );
 
 const seedState = (patch: Partial<FloatingOnboardingChecklistState>) => {
-    const base: FloatingOnboardingChecklistState = {
+    const base: Partial<FloatingOnboardingChecklistState> = {
         minimized: false,
         completed: {},
     };
-    createLocalStorage<FloatingOnboardingChecklistState>(
+    createLocalStorage<Partial<FloatingOnboardingChecklistState>>(
         'floating-onboarding:v1',
         base,
     ).setValue({ ...base, ...patch });
@@ -105,7 +96,7 @@ test('shows completed count matching the server progress', async () => {
     expect(await screen.findByTestId('sdk')).toHaveTextContent('y');
     expect(await screen.findByTestId('on')).toHaveTextContent('n');
     expect(await screen.findByTestId('count')).toHaveTextContent('2/4');
-    expect(screen.getByTestId('dismissed')).toHaveTextContent('n');
+    expect(screen.getByTestId('dismissed')).toHaveTextContent('y');
 });
 
 test('keeps the flag step ticked while the server still reports it incomplete', async () => {
@@ -120,19 +111,8 @@ test('keeps the flag step ticked while the server still reports it incomplete', 
     expect(await screen.findByTestId('on')).toHaveTextContent('n');
 });
 
-test('stays dismissed for a returning user whose dismissal is persisted server-side', async () => {
-    mockEligibleUser({ splash: { [ONBOARDING_CHECKLIST_SPLASH_ID]: true } });
-    mockProjectOverview('onboarding-started');
-
-    render(<TestComponent />, { permissions: [{ permission: ADMIN }] });
-
-    expect(await screen.findByTestId('dismissed')).toHaveTextContent('y');
-});
-
 test('keeps the tour step ticked for a returning user who already finished it', async () => {
-    mockEligibleUser({
-        splash: { [ONBOARDING_INTRO_FINISHED_SPLASH_ID]: true },
-    });
+    mockEligibleUser({ [ONBOARDING_INTRO_FINISHED_SPLASH_ID]: true });
     mockProjectOverview('onboarding-started');
 
     render(<TestComponent />, { permissions: [{ permission: ADMIN }] });
@@ -142,10 +122,7 @@ test('keeps the tour step ticked for a returning user who already finished it', 
 
 test('stays visible on next load after the user reopens a dismissed checklist', async () => {
     seedState({ dismissed: false });
-    mockEligibleUser({
-        dashboardV2: true,
-        splash: { [ONBOARDING_CHECKLIST_SPLASH_ID]: true },
-    });
+    mockEligibleUser();
     mockProjectOverview('onboarding-started');
 
     render(<TestComponent />, { permissions: [{ permission: ADMIN }] });
@@ -156,8 +133,8 @@ test('stays visible on next load after the user reopens a dismissed checklist', 
 test.each([
     '/personal',
     '/projects/default',
-])('starts closed on %s when dashboard V2 is enabled', async (route) => {
-    mockEligibleUser({ dashboardV2: true });
+])('starts closed on %s', async (route) => {
+    mockEligibleUser();
     mockProjectOverview('onboarding-started');
 
     render(<TestComponent />, { permissions: [{ permission: ADMIN }], route });
@@ -167,7 +144,7 @@ test.each([
 
 test('opening the checklist keeps it open across project and dashboard page loads', async () => {
     seedState({ completed: { flag: true } });
-    mockEligibleUser({ dashboardV2: true });
+    mockEligibleUser();
     mockProjectOverview('onboarding-started');
     const options = { permissions: [{ permission: ADMIN }] };
     const user = userEvent.setup();

@@ -22,7 +22,6 @@ import { Link } from 'react-router';
 import { CreateFeatureDialog } from 'component/project/Project/PaginatedProjectFeatureToggles/ProjectFeatureTogglesHeader/CreateFeatureDialog.tsx';
 import { ConnectSdkDialog } from 'component/onboarding/dialog/ConnectSdkDialog/ConnectSdkDialog.tsx';
 import { useIntro } from 'component/onboarding/intro/IntroProvider.tsx';
-import useSplashApi from 'hooks/api/actions/useSplashApi/useSplashApi.ts';
 import { useEventTracker } from 'hooks/useEventTracker.ts';
 import { getSessionStorageItem, setSessionStorageItem } from 'utils/storage.ts';
 import { FloatingOnboardingChecklistContext } from './FloatingOnboardingChecklistContext.tsx';
@@ -35,7 +34,6 @@ import { usePendingAction } from './usePendingAction.ts';
 import { useDraggableWindow } from './useDraggableWindow.ts';
 import { useChecklistDragPosition } from './useChecklistDragPosition.ts';
 import type { ChecklistStepKey } from './useChecklistContextValue.ts';
-import { ONBOARDING_CHECKLIST_SPLASH_ID } from './useOnboardingChecklistEligibility.ts';
 import { useHelpButtonHint } from 'component/menu/Header/HelpResources/HelpButtonHintContext.tsx';
 
 const CHECKLIST_SHOWN_TRACKED_KEY = 'floating-onboarding:shown-tracked:v1';
@@ -236,7 +234,6 @@ const EligibleFloatingOnboardingChecklist = () => {
         state,
         update,
         markCompleted,
-        dismissed,
         projectId,
         visibleSteps,
         done,
@@ -244,11 +241,11 @@ const EligibleFloatingOnboardingChecklist = () => {
         refetchOverview,
         openRequestCounter,
     } = useFloatingOnboardingChecklist();
+    const { dismissed } = state;
     const { showHint: showHelpButtonHint } = useHelpButtonHint();
     const { feature, goToFlagHref } = useFirstProjectFeature(projectId);
 
     const { open: openIntro } = useIntro();
-    const { setSplashSeen } = useSplashApi();
     const { onProjectRoute, onSdkTargetRoute, onFlagPage } =
         useChecklistRouteMatch({
             projectId,
@@ -332,7 +329,6 @@ const EligibleFloatingOnboardingChecklist = () => {
         trackChecklistEvent({ eventType: 'click', action: 'close' });
         cancelPendingAction();
         update({ dismissed: true });
-        setSplashSeen(ONBOARDING_CHECKLIST_SPLASH_ID);
         showHelpButtonHint('get-started');
     };
 

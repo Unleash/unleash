@@ -757,6 +757,12 @@ test('opens the help menu with Get started from Help & resources', async () => {
 
 test('points to Help & resources after closing the Get started checklist', async () => {
     renderForOnboardingAdmin();
+    await userEvent.click(
+        screen.getByRole('button', { name: 'Help & resources' }),
+    );
+    await userEvent.click(
+        await screen.findByRole('menuitem', { name: /Get started/ }),
+    );
     const checklist = await screen.findByLabelText('Get started');
 
     await userEvent.click(

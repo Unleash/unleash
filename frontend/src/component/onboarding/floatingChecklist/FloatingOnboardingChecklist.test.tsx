@@ -23,10 +23,6 @@ vi.mock('component/onboarding/intro/IntroProvider.tsx', () => ({
     ONBOARDING_INTRO_FINISHED_SPLASH_ID: 'intro-finished',
 }));
 
-vi.mock('hooks/api/actions/useSplashApi/useSplashApi.ts', () => ({
-    default: () => ({ setSplashSeen: vi.fn() }),
-}));
-
 vi.mock('./useFirstProjectFeature.ts', () => ({
     useFirstProjectFeature: () => ({
         feature: 'first-flag',
@@ -69,7 +65,6 @@ const baseContext = (
     markCompleted: vi.fn(),
     open: vi.fn(),
     openRequestCounter: 0,
-    dismissed: false,
     projectId: 'default',
     visibleSteps: ['tour', 'flag', 'sdk', 'on'],
     done: { tour: false, flag: false, sdk: false, on: false },

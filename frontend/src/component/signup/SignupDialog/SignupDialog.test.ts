@@ -64,9 +64,6 @@ describe('signup navigation', () => {
             splash: {},
         });
         testServerRoute(server, '/api/instance/status', { ucaSignup: true });
-        testServerRoute(server, '/api/admin/projects', {
-            projects: [{ id: 'my-project' }],
-        });
         let completed = false;
         server.use(
             http.get('/api/admin/signup', () =>
@@ -88,7 +85,7 @@ describe('signup navigation', () => {
         testServerRoute(server, '/api/admin/ui-config', {
             billing: 'pay-as-you-go',
             versionInfo: { current: { enterprise: '8.3.1' } },
-            flags: { UNLEASH_CLOUD: true, dashboardV2: true },
+            flags: { UNLEASH_CLOUD: true },
         });
         render(createElement(SignupDialog), { route });
 

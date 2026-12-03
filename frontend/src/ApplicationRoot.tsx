@@ -21,7 +21,6 @@ import { ErrorBoundary } from 'react-error-boundary';
 import { useRecordUIErrorApi } from 'hooks/api/actions/useRecordUIErrorApi/useRecordUiErrorApi';
 import { HighlightProvider } from 'component/common/Highlight/HighlightProvider';
 import { UnleashFlagProvider } from 'component/providers/UnleashFlagProvider/UnleashFlagProvider';
-import { WelcomeDialogProvider } from 'component/personalDashboard/WelcomeDialogProvider.tsx';
 import { UserSettingsProvider } from 'component/userSettings/UserSettingsProvider.tsx';
 import { serverBackedKeys } from 'component/userSettings/serverBackedKeys.ts';
 import { SignedInUserFlagsProvider } from 'component/providers/SignedInUserFlagsProvider/SignedInUserFlagsProvider';
@@ -73,12 +72,10 @@ export const ApplicationRoot = () => {
                                                                 <FeedbackCESProvider>
                                                                     <StickyProvider>
                                                                         <HighlightProvider>
-                                                                            <WelcomeDialogProvider>
-                                                                                <InstanceStatus>
-                                                                                    <ScrollTop />
-                                                                                    <App />
-                                                                                </InstanceStatus>
-                                                                            </WelcomeDialogProvider>
+                                                                            <InstanceStatus>
+                                                                                <ScrollTop />
+                                                                                <App />
+                                                                            </InstanceStatus>
                                                                         </HighlightProvider>
                                                                     </StickyProvider>
                                                                 </FeedbackCESProvider>

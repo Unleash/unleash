@@ -3,82 +3,34 @@ import {
     Accordion,
     AccordionDetails,
     AccordionSummary,
-    Button,
     styled,
     Typography,
 } from '@mui/material';
-import { usePersonalDashboard } from 'hooks/api/getters/usePersonalDashboard/usePersonalDashboard';
-import { usePersonalDashboardProjectDetails } from 'hooks/api/getters/usePersonalDashboard/usePersonalDashboardProjectDetails';
-import { MyProjects } from './MyProjects.tsx';
 import ExpandMore from '@mui/icons-material/ExpandMore';
 import { useEventTracker } from 'hooks/useEventTracker';
-import { useDashboardState } from './useDashboardState.ts';
+import { useDashboardTimeline } from './useDashboardTimeline.ts';
 import { useTracking } from 'hooks/useTracking';
 import { personalDashboardTracking } from './personalDashboardTracking.ts';
-import { MyFlags } from './MyFlags.tsx';
 import { usePageTitle } from 'hooks/usePageTitle';
-import { fromPersonalDashboardProjectDetailsOutput } from './RemoteData.ts';
 import { useEffect } from 'react';
-import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
-import { InfoSection } from './InfoSection.tsx';
 import { EventTimeline } from 'component/events/EventTimeline/EventTimeline';
-import { AccordionContent } from './SharedComponents.tsx';
 import { Link } from 'react-router';
-import { useWelcomeDialogContext } from './WelcomeDialogContext.tsx';
-import { useUiFlag } from 'hooks/useUiFlag';
 import { ProjectCardsPanel } from './ProjectCardsPanel.tsx';
 import { RecentFlagsPanel } from './RecentFlagsPanel.tsx';
 import { DashboardOnboarding } from './DashboardOnboarding.tsx';
 
-const WelcomeSection = styled('div')(({ theme }) => ({
-    display: 'flex',
-    justifyContent: 'space-between',
-    gap: theme.spacing(1),
-    flexFlow: 'row wrap',
-    alignItems: 'baseline',
-}));
-
-const ViewKeyConceptsButton = styled(Button)({
-    fontWeight: 'normal',
-    padding: 0,
-    margin: 0,
-});
-
-const SectionAccordion = styled(Accordion, {
-    shouldForwardProp: (prop) => prop !== 'withSummaryContentBorder',
-})<{ withSummaryContentBorder?: boolean }>(
-    ({ theme, withSummaryContentBorder = true }) => {
-        const borderStyle = `1px solid ${theme.palette.divider}`;
-        return {
-            border: `1px solid ${theme.palette.divider}`,
-            borderRadius: theme.shape.borderRadiusMedium,
-            backgroundColor: theme.palette.background.paper,
-            boxShadow: 'none',
-            '& .expanded': {
-                '&:before': {
-                    opacity: '0 !important',
-                },
-            },
-
-            ...(withSummaryContentBorder && {
-                // add a top border to the region when the accordion is collapsed.
-                // This retains the border between the summary and the region
-                // during the collapsing animation
-                "[aria-expanded='false']+.MuiCollapse-root .MuiAccordion-region":
-                    {
-                        borderTop: borderStyle,
-                    },
-
-                // add the border to the region for the accordion is expanded
-                "&>.MuiAccordionSummary-root[aria-expanded='true']": {
-                    borderBottom: borderStyle,
-                },
-            }),
-
-            overflow: 'hidden',
-        };
+const SectionAccordion = styled(Accordion)(({ theme }) => ({
+    border: `1px solid ${theme.palette.divider}`,
+    borderRadius: theme.shape.borderRadiusMedium,
+    backgroundColor: theme.palette.background.paper,
+    boxShadow: 'none',
+    '& .expanded': {
+        '&:before': {
+            opacity: '0 !important',
+        },
     },
-);
+    overflow: 'hidden',
+}));
 
 const StyledAccordionSummary = styled(AccordionSummary)(({ theme }) => ({
     border: 'none',
@@ -88,6 +40,10 @@ const StyledAccordionSummary = styled(AccordionSummary)(({ theme }) => ({
     '&>.MuiAccordionSummary-content.MuiAccordionSummary-content': {
         margin: '0',
     },
+}));
+
+const AccordionContent = styled('div')(({ theme }) => ({
+    padding: theme.spacing(2, 4),
 }));
 
 const StyledAccordionDetails = styled(AccordionDetails)({
@@ -119,17 +75,21 @@ const AccordionSummarySubtitle = styled(Typography)(({ theme }) => ({
     fontWeight: theme.typography.body2.fontWeight,
 }));
 
-const EventTimelinePanel = () => {
-    const { toggleSectionState, expandTimeline } = useDashboardState();
+const EventTimelinePanel = ({
+    expanded,
+    onToggle,
+}: {
+    expanded: boolean;
+    onToggle: () => void;
+}) => {
     const { trackEvent } = useEventTracker();
 
     const signalsLink = '/integrations/signals';
     return (
         <SectionAccordion
             disableGutters
-            expanded={expandTimeline ?? false}
-            onChange={() => toggleSectionState('timeline')}
-            withSummaryContentBorder={false}
+            expanded={expanded}
+            onChange={onToggle}
         >
             <StyledAccordionSummary
                 expandIcon={
@@ -170,119 +130,10 @@ const EventTimelinePanel = () => {
     );
 };
 
-const FlagPanel = () => {
-    const { personalDashboard, refetch: refetchDashboard } =
-        usePersonalDashboard();
-
-    const projects = personalDashboard?.projects || [];
-
-    const { activeFlag, setActiveFlag, toggleSectionState, expandFlags } =
-        useDashboardState({ flags: personalDashboard?.flags ?? [] });
-
-    return (
-        <SectionAccordion
-            expanded={expandFlags ?? true}
-            onChange={() => toggleSectionState('flags')}
-        >
-            <StyledAccordionSummary
-                expandIcon={<ExpandMore titleAccess='Toggle flags section' />}
-                id='flags-panel-header'
-                aria-controls='flags-panel-content'
-            >
-                <AccordionSummaryText>
-                    <AccordionSummaryHeader>
-                        My feature flags
-                    </AccordionSummaryHeader>
-                    <AccordionSummarySubtitle>
-                        Feature flags you have created or favorited
-                    </AccordionSummarySubtitle>
-                </AccordionSummaryText>
-            </StyledAccordionSummary>
-            <StyledAccordionDetails>
-                <MyFlags
-                    hasProjects={projects?.length > 0}
-                    flagData={
-                        personalDashboard?.flags.length
-                            ? {
-                                  state: 'flags' as const,
-                                  activeFlag,
-                                  flags: personalDashboard.flags,
-                              }
-                            : { state: 'no flags' as const }
-                    }
-                    setActiveFlag={setActiveFlag}
-                    refetchDashboard={refetchDashboard}
-                />
-            </StyledAccordionDetails>
-        </SectionAccordion>
-    );
-};
-
-const ProjectPanel = () => {
-    const { personalDashboard } = usePersonalDashboard();
-
-    const projects = personalDashboard?.projects || [];
-
-    const {
-        activeProject,
-        setActiveProject,
-        toggleSectionState,
-        expandProjects,
-    } = useDashboardState({ projects });
-
-    const personalDashboardProjectDetails =
-        fromPersonalDashboardProjectDetailsOutput(
-            usePersonalDashboardProjectDetails(activeProject),
-        );
-
-    return (
-        <SectionAccordion
-            disableGutters
-            expanded={expandProjects ?? true}
-            onChange={() => toggleSectionState('projects')}
-        >
-            <StyledAccordionSummary
-                expandIcon={
-                    <ExpandMore titleAccess='Toggle projects section' />
-                }
-                id='projects-panel-header'
-                aria-controls='projects-panel-content'
-            >
-                <AccordionSummaryText>
-                    <AccordionSummaryHeader>My projects</AccordionSummaryHeader>
-                    <AccordionSummarySubtitle>
-                        Favorite projects, projects you own, and projects you
-                        are a member of
-                    </AccordionSummarySubtitle>
-                </AccordionSummaryText>
-            </StyledAccordionSummary>
-            <StyledAccordionDetails>
-                <MyProjects
-                    owners={personalDashboard?.projectOwners ?? []}
-                    admins={personalDashboard?.admins ?? []}
-                    projects={projects}
-                    activeProject={activeProject || ''}
-                    setActiveProject={setActiveProject}
-                    personalDashboardProjectDetails={
-                        personalDashboardProjectDetails
-                    }
-                />
-            </StyledAccordionDetails>
-        </SectionAccordion>
-    );
-};
-
-const sectionState = (expanded: boolean) =>
-    expanded ? 'expanded' : 'collapsed';
-
 export const PersonalDashboard = () => {
     const { user } = useAuthUser();
-    const { trackEvent } = useEventTracker();
-    const { expandFlags, expandProjects, expandTimeline } = useDashboardState();
+    const { expandTimeline, toggleTimeline } = useDashboardTimeline();
     const trackDashboard = useTracking(personalDashboardTracking);
-    const { setWelcomeDialog } = useWelcomeDialogContext();
-    const { isOss, loading: configLoading } = useUiConfig();
-    const dashboardV2 = useUiFlag('dashboardV2');
 
     const name = user?.name || '';
 
@@ -290,59 +141,24 @@ export const PersonalDashboard = () => {
 
     useEffect(() => {
         trackDashboard('succeeded', {
-            flagsSection: sectionState(expandFlags),
-            projectsSection: sectionState(expandProjects),
-            timelineSection: sectionState(expandTimeline),
+            timelineSection: expandTimeline ? 'expanded' : 'collapsed',
         });
     }, []);
 
-    if (configLoading) {
-        return null;
-    }
-
-    const dashboardContent = (
-        <>
-            <EventTimelinePanel />
-            {dashboardV2 ? <ProjectCardsPanel /> : <ProjectPanel />}
-            {dashboardV2 ? <RecentFlagsPanel /> : <FlagPanel />}
-        </>
-    );
-
     return (
         <MainContent>
-            {isOss() && !dashboardV2 && <InfoSection />}
+            <Typography component='h2' variant='h1'>
+                Welcome {name}
+            </Typography>
 
-            <WelcomeSection>
-                <Typography component='h2' variant='h1'>
-                    Welcome {name}
-                </Typography>
-
-                {!dashboardV2 ? (
-                    <ViewKeyConceptsButton
-                        sx={{
-                            fontWeight: 'normal',
-                        }}
-                        size={'small'}
-                        variant='text'
-                        onClick={() => {
-                            trackEvent('personal-dashboard', {
-                                props: {
-                                    eventType: 'open key concepts',
-                                },
-                            });
-                            setWelcomeDialog('open');
-                        }}
-                    >
-                        View key concepts
-                    </ViewKeyConceptsButton>
-                ) : null}
-            </WelcomeSection>
-
-            {dashboardV2 ? (
-                <DashboardOnboarding>{dashboardContent}</DashboardOnboarding>
-            ) : (
-                dashboardContent
-            )}
+            <DashboardOnboarding>
+                <EventTimelinePanel
+                    expanded={expandTimeline}
+                    onToggle={toggleTimeline}
+                />
+                <ProjectCardsPanel />
+                <RecentFlagsPanel />
+            </DashboardOnboarding>
         </MainContent>
     );
 };

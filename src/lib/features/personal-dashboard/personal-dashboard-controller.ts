@@ -38,6 +38,10 @@ export default class PersonalDashboardController extends Controller {
         this.openApiService = openApiService;
         this.personalDashboardService = personalDashboardService;
 
+        // todo(v9): Remove both personal-dashboard endpoints.
+        // In 8.5.0+, once recent-flags is beta, mark both operations deprecated: true
+        // and name their replacements in the descriptions before removal.
+        // https://linear.app/unleash/issue/SA-1233/clean-up
         this.route({
             method: 'get',
             path: '',

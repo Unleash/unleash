@@ -2,8 +2,6 @@ import { useContext } from 'react';
 import AccessContext from 'contexts/AccessContext';
 import { useAuthUser } from 'hooks/api/getters/useAuth/useAuthUser';
 
-export const ONBOARDING_CHECKLIST_SPLASH_ID = 'onboarding-checklist';
-
 // `id === 1` is the initial admin from `initAdminUser` on a fresh install —
 // a "new instance" proxy.
 export const useOnboardingChecklistEligibility = (): boolean => {

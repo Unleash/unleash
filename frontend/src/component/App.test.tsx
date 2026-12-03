@@ -12,7 +12,6 @@ import {
     SIGNED_IN_USER_ID,
     sessionRoutes,
 } from 'utils/testSession';
-import { WelcomeDialogProvider } from './personalDashboard/WelcomeDialogProvider.tsx';
 import { App } from './App';
 import { SignedInUserFlagsProvider } from './providers/SignedInUserFlagsProvider/SignedInUserFlagsProvider.tsx';
 import { UserSettingsProvider } from './userSettings/UserSettingsProvider.tsx';
@@ -69,24 +68,20 @@ const renderApp = (route: string, sibling?: ReactNode) =>
             unleashClient={testUnleashClient([everyPageSurveyFlag])}
             startClient={false}
         >
-            <WelcomeDialogProvider>
-                <App />
-                {sibling}
-            </WelcomeDialogProvider>
+            <App />
+            {sibling}
         </FlagProvider>,
         { route },
     );
 
 const appWithUserSettings = (sibling?: ReactNode) => (
     <FlagProvider unleashClient={testUnleashClient([])} startClient={false}>
-        <WelcomeDialogProvider>
-            <SignedInUserFlagsProvider>
-                <UserSettingsProvider keys={serverBackedKeys}>
-                    <App />
-                    {sibling}
-                </UserSettingsProvider>
-            </SignedInUserFlagsProvider>
-        </WelcomeDialogProvider>
+        <SignedInUserFlagsProvider>
+            <UserSettingsProvider keys={serverBackedKeys}>
+                <App />
+                {sibling}
+            </UserSettingsProvider>
+        </SignedInUserFlagsProvider>
     </FlagProvider>
 );
 

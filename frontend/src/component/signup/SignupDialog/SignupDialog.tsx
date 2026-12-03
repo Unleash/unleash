@@ -7,8 +7,6 @@ import {
     Typography,
 } from '@mui/material';
 import { type ComponentType, useContext, useState } from 'react';
-import { useNavigate } from 'react-router';
-import { useUiFlag } from 'hooks/useUiFlag';
 import { SignupDialogSetPassword } from './SignupDialogSetPassword/SignupDialogSetPassword.tsx';
 import { SignupDialogAccountDetails } from './SignupDialogAccountDetails.tsx';
 import { SignupDialogDomainJoin } from './SignupDialogDomainJoin.tsx';
@@ -22,10 +20,6 @@ import Heart from 'assets/icons/heart.svg?react';
 import { formatAssetPath } from 'utils/formatPath.ts';
 import { SignupDialogComplete } from './SignupDialogComplete.tsx';
 import { useEventTracker } from 'hooks/useEventTracker.ts';
-import {
-    DEFAULT_PROJECT_ID,
-    useDefaultProjectId,
-} from 'hooks/api/getters/useDefaultProject/useDefaultProjectId.ts';
 import AccessContext from 'contexts/AccessContext.ts';
 import { useInstanceStatus } from 'hooks/api/getters/useInstanceStatus/useInstanceStatus.ts';
 
@@ -252,9 +246,6 @@ export const SignupDialog = () => {
     const { setToastApiError } = useToast();
     const { signupData, signupRequired, refetch } = useSignup();
     const { submitSignupData } = useSignupApi();
-    const navigate = useNavigate();
-    const dashboardV2 = useUiFlag('dashboardV2');
-    const defaultProjectId = useDefaultProjectId();
     const { open: openIntro } = useIntro();
     const { isAdmin } = useContext(AccessContext);
     const { instanceStatus } = useInstanceStatus();
@@ -318,9 +309,6 @@ export const SignupDialog = () => {
             setIsSubmitting(true);
             await submitSignupData(data);
             refetch();
-            if (!dashboardV2) {
-                navigate(`/projects/${defaultProjectId ?? DEFAULT_PROJECT_ID}`);
-            }
             if (eventType === 'tour') {
                 openIntro();
             }

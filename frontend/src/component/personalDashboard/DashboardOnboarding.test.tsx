@@ -12,17 +12,11 @@ import {
 } from 'component/providers/AccessProvider/permissions';
 import { DashboardOnboarding } from './DashboardOnboarding.tsx';
 import { PersonalDashboard } from './PersonalDashboard.tsx';
-import { WelcomeDialogProvider } from './WelcomeDialogProvider.tsx';
 
 vi.mock('copy-to-clipboard', () => ({ default: vi.fn(() => true) }));
-vi.mock('./FlagMetricsChart.tsx', () => ({
-    FlagMetricsChart: () => null,
-    PlaceholderFlagMetricsChartWithWrapper: () => null,
-}));
 
 const server = testServerSetup();
 const config = {
-    flags: { dashboardV2: true },
     versionInfo: { current: { enterprise: '8.3.1', oss: '8.3.1' } },
 };
 const flag = { name: 'my-flag', project: 'default', environments: [] };
@@ -39,10 +33,6 @@ beforeEach(() => {
         projects: [{ id: 'default', name: 'Default' }],
     });
     testServerRoute(server, '/api/admin/user/recent-flags', { flags: [] });
-    testServerRoute(server, '/api/admin/personal-dashboard', {
-        projects: [],
-        flags: [],
-    });
     testServerRoute(server, '/api/admin/user/profile', { projects: [] });
 });
 
@@ -256,11 +246,7 @@ test('does not flash dashboard panels before dashboard configuration has loaded'
             return HttpResponse.json(config);
         }),
     );
-    render(
-        <WelcomeDialogProvider>
-            <PersonalDashboard />
-        </WelcomeDialogProvider>,
-    );
+    render(<PersonalDashboard />);
     await settleProviders();
 
     try {
@@ -277,7 +263,6 @@ test('does not flash dashboard panels before dashboard configuration has loaded'
 
 test('offers Enterprise on OSS instead of importing', async () => {
     testServerRoute(server, '/api/admin/ui-config', {
-        flags: config.flags,
         versionInfo: { current: { oss: '8.3.1' } },
     });
     render(<DashboardOnboarding />);
@@ -311,44 +296,14 @@ test('copies real instance context including its base path', async () => {
     ).toHaveAttribute('href', '/projects/default?create=true');
 });
 
-test('keeps onboarding off when dashboard V2 is disabled', async () => {
-    testServerRoute(server, '/api/admin/ui-config', {
-        ...config,
-        flags: { dashboardV2: false },
-    });
-    render(
-        <WelcomeDialogProvider>
-            <PersonalDashboard />
-        </WelcomeDialogProvider>,
-    );
-    await screen.findByText('Welcome Test User');
-    await settleProviders();
-
-    expect(
-        screen.getByRole('button', { name: 'View key concepts' }),
-    ).toBeInTheDocument();
-    expect(
-        screen.queryByRole('region', {
-            name: 'Create and connect your first flag',
-        }),
-    ).not.toBeInTheDocument();
-});
-
 test('replaces normal dashboard content with setup widgets', async () => {
-    render(
-        <WelcomeDialogProvider>
-            <PersonalDashboard />
-        </WelcomeDialogProvider>,
-    );
+    render(<PersonalDashboard />);
 
     expect(
         await screen.findByRole('region', {
             name: 'Create and connect your first flag',
         }),
     ).toBeInTheDocument();
-    expect(
-        screen.queryByRole('button', { name: 'View key concepts' }),
-    ).not.toBeInTheDocument();
     expect(
         screen.queryByRole('region', { name: 'My projects' }),
     ).not.toBeInTheDocument();
@@ -382,11 +337,7 @@ test.each([
         splash: {},
     });
     testServerRoute(server, '/api/admin/user/recent-flags', { flags });
-    render(
-        <WelcomeDialogProvider>
-            <PersonalDashboard />
-        </WelcomeDialogProvider>,
-    );
+    render(<PersonalDashboard />);
     await settleProviders();
     expect(
         screen.getByRole('region', { name: 'My projects' }),
@@ -405,23 +356,15 @@ test.each([
     ).toHaveLength(newcomerBanners);
 });
 
-test('replaces the old OSS upsell when onboarding widgets are enabled', async () => {
+test('offers Enterprise on the OSS dashboard', async () => {
     testServerRoute(server, '/api/admin/ui-config', {
-        flags: config.flags,
         versionInfo: { current: { oss: '8.3.1' } },
     });
-    render(
-        <WelcomeDialogProvider>
-            <PersonalDashboard />
-        </WelcomeDialogProvider>,
-    );
+    render(<PersonalDashboard />);
 
     expect(
         await screen.findByText('Try Unleash Enterprise'),
     ).toBeInTheDocument();
-    expect(
-        screen.queryByText('Explore our Enterprise solution'),
-    ).not.toBeInTheDocument();
 });
 
 test.each([

@@ -3,8 +3,7 @@ import type { Tracking } from 'utils/trackingEvents';
 export type LifecycleOpenedFrom =
     | 'reminder-banner'
     | 'flag-metadata'
-    | 'project-list'
-    | 'personal-dashboard';
+    | 'project-list';
 
 export type LifecycleCompletedStatus =
     | 'kept'

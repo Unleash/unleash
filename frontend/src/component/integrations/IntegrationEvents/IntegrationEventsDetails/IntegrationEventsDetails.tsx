@@ -5,8 +5,8 @@ import CheckCircleOutline from '@mui/icons-material/CheckCircleOutlineOutlined';
 import { Link } from 'react-router';
 import { lazy, Suspense } from 'react';
 
-const LazyReactJSONEditor = lazy(
-    () => import('component/common/ReactJSONEditor/ReactJSONEditor'),
+const LazyJSONEditor = lazy(
+    () => import('component/common/JSONEditor/JSONEditor'),
 );
 
 const StyledDetails = styled('div')(({ theme }) => ({
@@ -54,7 +54,7 @@ export const IntegrationEventsDetails = ({
                 }
             >
                 <Suspense fallback={null}>
-                    <LazyReactJSONEditor
+                    <LazyJSONEditor
                         content={{ json: event }}
                         readOnly
                         statusBar={false}
@@ -63,7 +63,7 @@ export const IntegrationEventsDetails = ({
                 </Suspense>
             </IntegrationEventsDetailsAccordion>
             <Suspense fallback={null}>
-                <LazyReactJSONEditor
+                <LazyJSONEditor
                     content={{ json: details }}
                     readOnly
                     statusBar={false}

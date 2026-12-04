@@ -32,8 +32,8 @@ import {
     selectPayloadSchemaSourceTracking,
 } from './payloadSchemaTracking.ts';
 
-const LazyReactJSONEditor = React.lazy(
-    () => import('component/common/ReactJSONEditor/ReactJSONEditor'),
+const LazyJSONEditor = React.lazy(
+    () => import('component/common/JSONEditor/JSONEditor'),
 );
 
 const LazyPayloadSchemaPreview = React.lazy(() =>
@@ -251,7 +251,7 @@ const PayloadSchemaForm = ({
         ),
         import: (
             <Suspense key='import' fallback={null}>
-                <LazyReactJSONEditor
+                <LazyJSONEditor
                     aria-label={paneTitles.import}
                     content={{ text: drafts.import ?? '' }}
                     onChange={setImportDraft}
@@ -263,7 +263,7 @@ const PayloadSchemaForm = ({
 
     const stagedPane = (
         <Suspense key='staged' fallback={null}>
-            <LazyReactJSONEditor
+            <LazyJSONEditor
                 aria-label='Payload schema'
                 content={staged.state.content}
                 validationError={

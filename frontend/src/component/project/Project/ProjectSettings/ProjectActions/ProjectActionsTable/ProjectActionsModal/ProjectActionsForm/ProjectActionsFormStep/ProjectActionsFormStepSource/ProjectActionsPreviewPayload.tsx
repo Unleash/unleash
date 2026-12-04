@@ -8,8 +8,8 @@ import {
 } from '@mui/material';
 import { Suspense, lazy } from 'react';
 
-const LazyReactJSONEditor = lazy(
-    () => import('component/common/ReactJSONEditor/ReactJSONEditor'),
+const LazyJSONEditor = lazy(
+    () => import('component/common/JSONEditor/JSONEditor'),
 );
 
 const StyledNoSignalsSpan = styled('span')(({ theme }) => ({
@@ -79,7 +79,7 @@ export const ProjectActionsPreviewPayload = ({
             </StyledAccordionSummary>
             <StyledAccordionDetails>
                 <Suspense fallback={null}>
-                    <LazyReactJSONEditor
+                    <LazyJSONEditor
                         content={{ json: payload }}
                         readOnly
                         statusBar={false}

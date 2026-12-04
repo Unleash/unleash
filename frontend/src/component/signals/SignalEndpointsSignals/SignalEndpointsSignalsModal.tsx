@@ -10,8 +10,8 @@ import { formatDateYMDHMS } from 'utils/formatDate';
 import { useLocationSettings } from 'hooks/useLocationSettings';
 import { ConditionallyRender } from 'component/common/ConditionallyRender/ConditionallyRender';
 
-const LazyReactJSONEditor = lazy(
-    () => import('component/common/ReactJSONEditor/ReactJSONEditor'),
+const LazyJSONEditor = lazy(
+    () => import('component/common/JSONEditor/JSONEditor'),
 );
 
 const StyledHeader = styled('div')(({ theme }) => ({
@@ -137,7 +137,7 @@ export const SignalEndpointsSignalsModal = ({
                         sidePanelHeader='Payload'
                         renderContent={(event) => (
                             <Suspense fallback={null}>
-                                <LazyReactJSONEditor
+                                <LazyJSONEditor
                                     content={{ json: event.payload }}
                                     readOnly
                                     statusBar={false}

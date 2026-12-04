@@ -11,8 +11,8 @@ import type { ISignal } from 'interfaces/signal';
 import { Suspense, lazy, useMemo } from 'react';
 import { Link } from 'react-router';
 
-const LazyReactJSONEditor = lazy(
-    () => import('component/common/ReactJSONEditor/ReactJSONEditor'),
+const LazyJSONEditor = lazy(
+    () => import('component/common/JSONEditor/JSONEditor'),
 );
 
 const StyledAccordion = styled(Accordion)(({ theme }) => ({
@@ -65,7 +65,7 @@ export const ProjectActionsEventsDetailsSourceSignalEndpoint = ({
             </StyledAccordionSummary>
             <AccordionDetails>
                 <Suspense fallback={null}>
-                    <LazyReactJSONEditor
+                    <LazyJSONEditor
                         content={{ json: signal.payload }}
                         readOnly
                         statusBar={false}

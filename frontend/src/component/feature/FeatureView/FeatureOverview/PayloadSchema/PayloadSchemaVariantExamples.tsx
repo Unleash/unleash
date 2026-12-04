@@ -4,8 +4,8 @@ import type { InferredPayloadSchemaState } from 'hooks/api/getters/useInferredPa
 import { ResponseError } from 'utils/apiUtils';
 import { formatUnknownError } from 'utils/formatUnknownError';
 
-const LazyReactJSONEditor = React.lazy(
-    () => import('component/common/ReactJSONEditor/ReactJSONEditor'),
+const LazyJSONEditor = React.lazy(
+    () => import('component/common/JSONEditor/JSONEditor'),
 );
 
 const StyledExamples = styled('div')(({ theme }) => ({
@@ -64,7 +64,7 @@ export const PayloadSchemaVariantExamples = ({
                             Example {index + 1}
                         </Typography>
                         <Suspense fallback={null}>
-                            <LazyReactJSONEditor
+                            <LazyJSONEditor
                                 content={{ json: example }}
                                 readOnly
                             />

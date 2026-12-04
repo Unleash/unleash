@@ -49,7 +49,7 @@ type EditorLabel =
     | { 'aria-labelledby': string; 'aria-label'?: never }
     | { 'aria-label'?: never; 'aria-labelledby'?: never };
 
-type IReactJSONEditorProps = EditorLabel & {
+type IJSONEditorProps = EditorLabel & {
     id?: string;
     autoFocus?: boolean;
     content: JSONContent;
@@ -240,7 +240,7 @@ const getJsonValidationError = (value: string): string | undefined => {
     }
 };
 
-const ReactJSONEditor: FC<IReactJSONEditorProps> = ({
+const JSONEditor: FC<IJSONEditorProps> = ({
     id,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledBy,
@@ -367,4 +367,4 @@ const ReactJSONEditor: FC<IReactJSONEditorProps> = ({
     );
 };
 
-export default ReactJSONEditor;
+export default JSONEditor;

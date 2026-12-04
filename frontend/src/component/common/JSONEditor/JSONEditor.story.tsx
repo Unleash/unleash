@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import type { Story, StoryMeta } from 'component/stories/types';
-import ReactJSONEditor from './ReactJSONEditor';
+import JSONEditor from './JSONEditor';
 
 export const meta: StoryMeta = {
-    title: 'Common/ReactJSONEditor',
+    title: 'Common/JSONEditor',
 };
 
 const sampleJson = {
@@ -15,7 +15,7 @@ const sampleJson = {
 
 const Controlled = ({ initial }: { initial: string }) => {
     const [text, setText] = useState(initial);
-    return <ReactJSONEditor content={{ text }} onChange={setText} />;
+    return <JSONEditor content={{ text }} onChange={setText} />;
 };
 
 export const Default: Story = () => (
@@ -24,17 +24,17 @@ export const Default: Story = () => (
 
 const ControlledWithStatusBar = () => {
     const [text, setText] = useState(JSON.stringify(sampleJson, undefined, 2));
-    return <ReactJSONEditor content={{ text }} onChange={setText} statusBar />;
+    return <JSONEditor content={{ text }} onChange={setText} statusBar />;
 };
 
 export const WithStatusBar: Story = () => <ControlledWithStatusBar />;
 
 export const ReadOnly: Story = () => (
-    <ReactJSONEditor content={{ json: sampleJson }} readOnly />
+    <JSONEditor content={{ json: sampleJson }} readOnly />
 );
 
 export const WithValidationError: Story = () => (
-    <ReactJSONEditor
+    <JSONEditor
         content={{ text: '{ "key": "value" }' }}
         validationError='Custom validation error: value must be a number'
     />

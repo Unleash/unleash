@@ -10,7 +10,7 @@ import {
     Tooltip,
 } from '@mui/material';
 import Input from 'component/common/Input/Input.tsx';
-import type { EditorStyle } from 'component/common/ReactJSONEditor/ReactJSONEditor.tsx';
+import type { EditorStyle } from 'component/common/JSONEditor/JSONEditor.tsx';
 import { SchemaForm } from 'component/common/SchemaForm/SchemaForm.tsx';
 import {
     type RootJsonType,
@@ -23,8 +23,8 @@ import type { JsonSchemaProperty } from 'interfaces/jsonSchema.ts';
 import { useTracking } from 'hooks/useTracking';
 import { toggleVariantPayloadEditModeTracking } from 'component/feature/FeatureView/FeatureOverview/PayloadSchema/payloadSchemaTracking.ts';
 
-const LazyReactJSONEditor = React.lazy(
-    () => import('component/common/ReactJSONEditor/ReactJSONEditor.tsx'),
+const LazyJSONEditor = React.lazy(
+    () => import('component/common/JSONEditor/JSONEditor.tsx'),
 );
 
 const Field = styled('div')(({ theme }) => ({
@@ -207,7 +207,7 @@ const PayloadJsonEditor = ({
     error,
 }: PayloadJsonEditorProps) => (
     <Suspense fallback={null}>
-        <LazyReactJSONEditor
+        <LazyJSONEditor
             id={id}
             aria-labelledby={labelId}
             autoFocus={autoFocus}

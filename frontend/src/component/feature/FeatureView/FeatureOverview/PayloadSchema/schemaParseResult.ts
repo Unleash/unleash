@@ -1,4 +1,4 @@
-import type { JSONContent } from 'component/common/ReactJSONEditor/ReactJSONEditor';
+import type { JSONContent } from 'component/common/JSONEditor/JSONEditor';
 
 export type SchemaParseResult =
     | { state: 'empty' }

@@ -24,8 +24,8 @@ import { WeightType } from 'constants/variantTypes';
 import type { IFeatureVariantEdit } from '../variantEdit.ts';
 import Delete from '@mui/icons-material/Delete';
 
-const LazyReactJSONEditor = React.lazy(
-    () => import('component/common/ReactJSONEditor/ReactJSONEditor'),
+const LazyJSONEditor = React.lazy(
+    () => import('component/common/JSONEditor/JSONEditor'),
 );
 
 const StyledVariantForm = styled('div')(({ theme }) => ({
@@ -470,7 +470,7 @@ export const LegacyVariantForm = ({
                             <FormField label='Value'>
                                 <div id={payloadValueId}>
                                     <Suspense fallback={null}>
-                                        <LazyReactJSONEditor
+                                        <LazyJSONEditor
                                             aria-labelledby={formFieldLabelId(
                                                 payloadValueId,
                                             )}

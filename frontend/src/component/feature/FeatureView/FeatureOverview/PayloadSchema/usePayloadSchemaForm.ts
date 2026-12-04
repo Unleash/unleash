@@ -1,5 +1,5 @@
 import { useMemo, useState } from 'react';
-import type { JSONContent } from 'component/common/ReactJSONEditor/ReactJSONEditor';
+import type { JSONContent } from 'component/common/JSONEditor/JSONEditor';
 import { BadRequestError } from 'utils/apiUtils';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import { parseJson } from './schemaParseResult.ts';

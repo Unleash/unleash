@@ -122,9 +122,6 @@ export const FeatureStrategyTargetAudience = <T extends StrategyFormState>({
         });
     };
 
-    const showSegmentSelector =
-        assignableSegments.length > 0 || (strategy.segments?.length ?? 0) > 0;
-
     const hasSegments = (strategy.segments?.length ?? 0) > 0;
     const hasConstraints = (strategy.constraints?.length ?? 0) > 0;
     const combinedTargeting = hasSegments && hasConstraints;
@@ -194,25 +191,21 @@ export const FeatureStrategyTargetAudience = <T extends StrategyFormState>({
 
             {targetAudience === 'subset' ? (
                 <StyledBox>
-                    {showSegmentSelector ? (
-                        <>
-                            <StyledRow>
-                                <FeatureStrategySegment
-                                    segments={segments}
-                                    setSegments={setSegments}
-                                    availableSegments={assignableSegments}
-                                />
-                            </StyledRow>
-                            {combinedTargeting ? (
-                                <StyledDividerBox>
-                                    <Divider />
-                                    <StyledConstraintSeparator />
-                                </StyledDividerBox>
-                            ) : (
-                                <Divider />
-                            )}
-                        </>
-                    ) : null}
+                    <StyledRow>
+                        <FeatureStrategySegment
+                            segments={segments}
+                            setSegments={setSegments}
+                            availableSegments={assignableSegments}
+                        />
+                    </StyledRow>
+                    {combinedTargeting ? (
+                        <StyledDividerBox>
+                            <Divider />
+                            <StyledConstraintSeparator />
+                        </StyledDividerBox>
+                    ) : (
+                        <Divider />
+                    )}
                     <StyledRow>
                         <FeatureStrategyConstraintAccordionList
                             constraints={constraints}

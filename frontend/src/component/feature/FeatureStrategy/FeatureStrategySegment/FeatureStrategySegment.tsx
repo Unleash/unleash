@@ -1,5 +1,6 @@
 import type React from 'react';
 import { useId, useMemo, useRef, useState } from 'react';
+import { Link } from 'react-router';
 import type { ISegment } from 'interfaces/segment';
 import { SelectPopover } from 'component/common/SelectPopover/SelectPopover.tsx';
 import { FeatureStrategySegmentList } from 'component/feature/FeatureStrategy/FeatureStrategySegment/FeatureStrategySegmentList';
@@ -7,8 +8,10 @@ import { SegmentDocsStrategyWarning } from 'component/segments/SegmentDocs';
 import { useSegmentLimits } from 'hooks/api/getters/useSegmentLimits/useSegmentLimits';
 import { Box, Button, styled, Typography, useTheme } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
+import OpenInNew from '@mui/icons-material/OpenInNew';
 import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
+import { useCreateSegmentLink } from 'component/segments/hooks/useCreateSegmentLink';
 
 const pluralize = (count: number, noun: string) =>
     `${count} ${noun}${count === 1 ? '' : 's'}`;
@@ -57,6 +60,39 @@ const StyledLimitWarningIcon = styled(WarningAmberIcon)(({ theme }) => ({
     color: theme.palette.warning.main,
 }));
 
+const StyledEmptyState = styled('p')(({ theme }) => ({
+    margin: 0,
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(2),
+    fontSize: theme.typography.caption.fontSize,
+    color: theme.palette.text.secondary,
+}));
+
+const NoSegmentsConfigured = () => {
+    const createSegmentLink = useCreateSegmentLink();
+
+    return (
+        <StyledEmptyState>
+            No segments configured. Save an audience once and reuse it across
+            flags.
+            {createSegmentLink.canCreate ? (
+                <Button
+                    component={Link}
+                    to={createSegmentLink.path}
+                    target='_blank'
+                    rel='noopener'
+                    variant='text'
+                    size='medium'
+                    endIcon={<OpenInNew />}
+                >
+                    Create segment
+                </Button>
+            ) : null}
+        </StyledEmptyState>
+    );
+};
+
 export const FeatureStrategySegment = ({
     segments: selectedSegments,
     setSegments: setSelectedSegments,
@@ -104,6 +140,9 @@ export const FeatureStrategySegment = ({
         setSelectedSegments(newSegments);
     };
 
+    const noSegmentsConfigured =
+        availableSegments.length === 0 && selectedSegments.length === 0;
+
     return (
         <StyledBox role='group' aria-labelledby={titleId}>
             <StyledRow>
@@ -132,18 +171,22 @@ export const FeatureStrategySegment = ({
                         }
                     />
                 </StyledHelpIconBox>
-                <Button
-                    ref={addSegmentButtonRef}
-                    variant='outlined'
-                    size='medium'
-                    startIcon={<AddIcon />}
-                    disabled={atStrategySegmentsLimit}
-                    onClick={() =>
-                        setAddSegmentAnchor(addSegmentButtonRef.current)
-                    }
-                >
-                    Add segment
-                </Button>
+                {noSegmentsConfigured ? (
+                    <NoSegmentsConfigured />
+                ) : (
+                    <Button
+                        ref={addSegmentButtonRef}
+                        variant='outlined'
+                        size='medium'
+                        startIcon={<AddIcon />}
+                        disabled={atStrategySegmentsLimit}
+                        onClick={() =>
+                            setAddSegmentAnchor(addSegmentButtonRef.current)
+                        }
+                    >
+                        Add segment
+                    </Button>
+                )}
                 <SelectPopover
                     open={Boolean(addSegmentAnchor)}
                     anchorEl={addSegmentAnchor}

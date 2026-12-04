@@ -22,18 +22,38 @@ const availableSegments = [1, 2, 3].map(segment);
 
 const SegmentPicker = ({
     initialSegments = [],
+    availableSegments: available = availableSegments,
 }: {
     initialSegments?: ISegment[];
+    availableSegments?: ISegment[];
 }) => {
     const [segments, setSegments] = useState<ISegment[]>(initialSegments);
     return (
         <FeatureStrategySegment
             segments={segments}
             setSegments={setSegments}
-            availableSegments={availableSegments}
+            availableSegments={available}
         />
     );
 };
+
+test('an instance without segments points to creating one instead of picking', () => {
+    render(<SegmentPicker availableSegments={[]} />, {
+        permissions: [{ permission: 'CREATE_SEGMENT' }],
+    });
+
+    expect(
+        screen.queryByRole('button', { name: 'Add segment' }),
+    ).not.toBeInTheDocument();
+    expect(
+        screen.getByText(
+            'No segments configured. Save an audience once and reuse it across flags.',
+        ),
+    ).toBeInTheDocument();
+    expect(
+        screen.getByRole('link', { name: 'Create segment' }),
+    ).toBeInTheDocument();
+});
 
 test('reaching the strategy segment limit warns and blocks further segments', async () => {
     testServerRoute(server, '/api/admin/ui-config', {

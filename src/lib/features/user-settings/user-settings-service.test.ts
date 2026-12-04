@@ -1,9 +1,11 @@
+import EventEmitter from 'events';
 import { ADMIN_TOKEN_USER, SYSTEM_USER } from '../../types/core.js';
 import NoAuthUser from '../../types/no-auth-user.js';
-import { BadDataError } from '../../error/index.js';
+import { BadDataError, ExceedsLimitError } from '../../error/index.js';
 import { FakeUserSettingsStore } from './fake-user-settings-store.js';
 import {
     MAX_KEY_LENGTH,
+    MAX_ROWS_PER_USER,
     UserSettingsService,
 } from './user-settings-service.js';
 
@@ -12,7 +14,10 @@ const now = new Date('2026-11-25T12:00:00.000Z');
 
 const setup = () => {
     const userSettingsStore = new FakeUserSettingsStore(() => now);
-    const userSettingsService = new UserSettingsService(userSettingsStore);
+    const userSettingsService = new UserSettingsService(
+        userSettingsStore,
+        new EventEmitter(),
+    );
     return { userSettingsStore, userSettingsService };
 };
 
@@ -160,4 +165,51 @@ test('refuses a key over the length limit even from a caller whose saves are dro
             ['k'.repeat(MAX_KEY_LENGTH + 1)]: { value: 'dark' },
         }),
     ).rejects.toThrow(BadDataError);
+});
+
+const nullRows = (count: number) =>
+    Array.from({ length: count }, (_, i) => ({
+        key: `setting-${i}`,
+        value: null,
+        expiresAt: null,
+    }));
+
+test('accepts a save that brings the user to the row limit', async () => {
+    const { userSettingsStore, userSettingsService } = setup();
+    await userSettingsStore.upsert(user.id, nullRows(MAX_ROWS_PER_USER - 1));
+
+    await userSettingsService.saveSettings(user, {
+        'unleash-theme': { value: 'dark' },
+    });
+
+    expect(userSettingsStore.getRows(user.id)).toHaveLength(MAX_ROWS_PER_USER);
+});
+
+test('accepts overwriting existing keys of a user at the row limit', async () => {
+    const { userSettingsStore, userSettingsService } = setup();
+    await userSettingsStore.upsert(user.id, nullRows(MAX_ROWS_PER_USER));
+
+    await userSettingsService.saveSettings(user, {
+        'setting-0': { value: 'dark' },
+    });
+
+    expect(userSettingsStore.getRows(user.id)[0]).toEqual({
+        key: 'setting-0',
+        value: 'dark',
+        expiresAt: null,
+    });
+});
+
+test('refuses a save over the row limit and changes nothing', async () => {
+    const { userSettingsStore, userSettingsService } = setup();
+    await userSettingsStore.upsert(user.id, nullRows(MAX_ROWS_PER_USER));
+    const rowsBefore = userSettingsStore.getRows(user.id);
+
+    await expect(
+        userSettingsService.saveSettings(user, {
+            'unleash-theme': { value: 'dark' },
+        }),
+    ).rejects.toThrow(ExceedsLimitError);
+
+    expect(userSettingsStore.getRows(user.id)).toEqual(rowsBefore);
 });

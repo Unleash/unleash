@@ -37,19 +37,36 @@ export class UserSettingsStore implements IUserSettingsStore {
             .merge(['value', 'expires_at', 'updated_at']);
     }
 
-    async getActiveSettingsForUser(userId: number): Promise<UserSettingRow[]> {
-        const rows = await this.db(TABLE)
-            .select('key', 'value', 'expires_at')
+    private activeRowsOf(userId: number) {
+        return this.db(TABLE)
             .where({ user_id: userId })
             .andWhere((notExpired) =>
                 notExpired
                     .whereNull('expires_at')
                     .orWhere('expires_at', '>', this.now()),
             );
+    }
+
+    async getActiveSettingsForUser(userId: number): Promise<UserSettingRow[]> {
+        const rows = await this.activeRowsOf(userId).select(
+            'key',
+            'value',
+            'expires_at',
+        );
         return rows.map(({ key, value, expires_at }) => ({
             key,
             value,
             expiresAt: expires_at,
         }));
+    }
+
+    async countActiveRowsWithKeysOtherThan(
+        userId: number,
+        keys: string[],
+    ): Promise<number> {
+        return this.activeRowsOf(userId)
+            .whereNotIn('key', keys)
+            .count('*')
+            .then((res) => Number(res[0].count));
     }
 }

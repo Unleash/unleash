@@ -7,4 +7,8 @@ export type UserSettingRow = {
 export interface IUserSettingsStore {
     upsert(userId: number, rows: UserSettingRow[]): Promise<void>;
     getActiveSettingsForUser(userId: number): Promise<UserSettingRow[]>;
+    countActiveRowsWithKeysOtherThan(
+        userId: number,
+        keys: string[],
+    ): Promise<number>;
 }

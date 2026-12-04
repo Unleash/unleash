@@ -574,8 +574,8 @@ export const createServices = (
           );
 
     const userSettingsService = db
-        ? createUserSettingsService(db)
-        : createFakeUserSettingsService();
+        ? createUserSettingsService(db, config)
+        : createFakeUserSettingsService(config);
 
     const transactionalUserSubscriptionsService = db
         ? withTransactional(createUserSubscriptionsService(config), db)

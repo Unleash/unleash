@@ -70,7 +70,7 @@ export default class UserSettingsController extends Controller {
                     operationId: 'saveUserSettings',
                     summary: 'Save settings of the current user',
                     description:
-                        'Saves the given settings for the current user. Keys are free-form and values are any JSON. A key can be at most 512 characters long and the request body can be at most 100 kB. A save that breaks either limit is refused and changes nothing. Only callers signed in as a user, or using a personal access token, can save settings; admin API tokens are refused.',
+                        'Saves the given settings for the current user. Limits: keys up to 512 characters, 1,000 unexpired settings per user (`null` ones included), and 100 kB per request. A save over any limit is refused and changes nothing. Requires a user session or personal access token; admin API tokens are refused.',
                     requestBody: createRequestSchema('userSettingsSchema'),
                     responses: {
                         204: emptyResponse,

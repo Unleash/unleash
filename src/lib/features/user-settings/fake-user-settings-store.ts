@@ -28,6 +28,14 @@ export class FakeUserSettingsStore implements IUserSettingsStore {
         );
     }
 
+    async countActiveRowsWithKeysOtherThan(
+        userId: number,
+        keys: string[],
+    ): Promise<number> {
+        const activeRows = await this.getActiveSettingsForUser(userId);
+        return activeRows.filter(({ key }) => !keys.includes(key)).length;
+    }
+
     getRows(userId: number): UserSettingRow[] {
         return [...(this.rowsByUser.get(userId)?.values() ?? [])];
     }

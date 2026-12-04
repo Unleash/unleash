@@ -11,7 +11,7 @@ import { ApiTokenType } from '../../types/model.js';
 import { RoleName, TEST_AUDIT_USER } from '../../types/index.js';
 import { validateSchema } from '../../openapi/validate.js';
 import { userSettingsSchema } from '../../openapi/spec/user-settings-schema.js';
-import { MAX_KEY_LENGTH } from './user-settings-service.js';
+import { MAX_KEY_LENGTH, MAX_ROWS_PER_USER } from './user-settings-service.js';
 
 let app: IUnleashTest;
 let db: ITestDb;
@@ -251,5 +251,24 @@ describe('signed in', () => {
                 .where('user_id', signedInUserId)
                 .select('key', 'value', 'expires_at as expiresAt'),
         ).toEqual([{ key: 'unleash-theme', value: 'dark', expiresAt: null }]);
+    });
+
+    test('refuses a save over the row limit with the reason', async () => {
+        const settings = Object.fromEntries(
+            Array.from({ length: MAX_ROWS_PER_USER + 1 }, (_, i) => [
+                `s${i}`,
+                { value: null },
+            ]),
+        );
+
+        const { body } = await saveSettings({ settings }).expect(400);
+
+        expect(body).toMatchObject({
+            details: [
+                {
+                    message: `Failed to create user settings. You can't create more than the established limit of ${MAX_ROWS_PER_USER}.`,
+                },
+            ],
+        });
     });
 });

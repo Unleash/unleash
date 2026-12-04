@@ -64,6 +64,19 @@ test('shows when an ended subscription will be deleted, instead of the trial pop
     ).not.toBeInTheDocument();
 });
 
+test('lets admins reactivate an ended subscription through checkout', async () => {
+    setup({
+        state: InstanceState.CHURNED,
+        subscriptionAccessEndsAt: '2026-12-05T00:00:00.000Z',
+    });
+
+    render(<InstanceStatus />, { permissions: [{ permission: ADMIN }] });
+
+    expect(
+        await screen.findByRole('link', { name: 'Reactivate subscription' }),
+    ).toHaveAttribute('href', '/api/admin/invoices/checkout');
+});
+
 test('keeps the trial popup for churned instances while the flag is off', async () => {
     setup({
         state: InstanceState.CHURNED,

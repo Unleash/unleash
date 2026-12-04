@@ -12,6 +12,7 @@ import { useLocationSettings } from 'hooks/useLocationSettings';
 import useToast from 'hooks/useToast';
 import { InstanceState } from 'interfaces/instance';
 import { formatUnknownError } from 'utils/formatUnknownError';
+import { formatApiPath } from 'utils/formatPath';
 import { CancelSubscriptionDialog } from './CancelSubscriptionDialog.tsx';
 
 export const DELETION_DAYS_AFTER_ACCESS_ENDS = 14;
@@ -45,6 +46,11 @@ const useSubscriptionCancellation = () => {
 
     return {
         isAvailable,
+        hasEnded:
+            subscriptionCancellation &&
+            billing === 'pay-as-you-go' &&
+            hasAccess(ADMIN) &&
+            instanceStatus?.state === InstanceState.CHURNED,
         subscriptionAccessEndsAt: instanceStatus?.subscriptionAccessEndsAt,
         refetchInstanceStatus,
         setToastData,
@@ -107,6 +113,42 @@ export const CancelledSubscriptionNotice: FC = () => {
                 disabled={loading}
             >
                 Resume subscription
+            </Button>
+        </StyledCancelledCard>
+    );
+};
+
+export const EndedSubscriptionNotice: FC = () => {
+    const { hasEnded, subscriptionAccessEndsAt, formatDate } =
+        useSubscriptionCancellation();
+
+    if (!hasEnded || !subscriptionAccessEndsAt) {
+        return null;
+    }
+
+    return (
+        <StyledCancelledCard elevation={0}>
+            <Typography variant='h3'>Subscription ended</Typography>
+            <Typography variant='body2'>
+                Your subscription ended on{' '}
+                {formatDate(subscriptionAccessEndsAt)}. The instance will be
+                deleted after{' '}
+                {formatDate(
+                    addDays(
+                        new Date(subscriptionAccessEndsAt),
+                        DELETION_DAYS_AFTER_ACCESS_ENDS,
+                    ),
+                )}
+                . Reactivate to keep it.
+            </Typography>
+            <Button
+                variant='contained'
+                color='primary'
+                size='large'
+                fullWidth
+                href={formatApiPath('api/admin/invoices/checkout')}
+            >
+                Reactivate subscription
             </Button>
         </StyledCancelledCard>
     );

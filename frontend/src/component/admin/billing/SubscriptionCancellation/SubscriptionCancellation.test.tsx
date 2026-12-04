@@ -8,11 +8,13 @@ import { InstanceState } from 'interfaces/instance';
 import {
     CancelledSubscriptionNotice,
     CancelSubscription,
+    EndedSubscriptionNotice,
 } from './SubscriptionCancellation.tsx';
 
 const SubscriptionCancellation = () => (
     <>
         <CancelledSubscriptionNotice />
+        <EndedSubscriptionNotice />
         <CancelSubscription />
     </>
 );
@@ -22,9 +24,11 @@ const server = testServerSetup();
 const setup = ({
     billing = 'pay-as-you-go',
     subscriptionAccessEndsAt,
+    state = InstanceState.ACTIVE,
 }: {
     billing?: string;
     subscriptionAccessEndsAt?: string;
+    state?: InstanceState;
 } = {}) => {
     testServerRoute(server, '/api/admin/ui-config', {
         billing,
@@ -33,7 +37,7 @@ const setup = ({
     testServerRoute(server, '/api/instance/status', {
         plan: 'Enterprise',
         billing,
-        state: InstanceState.ACTIVE,
+        state,
         subscriptionAccessEndsAt,
     });
     testServerRoute(server, '/api/admin/invoices/list', {
@@ -158,6 +162,24 @@ test('offers to resume a cancelled subscription', async () => {
     );
 
     await waitFor(() => expect(resumed).toBe(true));
+});
+
+test('offers to reactivate an ended subscription through checkout', async () => {
+    setup({
+        state: InstanceState.CHURNED,
+        subscriptionAccessEndsAt: '2026-12-05T00:00:00.000Z',
+    });
+    render(<SubscriptionCancellation />, {
+        permissions: [{ permission: ADMIN }],
+    });
+
+    expect(await screen.findByText('Subscription ended')).toBeInTheDocument();
+    expect(
+        screen.getByRole('link', { name: 'Reactivate subscription' }),
+    ).toHaveAttribute('href', '/api/admin/invoices/checkout');
+    expect(
+        screen.queryByRole('button', { name: 'Cancel subscription' }),
+    ).not.toBeInTheDocument();
 });
 
 test.each([

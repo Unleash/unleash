@@ -7,6 +7,7 @@ import AccessContext from 'contexts/AccessContext';
 import { ADMIN } from 'component/providers/AccessProvider/permissions';
 import { useLocationSettings } from 'hooks/useLocationSettings';
 import { type IInstanceStatus, InstanceState } from 'interfaces/instance';
+import { formatApiPath } from 'utils/formatPath';
 import { DELETION_DAYS_AFTER_ACCESS_ENDS } from 'component/admin/billing/SubscriptionCancellation/SubscriptionCancellation';
 
 const StyledWarningBar = styled('aside')(({ theme }) => ({
@@ -98,19 +99,30 @@ export const SubscriptionCancelledBar: FC<{
                                 DELETION_DAYS_AFTER_ACCESS_ENDS,
                             ),
                         )}
-                        .
+                        .{' '}
+                        {hasAccess(ADMIN)
+                            ? null
+                            : 'Ask an admin to reactivate it.'}
                     </>
                 ) : (
                     <>
                         <strong>Your subscription has ended.</strong> The
-                        instance will be deleted soon.
+                        instance will be deleted soon.{' '}
+                        <a href='mailto:support@getunleash.io?subject=Reactivating my subscription'>
+                            Contact us
+                        </a>{' '}
+                        to keep it.
                     </>
-                )}{' '}
-                <a href='mailto:support@getunleash.io?subject=Reactivating my subscription'>
-                    Contact us
-                </a>{' '}
-                to keep it.
+                )}
             </Typography>
+            {subscriptionAccessEndsAt && hasAccess(ADMIN) ? (
+                <StyledButton
+                    variant='contained'
+                    href={formatApiPath('api/admin/invoices/checkout')}
+                >
+                    Reactivate subscription
+                </StyledButton>
+            ) : null}
         </StyledWarningBar>
     );
 };

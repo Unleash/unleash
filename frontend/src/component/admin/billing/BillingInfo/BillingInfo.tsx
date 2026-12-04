@@ -8,6 +8,7 @@ import { formatApiPath } from 'utils/formatPath';
 import { useDetailedInvoices } from 'hooks/api/getters/useDetailedInvoices/useDetailedInvoices';
 import { formatCurrency } from '../BillingInvoices/BillingInvoice/formatCurrency.js';
 import { BillingInfoSkeleton } from './BillingInfoSkeleton.tsx';
+import { useUiFlag } from 'hooks/useUiFlag';
 const PORTAL_URL = formatApiPath('api/admin/invoices');
 
 type BillingInfoProps = {};
@@ -72,6 +73,7 @@ export const BillingInfo: FC<BillingInfoProps> = () => {
         planCurrency,
         loading: invoicesLoading,
     } = useDetailedInvoices();
+    const subscriptionCancellation = useUiFlag('subscriptionCancellation');
 
     if (instanceStatusLoading || invoicesLoading) {
         return <BillingInfoSkeleton />;
@@ -91,6 +93,10 @@ export const BillingInfo: FC<BillingInfoProps> = () => {
 
     const isPAYG = billing === 'pay-as-you-go';
     const inactive = instanceStatus.state !== InstanceState.ACTIVE;
+    const subscriptionEnded =
+        subscriptionCancellation &&
+        instanceStatus.state === InstanceState.CHURNED &&
+        Boolean(instanceStatus.subscriptionAccessEndsAt);
     const { isCustomBilling } = instanceStatus;
 
     if (isCustomBilling) {
@@ -125,14 +131,16 @@ export const BillingInfo: FC<BillingInfoProps> = () => {
                 </StyledItemValue>
             </StyledRow>
             <StyledDivider />
-            <StyledButton
-                href={`${PORTAL_URL}/${!inactive ? 'portal' : 'checkout'}`}
-                variant={!inactive ? 'outlined' : 'contained'}
-                startIcon={<CreditCardIcon />}
-            >
-                {!inactive ? 'Edit billing details' : 'Add billing details'}
-            </StyledButton>
-            {inactive ? (
+            {subscriptionEnded ? null : (
+                <StyledButton
+                    href={`${PORTAL_URL}/${!inactive ? 'portal' : 'checkout'}`}
+                    variant={!inactive ? 'outlined' : 'contained'}
+                    startIcon={<CreditCardIcon />}
+                >
+                    {!inactive ? 'Edit billing details' : 'Add billing details'}
+                </StyledButton>
+            )}
+            {inactive && !subscriptionEnded ? (
                 <StyledInfoLabel>
                     Once we have received your billing information we will
                     upgrade your trial within 1 business day.

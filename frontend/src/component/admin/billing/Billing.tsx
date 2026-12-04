@@ -13,6 +13,7 @@ import { BillingInfo } from './BillingInfo/BillingInfo.tsx';
 import {
     CancelledSubscriptionNotice,
     CancelSubscription,
+    EndedSubscriptionNotice,
 } from './SubscriptionCancellation/SubscriptionCancellation.tsx';
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig.ts';
 import { TrialUpsell } from './TrialUpsell/TrialUpsell.tsx';
@@ -97,6 +98,7 @@ export const Billing = () => {
                     <BillingInvoices />
                     <StyledSideColumn>
                         <CancelledSubscriptionNotice />
+                        <EndedSubscriptionNotice />
                         <BillingInfo />
                         <CancelSubscription />
                     </StyledSideColumn>

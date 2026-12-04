@@ -28,6 +28,18 @@ describe('findOutdatedSDKs', () => {
         expect(result).toEqual([]);
     });
 
+    it('flags Rust SDK versions below 0.18.0', () => {
+        const sdkVersions = [
+            'unleash-rust-sdk:0.17.1',
+            'unleash-rust-sdk:0.18.0',
+            'unleash-rust-sdk:0.18.1',
+        ];
+
+        expect(findOutdatedSDKs(sdkVersions)).toEqual([
+            'unleash-rust-sdk:0.17.1',
+        ]);
+    });
+
     it('should handle and remove duplicate SDK versions', () => {
         const sdkVersions = [
             'unleash-client-node:3.8.0',

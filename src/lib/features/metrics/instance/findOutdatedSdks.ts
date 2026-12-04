@@ -22,6 +22,7 @@ const config: SDKConfig = {
     'unleash-ruby-sdk': '6.3.1',
     'unleash-dotnet-sdk': '5.3.0',
     'unleash-php-sdk': '2.9.1',
+    'unleash-rust-sdk': '0.18.0',
 };
 
 export const isOutdatedSdk = (sdkVersion: string | null): boolean => {

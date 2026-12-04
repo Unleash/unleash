@@ -9,6 +9,10 @@ on:
       shards:
         type: string
         default: '["1/1"]'
+      runs-on:
+        description: Runner label for the jobs, so callers can use their own runners.
+        type: string
+        default: 'ubuntu-latest'
   push:
     branches:
       - main
@@ -16,7 +20,7 @@ on:
       - coverage/**
 jobs:
   build:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on || 'ubuntu-latest' }}
     name: build (shard ${{ matrix.shard }})
     strategy:
       fail-fast: false

@@ -6,11 +6,15 @@ on:
       working-directory:
         type: string
         default: '.'
+      runs-on:
+        description: Runner label for the jobs, so callers can use their own runners.
+        type: string
+        default: 'ubuntu-latest'
   workflow_dispatch:
 
 jobs:
   checks:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on || 'ubuntu-latest' }}
     name: lint & types
     defaults:
       run:
@@ -30,7 +34,7 @@ jobs:
       - run: pnpm run ts:check # TODO: optimize
 
   test:
-    runs-on: ubuntu-latest
+    runs-on: ${{ inputs.runs-on || 'ubuntu-latest' }}
     name: test (shard ${{ matrix.shard }})
     strategy:
       fail-fast: false

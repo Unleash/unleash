@@ -15,7 +15,7 @@ import {
     type ISlackAppPendingConnection,
     type SlackAppCallbackBody,
     SlackAppInstallError,
-} from './slack-app-install-service.js';
+} from './slack-app-integration-service.js';
 
 type NoParams = Record<string, never>;
 
@@ -36,7 +36,7 @@ const errorPath = (project: string | undefined, errorMsg: string): string =>
     `${integrationsPath(project)}/create/slack-app?${new URLSearchParams({ errorMsg })}`;
 
 export class SlackAppIntegrationController extends Controller {
-    private slackAppInstallService: IUnleashServices['slackAppInstallService'];
+    private slackAppIntegrationService: IUnleashServices['slackAppIntegrationService'];
 
     private accessService: IUnleashServices['accessService'];
 
@@ -47,16 +47,18 @@ export class SlackAppIntegrationController extends Controller {
     constructor(
         config: IUnleashConfig,
         {
-            slackAppInstallService,
+            slackAppIntegrationService,
             accessService,
             privateProjectChecker,
         }: Pick<
             IUnleashServices,
-            'slackAppInstallService' | 'accessService' | 'privateProjectChecker'
+            | 'slackAppIntegrationService'
+            | 'accessService'
+            | 'privateProjectChecker'
         >,
     ) {
         super(config);
-        this.slackAppInstallService = slackAppInstallService;
+        this.slackAppIntegrationService = slackAppIntegrationService;
         this.accessService = accessService;
         this.privateProjectChecker = privateProjectChecker;
         this.baseUriPath = config.server.baseUriPath;
@@ -80,7 +82,7 @@ export class SlackAppIntegrationController extends Controller {
             await this.verifyPermissions(req.user, project);
 
             const { connectUrl, connection } =
-                await this.slackAppInstallService.startInstall(
+                await this.slackAppIntegrationService.startInstall(
                     parameters,
                     project,
                     this.unleashUrlFromPage(site, unleashUrl),
@@ -108,14 +110,14 @@ export class SlackAppIntegrationController extends Controller {
         delete req.session.slackAppInstall;
 
         try {
-            connection = this.slackAppInstallService.verifyConnection(
+            connection = this.slackAppIntegrationService.verifyConnection(
                 connection,
                 req.body.state,
             );
             await this.verifyPermissions(req.user, connection.projectId);
 
             const integrationId =
-                await this.slackAppInstallService.completeInstall(
+                await this.slackAppIntegrationService.completeInstall(
                     connection,
                     req.body,
                     req.audit,

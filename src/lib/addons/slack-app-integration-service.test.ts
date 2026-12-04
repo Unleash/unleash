@@ -5,8 +5,8 @@ import { createTestConfig } from '../../test/config/test-config.js';
 import {
     type ISlackAppPendingConnection,
     type SlackAppCallbackBody,
-    SlackAppInstallService,
-} from './slack-app-install-service.js';
+    SlackAppIntegrationService,
+} from './slack-app-integration-service.js';
 import { sealForInstance } from './slack-app-fake-broker.js';
 
 const BROKER_URL = 'https://broker.example.com';
@@ -19,7 +19,7 @@ const slackConnection = {
 const createService = ({ enabled = true } = {}) => {
     const saved: (IAddonDto & { projectId?: string })[] = [];
     let now = Date.parse('2026-10-29T12:00:00Z');
-    const service = new SlackAppInstallService(
+    const service = new SlackAppIntegrationService(
         {
             addonService: {
                 createAddon: async (addon, _auditUser, projectId) => {
@@ -65,7 +65,7 @@ const brokerCallback = (
 };
 
 const complete = async (
-    service: SlackAppInstallService,
+    service: SlackAppIntegrationService,
     connection: ISlackAppPendingConnection | undefined,
     callback: SlackAppCallbackBody,
 ) =>

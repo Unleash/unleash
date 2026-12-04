@@ -31,7 +31,7 @@ export interface ISlackAppPendingConnection {
     expiresAt: number;
 }
 
-export class SlackAppInstallService {
+export class SlackAppIntegrationService {
     private addonService: Pick<AddonService, 'createAddon'>;
 
     private flagResolver: IFlagResolver;
@@ -45,7 +45,7 @@ export class SlackAppInstallService {
     constructor(
         {
             addonService,
-        }: { addonService: SlackAppInstallService['addonService'] },
+        }: { addonService: SlackAppIntegrationService['addonService'] },
         {
             flagResolver,
             server,

@@ -6,6 +6,7 @@ import { SelectPopover } from 'component/common/SelectPopover/SelectPopover.tsx'
 import { FeatureStrategySegmentList } from 'component/feature/FeatureStrategy/FeatureStrategySegment/FeatureStrategySegmentList';
 import { SegmentDocsStrategyWarning } from 'component/segments/SegmentDocs';
 import { useSegmentLimits } from 'hooks/api/getters/useSegmentLimits/useSegmentLimits';
+import { useAssignableSegments } from 'hooks/api/getters/useSegments/useAssignableSegments.ts';
 import { Box, Button, styled, Typography, useTheme } from '@mui/material';
 import AddIcon from '@mui/icons-material/Add';
 import OpenInNew from '@mui/icons-material/OpenInNew';
@@ -19,7 +20,6 @@ const pluralize = (count: number, noun: string) =>
 interface IFeatureStrategySegmentProps {
     segments: ISegment[];
     setSegments: React.Dispatch<React.SetStateAction<ISegment[]>>;
-    availableSegments: ISegment[];
 }
 
 const StyledBox = styled(Box)(({ theme }) => ({
@@ -96,10 +96,10 @@ const NoSegmentsConfigured = () => {
 export const FeatureStrategySegment = ({
     segments: selectedSegments,
     setSegments: setSelectedSegments,
-    availableSegments,
 }: IFeatureStrategySegmentProps) => {
     const theme = useTheme();
     const titleId = useId();
+    const { segments: availableSegments = [] } = useAssignableSegments();
     const addSegmentButtonRef = useRef<HTMLButtonElement>(null);
     const [addSegmentAnchor, setAddSegmentAnchor] =
         useState<HTMLButtonElement | null>(null);

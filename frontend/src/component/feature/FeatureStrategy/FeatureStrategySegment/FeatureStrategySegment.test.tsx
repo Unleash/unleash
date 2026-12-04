@@ -22,50 +22,52 @@ const availableSegments = [1, 2, 3].map(segment);
 
 const SegmentPicker = ({
     initialSegments = [],
-    availableSegments: available = availableSegments,
 }: {
     initialSegments?: ISegment[];
-    availableSegments?: ISegment[];
 }) => {
     const [segments, setSegments] = useState<ISegment[]>(initialSegments);
     return (
-        <FeatureStrategySegment
-            segments={segments}
-            setSegments={setSegments}
-            availableSegments={available}
-        />
+        <FeatureStrategySegment segments={segments} setSegments={setSegments} />
     );
 };
 
-test('an instance without segments points to creating one instead of picking', () => {
-    render(<SegmentPicker availableSegments={[]} />, {
+test('an instance without segments points to creating one instead of picking', async () => {
+    testServerRoute(server, '/api/admin/segments', { segments: [] });
+    render(<SegmentPicker />, {
         permissions: [{ permission: 'CREATE_SEGMENT' }],
     });
 
     expect(
-        screen.queryByRole('button', { name: 'Add segment' }),
-    ).not.toBeInTheDocument();
-    expect(
-        screen.getByText(
+        await screen.findByText(
             'No segments configured. Save an audience once and reuse it across flags.',
         ),
     ).toBeInTheDocument();
+    expect(
+        screen.queryByRole('button', { name: 'Add segment' }),
+    ).not.toBeInTheDocument();
     expect(
         screen.getByRole('link', { name: 'Create segment' }),
     ).toBeInTheDocument();
 });
 
 test('reaching the strategy segment limit warns and blocks further segments', async () => {
+    testServerRoute(server, '/api/admin/segments', {
+        segments: availableSegments,
+    });
     testServerRoute(server, '/api/admin/ui-config', {
         resourceLimits: { strategySegments: 1 },
     });
     render(<SegmentPicker />);
-    await userEvent.click(screen.getByRole('button', { name: 'Add segment' }));
+    await userEvent.click(
+        await screen.findByRole('button', { name: 'Add segment' }),
+    );
     const limitWarning = 'Max 1 segments per strategy.';
 
     expect(screen.queryByText(limitWarning)).not.toBeInTheDocument();
 
-    await userEvent.click(screen.getByRole('option', { name: /segment-1/ }));
+    await userEvent.click(
+        await screen.findByRole('option', { name: /segment-1/ }),
+    );
     expect(await screen.findByText(limitWarning)).toBeInTheDocument();
 
     await userEvent.click(screen.getByRole('option', { name: /segment-2/ }));
@@ -79,6 +81,9 @@ test('reaching the strategy segment limit warns and blocks further segments', as
 });
 
 test('deleting a segment chip with the keyboard keeps focus on a neighbouring chip, and on the add segment button when none are left', async () => {
+    testServerRoute(server, '/api/admin/segments', {
+        segments: availableSegments,
+    });
     render(<SegmentPicker initialSegments={availableSegments} />);
 
     screen.getByRole('button', { name: 'segment-3' }).focus();

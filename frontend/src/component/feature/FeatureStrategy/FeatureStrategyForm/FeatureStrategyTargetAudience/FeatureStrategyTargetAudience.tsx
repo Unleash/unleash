@@ -9,13 +9,11 @@ import {
     alpha,
 } from '@mui/material';
 import type { StrategyFormState } from 'interfaces/strategy';
-import type { ISegment } from 'interfaces/segment';
 import { FeatureStrategySegment } from 'component/feature/FeatureStrategy/FeatureStrategySegment/FeatureStrategySegment';
 import { FeatureStrategyConstraintAccordionList } from '../../FeatureStrategyConstraints/FeatureStrategyConstraintAccordionList/FeatureStrategyConstraintAccordionList.tsx';
 import { useFeatureStrategyConstraints } from '../../FeatureStrategyConstraints/useFeatureStrategyConstraints.ts';
+import { useFeatureStrategySegments } from '../../FeatureStrategySegment/useFeatureStrategySegments.ts';
 import { ConstraintSeparator } from 'component/common/ConstraintsList/ConstraintSeparator/ConstraintSeparator';
-import { useAssignableSegments } from 'hooks/api/getters/useSegments/useAssignableSegments.ts';
-import { useSegmentsMap } from 'hooks/api/getters/useSegments/useSegmentsMap.ts';
 
 export type TargetAudience = 'everyone' | 'subset';
 
@@ -101,27 +99,6 @@ export const FeatureStrategyTargetAudience = <T extends StrategyFormState>({
     targetAudience,
     onTargetAudienceChange,
 }: FeatureStrategyTargetAudienceProps<T>) => {
-    const { segments: assignableSegments = [] } = useAssignableSegments();
-    const segmentMap = useSegmentsMap();
-
-    const resolveSegments = (ids: number[]) =>
-        ids
-            .map((id) => segmentMap.get(id))
-            .filter((s): s is ISegment => Boolean(s));
-
-    const segments = resolveSegments(strategy.segments || []);
-
-    const setSegments: React.Dispatch<React.SetStateAction<ISegment[]>> = (
-        action,
-    ) => {
-        setStrategy((prev) => {
-            const prevSegments = resolveSegments(prev.segments || []);
-            const next =
-                typeof action === 'function' ? action(prevSegments) : action;
-            return { ...prev, segments: next.map((s) => s.id) };
-        });
-    };
-
     const hasSegments = (strategy.segments?.length ?? 0) > 0;
     const hasConstraints = (strategy.constraints?.length ?? 0) > 0;
     const combinedTargeting = hasSegments && hasConstraints;
@@ -129,6 +106,10 @@ export const FeatureStrategyTargetAudience = <T extends StrategyFormState>({
     const everyoneDescriptionId = useId();
     const subsetDescriptionId = useId();
 
+    const [segments, setSegments] = useFeatureStrategySegments(
+        strategy,
+        setStrategy,
+    );
     const [constraints, setConstraints] = useFeatureStrategyConstraints(
         strategy,
         setStrategy,
@@ -195,7 +176,6 @@ export const FeatureStrategyTargetAudience = <T extends StrategyFormState>({
                         <FeatureStrategySegment
                             segments={segments}
                             setSegments={setSegments}
-                            availableSegments={assignableSegments}
                         />
                     </StyledRow>
                     {combinedTargeting ? (

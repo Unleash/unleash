@@ -12,10 +12,15 @@ import {
 } from '../../../test/e2e/helpers/app.utils.js';
 import {
     type IUnleashTest,
+    setupAppWithAuth,
     setupAppWithCustomConfig,
 } from '../../../test/e2e/helpers/test-helper.js';
 import type { StrategiesUsingSegment } from './segment-service-interface.js';
-import type { IFeatureOverview, IUser } from '../../types/index.js';
+import {
+    type IFeatureOverview,
+    type IUser,
+    SKIP_CHANGE_REQUEST,
+} from '../../types/index.js';
 import { DEFAULT_ENV } from '../../server-impl.js';
 import { FEATURE_STRATEGY_UPDATE } from '../../events/index.js';
 
@@ -1275,6 +1280,79 @@ describe('detect strategy usage in change requests', () => {
         const segmentsAfter = await enterpriseFetchSegments();
         expect(segmentsAfter).toMatchObject([
             { usedInFeatures: 0, usedInProjects: 0 },
+        ]);
+    });
+});
+
+describe('updating strategy segments where change requests are required', () => {
+    let editorApp: IUnleashTest;
+    let editor: IUser;
+
+    const setUpStrategyAndSegment = async () => {
+        const { body: segment } = await app.createSegment({
+            name: 'S1',
+            constraints: [],
+        });
+        const flag = mockFeatureFlag();
+        await createFeatureFlag(app, flag);
+        await addStrategyToFeatureEnv(
+            app,
+            { ...flag.strategies[0] },
+            DEFAULT_ENV,
+            flag.name,
+        );
+        const [strategy] = await fetchFeatureStrategies(flag.name);
+
+        await db.rawDatabase('change_request_settings').insert({
+            project: 'default',
+            environment: DEFAULT_ENV,
+        });
+
+        return { segment, strategy };
+    };
+
+    beforeAll(async () => {
+        editorApp = await setupAppWithAuth(db.stores, {}, db.rawDatabase);
+        const { body } = await editorApp.request
+            .post('/auth/demo/login')
+            .send({ email: 'editor@getunleash.io' })
+            .expect(200);
+        editor = body;
+    });
+
+    afterAll(async () => {
+        await editorApp.destroy();
+        await db.stores.userStore.delete(editor.id);
+    });
+
+    afterEach(async () => {
+        await db.rawDatabase('change_request_settings').del();
+    });
+
+    test('should reject segment changes from a user who cannot skip change requests', async () => {
+        const { segment, strategy } = await setUpStrategyAndSegment();
+
+        const { body } = await editorApp.request
+            .post(`${SEGMENTS_BASE_PATH}/strategies`)
+            .send({
+                strategyId: strategy.id,
+                segmentIds: [segment.id],
+                projectId: 'default',
+                environmentId: DEFAULT_ENV,
+            })
+            .expect(403);
+
+        expect(body.message).toContain(SKIP_CHANGE_REQUEST);
+        expect(await fetchSegmentsByStrategy(strategy.id)).toEqual([]);
+    });
+
+    test('should apply segment changes from a user who can skip change requests', async () => {
+        const { segment, strategy } = await setUpStrategyAndSegment();
+
+        await addSegmentsToStrategy([segment.id], strategy.id);
+
+        expect(collectIds(await fetchSegmentsByStrategy(strategy.id))).toEqual([
+            segment.id,
         ]);
     });
 });

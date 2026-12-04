@@ -787,16 +787,23 @@ export class FeatureToggleService {
     }
 
     // updateStrategy would rewrite the whole row and undo a concurrent edit
+    /** @deprecated Only called from POST /api/admin/segments/strategies. Remove when that endpoint is removed (Unleash v10). */
     async setStrategySegments(
         id: string,
         segmentIds: number[],
         auditUser: IAuditUser,
+        user?: IUser,
     ): Promise<void> {
         const previousSegments = await this.segmentService.getByStrategy(id);
         if (arraysHaveSameItems(collectIds(previousSegments), segmentIds)) {
             return;
         }
         const strategy = await this.featureStrategiesStore.getStrategyById(id);
+        await this.stopWhenChangeRequestsEnabled(
+            strategy.projectId,
+            strategy.environment,
+            user,
+        );
         await this.segmentService.updateStrategySegments(id, segmentIds);
         const segments = await this.segmentService.getByStrategy(id);
         await this.eventService.storeEventsOrThrow([

@@ -119,11 +119,12 @@ export class SegmentsController extends Controller {
             middleware: [
                 openApiService.validPath({
                     tags: ['Segments'],
+                    deprecated: true, // todo: remove in Unleash 10
                     release: { stable: '5.5.0' },
                     operationId: 'getSegmentsByStrategyId',
                     summary: 'Get strategy segments',
                     description:
-                        "Retrieve all segments that are referenced by the specified strategy. Returns an empty list of segments if the strategy ID doesn't exist.",
+                        "Retrieve all segments that are referenced by the specified strategy. Returns an empty list of segments if the strategy ID doesn't exist. This endpoint is deprecated. Get segments for a strategy via the regular strategy get endpoints.",
                     responses: {
                         200: createResponseSchema('segmentsSchema'),
                     },
@@ -139,8 +140,9 @@ export class SegmentsController extends Controller {
             middleware: [
                 openApiService.validPath({
                     summary: 'Update strategy segments',
+                    deprecated: true, // todo: remove in Unleash 10
                     description:
-                        'Sets the segments of the strategy specified to be exactly the ones passed in the payload. Any segments that were used by the strategy before will be removed if they are not in the provided list of segments.',
+                        'Sets the segments of the strategy specified to be exactly the ones passed in the payload. Any segments that were used by the strategy before will be removed if they are not in the provided list of segments. This endpoint is deprecated. Update segments belonging to a strategy via the regular strategy update endpoints.',
                     tags: ['Strategies'],
                     release: { stable: '5.5.0' },
                     operationId: 'updateFeatureStrategySegments',
@@ -395,7 +397,12 @@ export class SegmentsController extends Controller {
         }
 
         await this.transactionalFeatureToggleService.transactional((service) =>
-            service.setStrategySegments(strategyId, segmentIds, req.audit),
+            service.setStrategySegments(
+                strategyId,
+                segmentIds,
+                req.audit,
+                req.user,
+            ),
         );
 
         this.openApiService.respondWithValidation(

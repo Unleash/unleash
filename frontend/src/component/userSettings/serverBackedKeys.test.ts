@@ -1,5 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { findServerBackedKey, isServerBackedKey } from './serverBackedKeys.ts';
+import {
+    findServerBackedKey,
+    isServerBackedKey,
+    serverBackedKeys,
+} from './serverBackedKeys.ts';
 
 const withoutDefaults = (keys: (string | RegExp)[]) =>
     keys.map((key) => ({ key, defaultValue: undefined }));
@@ -95,5 +99,25 @@ describe('findServerBackedKey', () => {
 
     test('finds nothing for a key that is not server backed', () => {
         expect(findServerBackedKey(keys, 'local-only')).toBeUndefined();
+    });
+});
+
+describe('serverBackedKeys', () => {
+    const keyNames = serverBackedKeys.flatMap(({ key }) =>
+        typeof key === 'string' ? [key] : [],
+    );
+
+    test('has no key listed twice', () => {
+        const keys = serverBackedKeys.map(({ key }) => String(key));
+
+        expect(new Set(keys).size).toBe(keys.length);
+    });
+
+    test.each(keyNames)('has only one entry matching %s', (keyName) => {
+        const matchingEntries = serverBackedKeys.filter((entry) =>
+            isServerBackedKey([entry], keyName),
+        );
+
+        expect(matchingEntries).toHaveLength(1);
     });
 });

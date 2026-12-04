@@ -23,4 +23,20 @@ export const isServerBackedKey = (
     key: string,
 ): boolean => findServerBackedKey(serverBackedKeys, key) !== undefined;
 
-export const serverBackedKeys: ServerBackedKey[] = [];
+export const serverBackedSettings = {
+    newNavigation: {
+        optIn: { key: 'new-navigation:v1', defaultValue: false },
+        optInPopupDismissed: {
+            key: 'new-navigation-popup-dismissed:v1',
+            defaultValue: false,
+        },
+        switchBackPopupDismissed: {
+            key: 'new-navigation-switch-back-popup-dismissed:v1',
+            defaultValue: false,
+        },
+    },
+} as const satisfies Record<string, Record<string, ServerBackedKey>>;
+
+export const serverBackedKeys: ServerBackedKey[] = Object.values(
+    serverBackedSettings,
+).flatMap((domain) => Object.values(domain));

@@ -4,7 +4,7 @@ import userEvent from '@testing-library/user-event';
 import { render } from 'utils/testRenderer';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
 import { getLocalStorageItem } from 'utils/storage';
-import { setNewNavigationEnabled } from 'hooks/useNewNavigation';
+import { enableNewNavigation } from 'utils/testNewNavigation';
 import { HEADER_USER_AVATAR } from 'utils/testIds';
 import { mockUserWithSplash } from 'component/onboarding/floatingChecklist/onboardingChecklistTestServer.ts';
 import { LayoutPicker } from './LayoutPicker.tsx';
@@ -19,7 +19,7 @@ test('records visited pages in the new navigation', async () => {
     testServerRoute(server, '/api/admin/ui-config', {
         flags: { improvedSidebarNavigation: true },
     });
-    setNewNavigationEnabled(true);
+    enableNewNavigation();
     render(<LayoutPicker>content</LayoutPicker>, {
         route: '/projects/default',
     });
@@ -102,7 +102,7 @@ test('keeps the new navigation after a reload once opted in from the avatar menu
 
 test('switches back to the classic navigation from the settings menu', async () => {
     setupNewNavigationAvailable();
-    setNewNavigationEnabled(true);
+    enableNewNavigation();
     render(<LayoutPicker>content</LayoutPicker>);
 
     await userEvent.click(
@@ -188,7 +188,7 @@ test('keeps the new navigation popup closed after a reload once dismissed', asyn
 
 test('switches back to the classic navigation from the switch back popup', async () => {
     setupNewNavigationAvailable();
-    setNewNavigationEnabled(true);
+    enableNewNavigation();
     render(<LayoutPicker>content</LayoutPicker>);
 
     await userEvent.click(
@@ -206,7 +206,7 @@ test('switches back to the classic navigation from the switch back popup', async
 
 test('keeps the switch back popup closed after a reload once dismissed', async () => {
     setupNewNavigationAvailable();
-    setNewNavigationEnabled(true);
+    enableNewNavigation();
     const { unmount } = render(<LayoutPicker>content</LayoutPicker>);
     const popup = await switchBackPopup();
     await userEvent.click(

@@ -4,12 +4,12 @@ import { getLocalStorageItem, setLocalStorageItem } from './storage.js';
 
 type Update<T> = T | ((previousValue: T) => T);
 
-type UserSettingOptions = {
+export type UserSettingOptions = {
     isServerBacked: boolean;
     timeToLive?: number;
 };
 
-export const createUserSetting = <T extends object | string>(
+export const createUserSetting = <T extends object | string | boolean>(
     key: string,
     defaultValue: T,
     { isServerBacked, timeToLive }: UserSettingOptions,

@@ -1,7 +1,14 @@
 import { useSyncExternalStore } from 'react';
 import { useUiFlag } from 'hooks/useUiFlag';
-import { basePath } from 'utils/formatPath';
-import { getLocalStorageItem, setLocalStorageItem } from 'utils/storage';
+import {
+    createUserSetting,
+    type UserSettingOptions,
+} from 'utils/createUserSetting';
+import { toLocalStorageName } from 'utils/localStorageName';
+import { getLocalStorageItem } from 'utils/storage';
+import { serverBackedSettings } from 'component/userSettings/serverBackedKeys';
+
+type ServerBackedOption = Pick<UserSettingOptions, 'isServerBacked'>;
 
 const listeners = new Set<() => void>();
 
@@ -18,10 +25,18 @@ const notify = () => {
     }
 };
 
-const storedFlag = (key: string) => ({
-    read: () => getLocalStorageItem<boolean>(key) === true,
-    set: (value: boolean) => {
-        setLocalStorageItem(key, value);
+type BooleanSetting = { key: string; defaultValue: boolean };
+
+export const readStoredBoolean = ({ key, defaultValue }: BooleanSetting) => {
+    const storedValue = getLocalStorageItem<unknown>(toLocalStorageName(key));
+    return typeof storedValue === 'boolean' ? storedValue : defaultValue;
+};
+
+const storedFlag = (setting: BooleanSetting) => ({
+    read: () => readStoredBoolean(setting),
+    set: (value: boolean, options: ServerBackedOption) => {
+        const { key, defaultValue } = setting;
+        createUserSetting<boolean>(key, defaultValue, options).setValue(value);
         notify();
     },
 });
@@ -31,29 +46,29 @@ type StoredFlag = ReturnType<typeof storedFlag>;
 const useStoredFlag = (flag: StoredFlag) =>
     useSyncExternalStore(subscribe, flag.read);
 
-const storedOptIn = storedFlag(`${basePath}:unleash-newNavigation`);
-const storedOptInPopupDismissed = storedFlag(
-    `${basePath}:unleash-newNavigationPopupDismissed`,
-);
+const { newNavigation } = serverBackedSettings;
+
+const storedOptIn = storedFlag(newNavigation.optIn);
+const storedOptInPopupDismissed = storedFlag(newNavigation.optInPopupDismissed);
 const storedSwitchBackPopupDismissed = storedFlag(
-    `${basePath}:unleash-newNavigationSwitchBackPopupDismissed`,
+    newNavigation.switchBackPopupDismissed,
 );
 
-export const setNewNavigationEnabled = (enabled: boolean) => {
+export const setNewNavigationEnabled = (
+    enabled: boolean,
+    options: ServerBackedOption,
+) => {
     if (enabled) {
-        storedOptInPopupDismissed.set(true);
+        storedOptInPopupDismissed.set(true, options);
     }
-    storedOptIn.set(enabled);
+    storedOptIn.set(enabled, options);
 };
-
-const dismissOptInPopup = () => storedOptInPopupDismissed.set(true);
-
-const dismissSwitchBackPopup = () => storedSwitchBackPopupDismissed.set(true);
 
 type NewNavigationState = 'unavailable' | 'classic' | 'new';
 
 export const useNewNavigation = () => {
     const available = Boolean(useUiFlag('improvedSidebarNavigation'));
+    const isServerBacked = Boolean(useUiFlag('userSettings'));
     const optedIn = useStoredFlag(storedOptIn);
     const optInPopupDismissed = useStoredFlag(storedOptInPopupDismissed);
     const switchBackPopupDismissed = useStoredFlag(
@@ -68,10 +83,13 @@ export const useNewNavigation = () => {
 
     return {
         navigation,
-        setEnabled: setNewNavigationEnabled,
+        setEnabled: (enabled: boolean) =>
+            setNewNavigationEnabled(enabled, { isServerBacked }),
         showOptInPopup: navigation === 'classic' && !optInPopupDismissed,
-        dismissOptInPopup,
+        dismissOptInPopup: () =>
+            storedOptInPopupDismissed.set(true, { isServerBacked }),
         showSwitchBackPopup: navigation === 'new' && !switchBackPopupDismissed,
-        dismissSwitchBackPopup,
+        dismissSwitchBackPopup: () =>
+            storedSwitchBackPopupDismissed.set(true, { isServerBacked }),
     };
 };

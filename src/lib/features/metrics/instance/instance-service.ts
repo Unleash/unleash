@@ -32,7 +32,8 @@ import type { Logger } from '../../../logger.js';
 import { findOutdatedSDKs, isOutdatedSdk } from './findOutdatedSdks.js';
 import type { OutdatedSdksSchema } from '../../../openapi/spec/outdated-sdks-schema.js';
 import { CLIENT_REGISTERED } from '../../../metric-events.js';
-import { NotFoundError } from '../../../error/index.js';
+import { BadDataError, NotFoundError } from '../../../error/index.js';
+import { isValidApplicationName } from '../../../util/application-name.js';
 import type { ClientMetricsSchema, PartialSome } from '../../../server-impl.js';
 
 export default class ClientInstanceService {
@@ -98,12 +99,32 @@ export default class ClientInstanceService {
         );
     }
 
-    private updateSeenClient = (data: IClientApp) => {
+    private updateSeenClient = (data: IClientApp): boolean => {
+        if (!isValidApplicationName(data.appName)) {
+            return false;
+        }
+        const invalidField = Object.entries(data).find(
+            ([, value]) => typeof value === 'string' && value.includes('\0'),
+        )?.[0];
+        const fieldWithNul =
+            invalidField ??
+            (data.projects?.some((project) => project.includes('\0'))
+                ? 'projects'
+                : undefined);
+        if (fieldWithNul) {
+            this.logger.info(
+                'Skipping client registration containing a NUL character',
+                { field: fieldWithNul },
+            );
+            return false;
+        }
+
         const current = this.seenClients[this.clientKey(data)];
         this.seenClients[this.clientKey(data)] = {
             ...current,
             ...data,
         };
+        return true;
     };
 
     public async registerInstance(
@@ -122,7 +143,9 @@ export default class ClientInstanceService {
     public registerFrontendClient(data: IFrontendClientApp): void {
         data.createdBy = SYSTEM_USER.username!;
 
-        this.updateSeenClient(data);
+        if (!this.updateSeenClient(data)) {
+            return;
+        }
 
         // feed client_sdk_versions for frontend SDKs
         const recordSdkFlavorMetrics = this.flagResolver.isEnabled(
@@ -150,6 +173,9 @@ export default class ClientInstanceService {
         clientIp: string,
         environment: string,
     ): Promise<void> {
+        if (!isValidApplicationName(data.appName)) {
+            return;
+        }
         const value = await clientRegisterSchema.validateAsync(data);
         value.clientIp = clientIp;
         value.createdBy = SYSTEM_USER.username!;
@@ -158,7 +184,9 @@ export default class ClientInstanceService {
         const existing = this.seenClients[this.clientKey(value)];
         value.environment = existing?.environment ?? environment; // existing or from the authenticated API token
 
-        this.updateSeenClient(value);
+        if (!this.updateSeenClient(value)) {
+            return;
+        }
         this.eventBus.emit(CLIENT_REGISTERED, value);
 
         if (value.sdkVersion && value.sdkVersion.indexOf(':') > -1) {
@@ -321,7 +349,7 @@ export default class ClientInstanceService {
                 return found || { name, notFound: true };
             }),
             links: {
-                self: `/api/applications/${application.appName}`,
+                self: `/api/applications/${encodeURIComponent(application.appName)}`,
             },
         };
     }
@@ -370,6 +398,9 @@ export default class ClientInstanceService {
     }
 
     async createApplication(input: IApplication): Promise<void> {
+        if (!isValidApplicationName(input.appName)) {
+            throw new BadDataError('Invalid application name');
+        }
         await this.clientApplicationsStore.upsert(input);
     }
 

@@ -1,4 +1,5 @@
 import type { Logger } from '../../../logger.js';
+import { isValidApplicationName } from '../../../util/application-name.js';
 import type { IFlagResolver, IUnleashConfig } from '../../../types/index.js';
 import type { ISdkHeartbeat, IUnleashStores } from '../../../types/index.js';
 import type { ToggleMetricsSummary } from '../../../types/models/metrics.js';
@@ -242,7 +243,15 @@ export default class ClientMetricsServiceV2 {
     }
 
     async registerBulkMetrics(metrics: IClientMetricsEnv[]): Promise<void> {
-        const siftedMetrics = await this.siftMetrics(metrics);
+        const validMetrics = metrics.filter(({ appName }) =>
+            isValidApplicationName(appName),
+        );
+        if (validMetrics.length !== metrics.length) {
+            this.logger.info(
+                `Skipping ${metrics.length - validMetrics.length} metrics with invalid application names`,
+            );
+        }
+        const siftedMetrics = await this.siftMetrics(validMetrics);
         if (siftedMetrics.length === 0) return;
 
         this.unsavedMetrics = collapseHourlyMetrics([
@@ -294,6 +303,10 @@ export default class ClientMetricsServiceV2 {
         _clientIp: string,
         environment: string,
     ): Promise<void> {
+        if (!isValidApplicationName(data.appName)) {
+            this.logger.info('Skipping metrics with invalid application name');
+            return;
+        }
         const value = await clientMetricsSchema.validateAsync(data);
 
         if (data.sdkVersion) {

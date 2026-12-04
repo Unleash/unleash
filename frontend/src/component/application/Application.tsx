@@ -1,5 +1,6 @@
 /* eslint react/no-multi-comp:off */
 import type React from 'react';
+import { displayApplicationName } from 'utils/displayApplicationName';
 import { Fragment, type ReactNode, useContext, useState } from 'react';
 import {
     Box,
@@ -134,7 +135,7 @@ export const Application = () => {
             </div>
         );
     } else if (!application) {
-        return <p>Application ({appName}) not found</p>;
+        return <p>Application ({displayApplicationName(appName)}) not found</p>;
     }
 
     const tabs: Tab[] = [
@@ -169,7 +170,7 @@ export const Application = () => {
                 <PageContent>
                     <Title>
                         <PageHeader
-                            title={appName}
+                            title={displayApplicationName(appName)}
                             subtitle={
                                 applicationOverview
                                     ? `Created ${formatDate(createdAt)}`

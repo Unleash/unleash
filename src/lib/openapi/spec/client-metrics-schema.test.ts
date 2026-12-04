@@ -61,19 +61,12 @@ test('clientMetricsSchema is valid when bucket is null', () => {
     ).toBeUndefined();
 });
 
-test('clientMetricsSchema requires a non-empty appName', () => {
+test('clientMetricsSchema leaves empty appName handling to request intake', () => {
     expect(
         validateSchema('#/components/schemas/clientMetricsSchema', {
             appName: '',
         }),
-    ).toMatchObject({
-        errors: [
-            expect.objectContaining({
-                instancePath: '/appName',
-                keyword: 'minLength',
-            }),
-        ],
-    });
+    ).toBeUndefined();
 });
 
 test('clientMetricsSchema should fail when required field is missing', () => {

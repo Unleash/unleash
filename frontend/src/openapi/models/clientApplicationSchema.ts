@@ -9,10 +9,7 @@ import type { ClientApplicationSchemaStarted } from './clientApplicationSchemaSt
  * A client application is an instance of one of our SDKs
  */
 export interface ClientApplicationSchema {
-    /**
-     * An identifier for the app that uses the sdk, should be static across SDK restarts
-     * @minLength 1
-     */
+    /** Application names must contain 1–255 Unicode code points and cannot be blank or contain NUL or unpaired UTF-16 surrogates. Punctuation is allowed. Bulk telemetry skips items with invalid application names. */
     appName: string;
     /** A unique identifier identifying the instance of the application running the SDK. Often changes based on execution environment. For instance: two pods in Kubernetes will have two different instanceIds */
     instanceId?: string;

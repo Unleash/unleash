@@ -1,4 +1,5 @@
 import type { FromSchema } from 'json-schema-to-ts';
+import { applicationNameSchema } from '../util/application-name-schema.js';
 
 export const clientApplicationSchema = {
     $id: '#/components/schemas/clientApplicationSchema',
@@ -6,13 +7,7 @@ export const clientApplicationSchema = {
     required: ['appName', 'interval', 'started', 'strategies'],
     description: 'A client application is an instance of one of our SDKs',
     properties: {
-        appName: {
-            description:
-                'An identifier for the app that uses the sdk, should be static across SDK restarts',
-            type: 'string',
-            minLength: 1,
-            example: 'example-app',
-        },
+        appName: applicationNameSchema,
         instanceId: {
             description:
                 'A unique identifier identifying the instance of the application running the SDK. Often changes based on execution environment. For instance: two pods in Kubernetes will have two different instanceIds',

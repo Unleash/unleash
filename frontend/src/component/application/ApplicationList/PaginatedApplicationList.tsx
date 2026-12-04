@@ -1,4 +1,5 @@
 import { useMemo, useState } from 'react';
+import { displayApplicationName } from 'utils/displayApplicationName';
 import { Avatar, Icon, Link, styled } from '@mui/material';
 import { styles as themeStyles } from 'component/common';
 import { PageContent } from 'component/common/PageContent/PageContent';
@@ -112,7 +113,7 @@ export const PaginatedApplicationList = () => {
                     },
                 }: any) => (
                     <LinkCell
-                        title={appName}
+                        title={displayApplicationName(appName)}
                         to={`/applications/${encodeURIComponent(appName)}`}
                         subtitle={description}
                     />

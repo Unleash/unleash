@@ -1,5 +1,6 @@
 import { dateSchema } from './date-schema.js';
 import type { FromSchema } from 'json-schema-to-ts';
+import { applicationNameSchema } from '../util/application-name-schema.js';
 
 export const clientMetricsEnvSchema = {
     $id: '#/components/schemas/clientMetricsEnvSchema',
@@ -12,11 +13,7 @@ export const clientMetricsEnvSchema = {
             description: 'Name of the feature checked by the SDK',
             example: 'my.special.feature',
         },
-        appName: {
-            description: 'The name of the application the SDK is being used in',
-            type: 'string',
-            example: 'accounting',
-        },
+        appName: applicationNameSchema,
         environment: {
             description: 'Which environment the SDK is being used in',
             type: 'string',

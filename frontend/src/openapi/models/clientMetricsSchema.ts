@@ -9,10 +9,7 @@ import type { ClientMetricsSchemaBucket } from './clientMetricsSchemaBucket.ts';
  * Client usage metrics, accumulated in buckets of hour by hour by default
  */
 export interface ClientMetricsSchema {
-    /**
-     * The name of the application that is evaluating toggles
-     * @minLength 1
-     */
+    /** Application names must contain 1–255 Unicode code points and cannot be blank or contain NUL or unpaired UTF-16 surrogates. Punctuation is allowed. Bulk telemetry skips items with invalid application names. */
     appName: string;
     /**
      * Holds all metrics gathered over a window of time. Typically 1 hour wide. May be omitted or null when the request only carries impact metrics.

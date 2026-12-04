@@ -81,6 +81,10 @@ export default class RegisterController extends Controller {
         res: Response<void>,
     ): Promise<void> {
         const { body: data, user } = req;
+        if (data.appName === '') {
+            res.status(400).end();
+            return;
+        }
         const clientIp = extractClientIp(req);
         const environment = this.resolveEnvironment(user); // derived from the API token only
         data.projects = this.resolveProject(user);

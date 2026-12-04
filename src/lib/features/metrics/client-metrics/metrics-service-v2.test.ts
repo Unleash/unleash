@@ -57,6 +57,42 @@ function initClientMetrics(
     return { clientMetricsService: service, eventBus, lastSeenService, stores };
 }
 
+test('only buffers metrics for application names within the database length limit', async () => {
+    const { clientMetricsService, stores } = initClientMetrics();
+    vi.spyOn(
+        stores.clientMetricsStoreV2,
+        'getFeatureFlagNames',
+    ).mockResolvedValue(['checkout']);
+    const write = vi.spyOn(stores.clientMetricsStoreV2, 'batchInsertMetrics');
+    const validName = "api-checkout (prod) [EU] | team's app;".padEnd(255, 'a');
+    const stop = startOfHour(new Date()).toISOString();
+    const bucket = {
+        start: stop,
+        stop,
+        toggles: { checkout: { yes: 1, no: 0 } },
+    };
+
+    await clientMetricsService.registerClientMetrics(
+        { appName: validName, bucket },
+        '127.0.0.1',
+        'default',
+    );
+    await clientMetricsService.registerClientMetrics(
+        { appName: `${validName}a`, bucket },
+        '127.0.0.1',
+        'default',
+    );
+    await clientMetricsService.bulkAdd();
+
+    expect(write).toHaveBeenCalledExactlyOnceWith([
+        expect.objectContaining({
+            appName: validName,
+            featureName: 'checkout',
+            yes: 1,
+        }),
+    ]);
+});
+
 test('process metrics properly', async () => {
     const { clientMetricsService, eventBus, lastSeenService, stores } =
         initClientMetrics();

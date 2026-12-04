@@ -1,4 +1,5 @@
 import type { FromSchema } from 'json-schema-to-ts';
+import { applicationNameSchema } from '../util/application-name-schema.js';
 import { dateSchema } from './date-schema.js';
 
 export const clientMetricsSchema = {
@@ -8,13 +9,7 @@ export const clientMetricsSchema = {
     description:
         'Client usage metrics, accumulated in buckets of hour by hour by default',
     properties: {
-        appName: {
-            description:
-                'The name of the application that is evaluating toggles',
-            type: 'string',
-            minLength: 1,
-            example: 'insurance-selector',
-        },
+        appName: applicationNameSchema,
         instanceId: {
             description:
                 'A [(somewhat) unique identifier](https://docs.getunleash.io/sdks/node#advanced-usage) for the application',

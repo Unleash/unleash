@@ -1,3 +1,4 @@
+import { displayApplicationName } from 'utils/displayApplicationName';
 import { type FormEvent, useEffect, useState } from 'react';
 import { Button, Checkbox, Radio, RadioGroup, Typography } from '@mui/material';
 import { AutocompleteField } from 'component/common/AutocompleteField/AutocompleteField';
@@ -164,7 +165,9 @@ export const CreateTokenPanel = ({
                         <Typography variant='h2'>Create token</Typography>
                         <Typography color='text.secondary'>
                             Linked to application{' '}
-                            <StyledAppName>{appName}</StyledAppName>
+                            <StyledAppName>
+                                {displayApplicationName(appName)}
+                            </StyledAppName>
                         </Typography>
                     </StyledHeader>
                     <StyledBody>

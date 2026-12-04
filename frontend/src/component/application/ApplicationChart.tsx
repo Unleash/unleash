@@ -1,4 +1,5 @@
 import { Box, Divider, styled, Typography, useTheme } from '@mui/material';
+import { displayApplicationName } from 'utils/displayApplicationName';
 import { ArcherContainer, ArcherElement } from 'react-archer';
 import { useNavigate } from 'react-router';
 import type React from 'react';
@@ -240,7 +241,7 @@ export const ApplicationChart = ({ data }: IApplicationChartProps) => {
                                     fontWeight: theme.fontWeight.bold,
                                 })}
                             >
-                                {applicationName}
+                                {displayApplicationName(applicationName)}
                             </Typography>
                             <ApplicationCounters
                                 environmentCount={data.environments.length}
@@ -271,7 +272,7 @@ export const ApplicationChart = ({ data }: IApplicationChartProps) => {
                                 onClick={(_e) => {
                                     trackClick();
                                     navigate(
-                                        `/applications/${applicationName}/instances?environment=${environment.name}`,
+                                        `/applications/${encodeURIComponent(applicationName)}/instances?${new URLSearchParams({ environment: environment.name })}`,
                                     );
                                 }}
                             >

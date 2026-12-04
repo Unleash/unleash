@@ -20,6 +20,53 @@ let config: IUnleashConfig;
 beforeAll(() => {
     config = createTestConfig({});
 });
+
+test('NUL in a registration does not block valid applications and instances', async () => {
+    const stores = createStores();
+    const saveApplications = vi.spyOn(
+        stores.clientApplicationsStore,
+        'bulkUpsert',
+    );
+    const saveInstances = vi.spyOn(stores.clientInstanceStore, 'bulkUpsert');
+    const service = new ClientInstanceService(
+        stores,
+        config,
+        new FakePrivateProjectChecker(),
+    );
+
+    await service.registerBackendClient(
+        { appName: 'backend\0', started: new Date(), interval: 10 },
+        '127.0.0.1',
+        'default',
+    );
+    service.registerFrontendClient({
+        appName: 'frontend',
+        instanceId: 'frontend-instance',
+        sdkVersion: 'unleash-js-sdk:3.8.0',
+        sdkType: 'frontend',
+        environment: 'default',
+        projects: ['project\0'],
+    });
+    await service.registerInstance(
+        { appName: 'metrics', instanceId: 'metrics-instance\0' },
+        '127.0.0.1',
+        'default',
+    );
+    await service.registerInstance(
+        { appName: 'valid', instanceId: 'valid-instance' },
+        '127.0.0.1',
+        'default',
+    );
+
+    await service.bulkAdd();
+
+    const validRegistration = expect.objectContaining({ appName: 'valid' });
+    expect(saveApplications).toHaveBeenCalledExactlyOnceWith([
+        validRegistration,
+    ]);
+    expect(saveInstances).toHaveBeenCalledExactlyOnceWith([validRegistration]);
+});
+
 test('failed application deletion leaves instance records untouched', async () => {
     const stores = createStores();
     const error = new Error('Application cannot be deleted while it is in use');

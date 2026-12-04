@@ -302,18 +302,20 @@ describe('bulk metrics', () => {
             .expect(400);
     });
 
-    test('ignores entries with empty app names while processing the rest of the payload', async () => {
+    test('ignores invalid application names while processing the rest of the payload', async () => {
+        const validName = 'Kjøretøy / @team+service';
+        const invalidNames = ['', 'nul\0name', 'a'.repeat(256)];
         await request
             .post('/api/client/metrics/bulk')
             .send({
                 applications: [
-                    {
-                        appName: '',
-                        instanceId: 'empty-app-name',
+                    ...invalidNames.map((appName) => ({
+                        appName,
+                        instanceId: 'invalid-app-name',
                         environment: 'development',
-                    },
+                    })),
                     {
-                        appName: 'valid-application',
+                        appName: validName,
                         instanceId: 'valid-instance',
                         environment: 'development',
                         sdkVersion: 'unleash-client-js:1.0.0',
@@ -335,8 +337,13 @@ describe('bulk metrics', () => {
         await services.clientInstanceService.bulkAdd();
 
         await expect(
-            services.clientInstanceService.getApplication('valid-application'),
-        ).resolves.toMatchObject({ appName: 'valid-application' });
+            services.clientInstanceService.getApplication(validName),
+        ).resolves.toMatchObject({ appName: validName });
+        for (const appName of invalidNames) {
+            await expect(
+                services.clientInstanceService.getApplication(appName),
+            ).rejects.toThrow();
+        }
     });
 
     test('should separate frontend applications and backend applications', async () => {
@@ -513,6 +520,15 @@ describe('bulk metrics', () => {
                     {
                         featureName: 'test_feature_one',
                         appName: 'test_application',
+                        environment: DEFAULT_ENV,
+                        timestamp: startOfHour(now),
+                        yes: 1000,
+                        no: 800,
+                        variants: {},
+                    },
+                    {
+                        featureName: 'test_feature_one',
+                        appName: 'invalid\0application',
                         environment: DEFAULT_ENV,
                         timestamp: startOfHour(now),
                         yes: 1000,

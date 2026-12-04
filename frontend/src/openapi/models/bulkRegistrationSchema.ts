@@ -11,7 +11,7 @@ import type { DateSchema } from './dateSchema.ts';
  * An application registration. Defines the format POSTed by our backend SDKs when they're starting up
  */
 export interface BulkRegistrationSchema {
-    /** The name of the application that is evaluating toggles */
+    /** Application names must contain 1–255 Unicode code points and cannot be blank or contain NUL or unpaired UTF-16 surrogates. Punctuation is allowed. Bulk telemetry skips items with invalid application names. */
     appName: string;
     /**
      * A list of applications this app registration has been registered through. If connected directly to Unleash, this is an empty list.

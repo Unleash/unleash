@@ -1,3 +1,4 @@
+import { displayApplicationName } from 'utils/displayApplicationName';
 import { Alert, Button, Typography } from '@mui/material';
 import { UserToken } from 'component/admin/apiToken/ConfirmToken/UserToken/UserToken';
 import { copyApiTokenTracking } from 'component/common/ApiTokenTable/apiTokenTracking';
@@ -54,11 +55,14 @@ export const TokenCreated = ({
         <StyledPanel>
             <StyledHeader>
                 <Typography variant='h2'>Token created</Typography>
-                <Typography color='text.secondary'>{appName}</Typography>
+                <Typography color='text.secondary'>
+                    {displayApplicationName(appName)}
+                </Typography>
             </StyledHeader>
             <StyledBody>
                 <Alert severity='success'>
-                    <strong>{tokenName}</strong> · linked to {appName}
+                    <strong>{tokenName}</strong> · linked to{' '}
+                    {displayApplicationName(appName)}
                 </Alert>
                 <StyledSection>
                     <div>
@@ -81,8 +85,9 @@ export const TokenCreated = ({
                         {sdkSnippet(unleashUrl, appName, type)}
                     </StyledCode>
                     <Typography variant='body2' color='text.secondary'>
-                        Requests with this token are attributed to {appName},
-                        whatever appName the SDK sends.
+                        Requests with this token are attributed to{' '}
+                        {displayApplicationName(appName)}, whatever appName the
+                        SDK sends.
                     </Typography>
                 </StyledSection>
             </StyledBody>

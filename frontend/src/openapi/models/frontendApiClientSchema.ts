@@ -9,7 +9,7 @@ import type { FrontendApiClientSchemaStarted } from './frontendApiClientSchemaSt
  * Frontend SDK client registration information
  */
 export interface FrontendApiClientSchema {
-    /** Name of the application using Unleash */
+    /** Application names must contain 1–255 Unicode code points and cannot be blank or contain NUL or unpaired UTF-16 surrogates. Punctuation is allowed. Bulk telemetry skips items with invalid application names. */
     appName: string;
     /**
      * deprecated

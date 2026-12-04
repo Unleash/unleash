@@ -8,7 +8,7 @@ import type { ClientMetricsEnvSchema } from './clientMetricsEnvSchema.ts';
 import type { ImpactMetricsSchema } from './impactMetricsSchema.ts';
 
 /**
- * A batch of metrics accumulated by Edge (or other compatible applications). Includes both application registrations as well usage metrics from clients
+ * A batch of application registrations and usage metrics accumulated by Edge or another compatible client. Entries with invalid application names are discarded individually. Other entries continue to be processed.
  */
 export interface BulkMetricsSchema {
     /** A list of applications registered by an Unleash SDK */

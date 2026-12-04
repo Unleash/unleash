@@ -1,4 +1,5 @@
 import { useEffect, useMemo } from 'react';
+import { displayApplicationName } from 'utils/displayApplicationName';
 import { useRequiredPathParam } from 'hooks/useRequiredPathParam';
 import { PageContent } from 'component/common/PageContent/PageContent';
 import { PageHeader } from 'component/common/PageHeader/PageHeader';
@@ -95,7 +96,7 @@ export const ProjectApplications = () => {
                 header: 'Name',
                 cell: ({ row }) => (
                     <LinkCell
-                        title={row.original.name}
+                        title={displayApplicationName(row.original.name)}
                         onClick={() => {
                             trackProjectApplicationClick();
                             navigate(

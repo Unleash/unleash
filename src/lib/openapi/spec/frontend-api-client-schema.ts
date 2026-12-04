@@ -1,4 +1,5 @@
 import type { FromSchema } from 'json-schema-to-ts';
+import { applicationNameSchema } from '../util/application-name-schema.js';
 
 export const frontendApiClientSchema = {
     $id: '#/components/schemas/frontendApiClientSchema',
@@ -6,10 +7,7 @@ export const frontendApiClientSchema = {
     required: ['appName', 'interval', 'started', 'strategies'],
     description: 'Frontend SDK client registration information',
     properties: {
-        appName: {
-            type: 'string',
-            description: 'Name of the application using Unleash',
-        },
+        appName: applicationNameSchema,
         instanceId: {
             type: 'string',
             description:

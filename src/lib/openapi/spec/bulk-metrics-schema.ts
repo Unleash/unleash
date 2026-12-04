@@ -9,7 +9,7 @@ export const bulkMetricsSchema = {
     type: 'object',
     required: ['applications', 'metrics'],
     description:
-        'A batch of metrics accumulated by Edge (or other compatible applications). Includes both application registrations as well usage metrics from clients',
+        'A batch of application registrations and usage metrics accumulated by Edge or another compatible client. Entries with invalid application names are discarded individually. Other entries continue to be processed.',
     properties: {
         applications: {
             description: 'A list of applications registered by an Unleash SDK',

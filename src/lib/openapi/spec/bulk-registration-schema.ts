@@ -1,4 +1,5 @@
 import type { FromSchema } from 'json-schema-to-ts';
+import { applicationNameSchema } from '../util/application-name-schema.js';
 import { dateSchema } from './date-schema.js';
 
 export const bulkRegistrationSchema = {
@@ -27,12 +28,7 @@ export const bulkRegistrationSchema = {
                 { appName: 'unleash-edge', instanceId: 'edge-pod-bghzv5' },
             ],
         },
-        appName: {
-            description:
-                'The name of the application that is evaluating toggles',
-            type: 'string',
-            example: 'Ingress load balancer',
-        },
+        appName: applicationNameSchema,
         environment: {
             description: 'Which environment the application is running in',
             type: 'string',

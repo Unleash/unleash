@@ -1,4 +1,5 @@
 import { ConditionallyRender } from 'component/common/ConditionallyRender/ConditionallyRender';
+import { displayApplicationName } from 'utils/displayApplicationName';
 import { Banner } from '../Banner/Banner.tsx';
 import type { IBanner } from 'interfaces/banner';
 import { useOutdatedSdks } from 'hooks/api/getters/useOutdatedSdks/useOutdatedSdks';
@@ -62,8 +63,10 @@ export const OutdatedSdksBanner = ({ project }: IOutdatedSdksBannerProps) => {
                                         );
                                     }}
                                 >
-                                    <Link to={`/applications/${application}`}>
-                                        {application}
+                                    <Link
+                                        to={`/applications/${encodeURIComponent(application)}`}
+                                    >
+                                        {displayApplicationName(application)}
                                     </Link>
                                 </li>
                             ))}

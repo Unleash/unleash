@@ -137,6 +137,10 @@ export default class ClientMetricsController extends Controller {
         } else {
             try {
                 const { body: data, user } = req;
+                if (data.appName === '') {
+                    res.status(400).end();
+                    return;
+                }
                 const clientIp = extractClientIp(req);
                 const {
                     impactMetrics,

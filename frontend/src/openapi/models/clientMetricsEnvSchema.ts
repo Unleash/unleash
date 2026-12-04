@@ -10,7 +10,7 @@ import type { DateSchema } from './dateSchema.ts';
  * Used for reporting feature evaluation results from SDKs
  */
 export interface ClientMetricsEnvSchema {
-    /** The name of the application the SDK is being used in */
+    /** Application names must contain 1–255 Unicode code points and cannot be blank or contain NUL or unpaired UTF-16 surrogates. Punctuation is allowed. Bulk telemetry skips items with invalid application names. */
     appName: string;
     /** Which environment the SDK is being used in */
     environment: string;

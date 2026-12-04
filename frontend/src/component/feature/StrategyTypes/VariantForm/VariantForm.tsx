@@ -40,7 +40,7 @@ const StyledVariantForm = styled('div')(({ theme }) => ({
     marginBottom: theme.spacing(1.5),
     background: theme.palette.neutral.container,
     border: `1px solid ${theme.palette.divider}`,
-    borderRadius: theme.shape.borderRadiusLarge,
+    borderRadius: theme.shape.borderRadiusMedium,
 }));
 
 const TopRow = styled('div')(({ theme }) => ({

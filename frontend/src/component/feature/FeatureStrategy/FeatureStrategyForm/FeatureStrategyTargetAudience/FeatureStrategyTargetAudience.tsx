@@ -38,7 +38,7 @@ const StyledOption = styled(FormControlLabel)(({ theme }) => ({
     margin: 0,
     padding: theme.spacing(1.5),
     border: `1px solid ${theme.palette.divider}`,
-    borderRadius: theme.shape.borderRadius,
+    borderRadius: theme.shape.borderRadiusMedium,
     backgroundColor: 'transparent',
     '&:has(:checked)': {
         border: `1px solid ${theme.palette.primary.main}`,
@@ -67,7 +67,7 @@ const StyledOptionDescription = styled('span')(({ theme }) => ({
 
 const StyledBox = styled('div')(({ theme }) => ({
     border: `1px solid ${theme.palette.divider}`,
-    borderRadius: theme.spacing(1.5),
+    borderRadius: theme.shape.borderRadiusMedium,
     overflow: 'hidden',
     marginTop: theme.spacing(4),
     marginBottom: theme.spacing(1),

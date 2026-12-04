@@ -56,7 +56,7 @@ const FieldLabelHint = styled('span')(({ theme }) => ({
 const PayloadEditorContainer = styled('div')(({ theme }) => ({
     marginTop: theme.spacing(1.5),
     backgroundColor: theme.palette.background.paper,
-    borderRadius: theme.shape.borderRadiusLarge,
+    borderRadius: theme.shape.borderRadiusMedium,
     border: `1px solid ${theme.palette.divider}`,
 }));
 

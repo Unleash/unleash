@@ -90,6 +90,10 @@ const TitleGroup = styled('div')(({ theme }) => ({
 const StyledAccordion = styled(Accordion)(({ theme }) => ({
     border: `1px solid ${theme.palette.divider}`,
     borderRadius: theme.shape.borderRadiusMedium,
+    '&:first-of-type, &:last-of-type': {
+        // override the global theme override that gives the first and last accordion a larger radius
+        borderRadius: theme.shape.borderRadiusMedium,
+    },
     overflow: 'hidden',
     boxShadow: theme.boxShadows.elevated,
 }));

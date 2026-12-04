@@ -276,6 +276,17 @@ describe('legal values', () => {
                 result.current.legalValueData?.deletedLegalValues,
             ).toStrictEqual(new Set(['B']));
         });
+
+        result.current.updateConstraint({
+            type: 'add value(s)',
+            payload: '6',
+        });
+
+        await waitFor(() => {
+            expect(result.current.constraint).toMatchObject({
+                values: new Set(['A', '6']),
+            });
+        });
     });
     test('identifies invalid legal values', async () => {
         const initial: IConstraint = {

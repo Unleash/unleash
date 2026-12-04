@@ -19,10 +19,8 @@ import {
     invertedToggleDisabled,
 } from './editable-constraint-type.js';
 import { difference, union } from './set-functions.js';
-
-export type EditableConstraintWithDeletedLegalValues = EditableConstraint & {
-    deletedLegalValues?: Set<string>;
-};
+import type { IUnleashContextDefinition } from 'interfaces/context';
+import { deletedLegalValuesOf } from './legal-value-functions.js';
 
 export type ConstraintUpdateAction =
     | { type: 'add value(s)'; payload: string | string[] }
@@ -32,18 +30,17 @@ export type ConstraintUpdateAction =
     | { type: 'set operator'; payload: Operator }
     | { type: 'toggle case sensitivity' }
     | { type: 'toggle inverted operator' }
-    | { type: 'deleted legal values update'; payload?: Set<string> }
     | { type: 'toggle value'; payload: string };
 
 const withValue = <
-    T extends EditableConstraintWithDeletedLegalValues & {
+    T extends EditableConstraint & {
         value?: string;
         values?: Set<string>;
     },
 >(
     newValue: string | null,
     constraint: T,
-): EditableConstraintWithDeletedLegalValues => {
+): EditableConstraint => {
     const { value, values, ...rest } = constraint;
     if (isMultiValueOperator(constraint.operator)) {
         return {
@@ -57,10 +54,16 @@ const withValue = <
     } as EditableConstraint;
 };
 
+export const createConstraintReducer =
+    (context: IUnleashContextDefinition[]) =>
+    (state: EditableConstraint, action: ConstraintUpdateAction) =>
+        constraintReducer(state, action, deletedLegalValuesOf(context, state));
+
 export const constraintReducer = (
-    state: EditableConstraintWithDeletedLegalValues,
+    state: EditableConstraint,
     action: ConstraintUpdateAction,
-): EditableConstraintWithDeletedLegalValues => {
+    deletedLegalValues: Set<string> = new Set(),
+): EditableConstraint => {
     const removeValue = (value: string) => {
         if (isSingleValueConstraint(state)) {
             if (state.value === value) {
@@ -82,8 +85,8 @@ export const constraintReducer = (
     const addValue = (value: string | string[]) => {
         if (isSingleValueConstraint(state)) {
             const newValue = Array.isArray(value) ? value[0] : value;
-            if (state.deletedLegalValues?.has(newValue)) {
-                if (state.deletedLegalValues?.has(state.value)) {
+            if (deletedLegalValues.has(newValue)) {
+                if (deletedLegalValues.has(state.value)) {
                     return {
                         ...state,
                         value: '',
@@ -98,13 +101,12 @@ export const constraintReducer = (
         }
 
         const newValues = new Set(Array.isArray(value) ? value : [value]);
-        const combinedValues = union(state.values, newValues);
-        const filteredValues = state.deletedLegalValues
-            ? difference(combinedValues, state.deletedLegalValues)
-            : combinedValues;
         return {
             ...state,
-            values: filteredValues,
+            values: difference(
+                union(state.values, newValues),
+                deletedLegalValues,
+            ),
         };
     };
 
@@ -183,19 +185,5 @@ export const constraintReducer = (
                 return removeValue(action.payload);
             }
             return addValue(action.payload);
-        case 'deleted legal values update': {
-            const next = action.payload ?? new Set<string>();
-            const current = state.deletedLegalValues ?? new Set<string>();
-            if (
-                current.size === next.size &&
-                Array.from(current).every((value) => next.has(value))
-            ) {
-                return state;
-            }
-            return {
-                ...state,
-                deletedLegalValues: action.payload,
-            };
-        }
     }
 };

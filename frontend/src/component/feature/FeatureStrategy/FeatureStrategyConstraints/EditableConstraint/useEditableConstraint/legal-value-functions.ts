@@ -1,9 +1,16 @@
-import type { ILegalValue } from 'interfaces/context';
+import type {
+    ILegalValue,
+    IUnleashContextDefinition,
+} from 'interfaces/context';
 import { difference } from './set-functions.js';
+import {
+    type EditableConstraint,
+    isMultiValueConstraint,
+} from './editable-constraint-type.js';
 
 export const getDeletedLegalValues = (
     allLegalValues: ILegalValue[],
-    selectedLegalValues: string[],
+    selectedLegalValues: Iterable<string>,
 ): Set<string> => {
     const currentLegalValues = new Set(
         allLegalValues.map(({ value }) => value),
@@ -22,4 +29,20 @@ export const getInvalidLegalValues = (
             .filter(({ value }) => !validate(value))
             .map(({ value }) => value),
     );
+};
+
+export const deletedLegalValuesOf = (
+    context: IUnleashContextDefinition[],
+    constraint: EditableConstraint,
+): Set<string> => {
+    const legalValues =
+        context.find(({ name }) => name === constraint.contextName)
+            ?.legalValues ?? [];
+    if (!legalValues.length) {
+        return new Set();
+    }
+    const selectedValues = isMultiValueConstraint(constraint)
+        ? constraint.values
+        : [constraint.value].filter(Boolean);
+    return getDeletedLegalValues(legalValues, selectedValues);
 };

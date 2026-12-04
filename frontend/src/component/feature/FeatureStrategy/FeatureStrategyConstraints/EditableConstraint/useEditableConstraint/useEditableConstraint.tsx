@@ -12,16 +12,15 @@ import type {
     IUnleashContextDefinition,
 } from 'interfaces/context';
 import {
-    constraintReducer,
+    createConstraintReducer,
     type ConstraintUpdateAction,
-    type EditableConstraintWithDeletedLegalValues,
 } from './constraint-reducer.ts';
 import {
     constraintValidator,
     type ConstraintValidationResult,
 } from './constraint-validator.ts';
 import {
-    getDeletedLegalValues,
+    deletedLegalValuesOf,
     getInvalidLegalValues,
 } from './legal-value-functions.ts';
 import { useAssignableUnleashContext } from 'hooks/api/getters/useUnleashContext/useAssignableUnleashContext.ts';
@@ -66,14 +65,13 @@ export const useEditableConstraint = (
     constraint: IConstraint,
     onUpdate: (constraint: IConstraint) => void,
 ): EditableConstraintState => {
-    const [constraintState, updateConstraint] = useReducer<
-        EditableConstraintWithDeletedLegalValues,
-        [ConstraintUpdateAction]
-    >(constraintReducer, fromIConstraint(constraint));
-    const { deletedLegalValues, localConstraint } = useMemo(() => {
-        const { deletedLegalValues, ...localConstraint } = constraintState;
-        return { deletedLegalValues, localConstraint };
-    }, [constraintState]);
+    const { context } = useAssignableUnleashContext();
+    const reducer = useMemo(() => createConstraintReducer(context), [context]);
+    const [localConstraint, updateConstraint] = useReducer(
+        reducer,
+        constraint,
+        fromIConstraint,
+    );
 
     const onUpdateRef = useRef(onUpdate);
     useLayoutEffect(() => {
@@ -82,8 +80,6 @@ export const useEditableConstraint = (
     useEffect(() => {
         onUpdateRef.current(toIConstraint(localConstraint));
     }, [localConstraint]);
-
-    const { context } = useAssignableUnleashContext();
 
     const contextDefinition = useMemo(
         () => resolveContextDefinition(context, localConstraint.contextName),
@@ -113,23 +109,6 @@ export const useEditableConstraint = (
         return baseValidator(...values);
     };
 
-    useEffect(() => {
-        if (
-            contextDefinition.legalValues?.length &&
-            constraint.values?.length
-        ) {
-            const deletedLegalValues = getDeletedLegalValues(
-                contextDefinition.legalValues,
-                constraint.values,
-            );
-
-            updateConstraint({
-                type: 'deleted legal values update',
-                payload: deletedLegalValues,
-            });
-        }
-    }, [constraint.values, contextDefinition.legalValues]);
-
     const invalidLegalValues = useMemo(() => {
         if (contextDefinition.legalValues?.length) {
             return getInvalidLegalValues(
@@ -146,6 +125,11 @@ export const useEditableConstraint = (
                 ? localConstraint.values
                 : new Set(localConstraint.value ? [localConstraint.value] : []),
         [localConstraint],
+    );
+
+    const deletedLegalValues = useMemo(
+        () => deletedLegalValuesOf(context, localConstraint),
+        [context, localConstraint],
     );
 
     const legalValueData = useMemo(

@@ -255,29 +255,21 @@ describe('adding values', () => {
         });
 
         test('trying to add a deleted legal value results in no change', () => {
-            const input = {
-                ...singleValueConstraint,
-                deletedLegalValues: new Set(['deleted']),
-            };
-            const output = constraintReducer(input, {
-                type: 'add value(s)',
-                payload: 'deleted',
-            });
+            const input = singleValueConstraint;
+            const output = constraintReducer(
+                input,
+                { type: 'add value(s)', payload: 'deleted' },
+                new Set(['deleted']),
+            );
             expect(output).toStrictEqual(input);
         });
         test('if both the new value and the old value are deleted legal values, it clears the field', () => {
-            const input = {
-                ...singleValueConstraint,
-                deletedLegalValues: new Set([
-                    'deleted',
-                    singleValueConstraint.value,
-                ]),
-            };
-
-            const output = constraintReducer(input, {
-                type: 'add value(s)',
-                payload: 'deleted',
-            });
+            const input = singleValueConstraint;
+            const output = constraintReducer(
+                input,
+                { type: 'add value(s)', payload: 'deleted' },
+                new Set(['deleted', input.value]),
+            );
             expect(output).toStrictEqual({
                 ...input,
                 value: '',
@@ -320,12 +312,12 @@ describe('adding values', () => {
             const input = {
                 ...multiValueConstraint,
                 values: new Set(['deleted-old', 'A']),
-                deletedLegalValues: new Set(['deleted-old', 'deleted-new']),
             };
-            const output = constraintReducer(input, {
-                type: 'add value(s)',
-                payload: ['deleted-new', 'B'],
-            });
+            const output = constraintReducer(
+                input,
+                { type: 'add value(s)', payload: ['deleted-new', 'B'] },
+                new Set(['deleted-old', 'deleted-new']),
+            );
             expect(output).toStrictEqual({
                 ...input,
                 values: new Set(['A', 'B']),
@@ -360,29 +352,22 @@ describe('toggling values', () => {
         });
 
         test('trying to add a deleted legal value results in no change', () => {
-            const input = {
-                ...singleValueConstraint,
-                deletedLegalValues: new Set(['deleted']),
-            };
-            const output = constraintReducer(input, {
-                type: 'toggle value',
-                payload: 'deleted',
-            });
+            const input = singleValueConstraint;
+            const output = constraintReducer(
+                input,
+                { type: 'toggle value', payload: 'deleted' },
+                new Set(['deleted']),
+            );
             expect(output).toStrictEqual(input);
         });
 
         test('if both the new value and the old value are deleted legal values, it clears the field', () => {
-            const input = {
-                ...singleValueConstraint,
-                deletedLegalValues: new Set([
-                    'deleted',
-                    singleValueConstraint.value,
-                ]),
-            };
-            const output = constraintReducer(input, {
-                type: 'toggle value',
-                payload: 'deleted',
-            });
+            const input = singleValueConstraint;
+            const output = constraintReducer(
+                input,
+                { type: 'toggle value', payload: 'deleted' },
+                new Set(['deleted', input.value]),
+            );
             expect(output).toStrictEqual({
                 ...input,
                 value: '',
@@ -417,12 +402,12 @@ describe('toggling values', () => {
             const input = {
                 ...multiValueConstraint,
                 values: new Set(['deleted-old', 'A']),
-                deletedLegalValues: new Set(['deleted-old', 'deleted-new']),
             };
-            const output = constraintReducer(input, {
-                type: 'toggle value',
-                payload: 'deleted-new',
-            });
+            const output = constraintReducer(
+                input,
+                { type: 'toggle value', payload: 'deleted-new' },
+                new Set(['deleted-old', 'deleted-new']),
+            );
             expect(output).toStrictEqual({
                 ...input,
                 values: new Set(['A']),
@@ -499,48 +484,6 @@ describe('removing / clearing values', () => {
         });
     });
 });
-describe('deleted legal values update', () => {
-    test('returns the same state reference when the set is unchanged (prevents infinite update loop)', () => {
-        const input = {
-            ...multiValueConstraint,
-            deletedLegalValues: new Set(['A']),
-        };
-        const output = constraintReducer(input, {
-            type: 'deleted legal values update',
-            payload: new Set(['A']),
-        });
-        expect(output).toBe(input);
-    });
-
-    test('treats undefined and empty set as the same', () => {
-        const input = multiValueConstraint;
-        const output = constraintReducer(input, {
-            type: 'deleted legal values update',
-            payload: new Set(),
-        });
-        expect(output).toBe(input);
-
-        const withUndefinedPayload = constraintReducer(input, {
-            type: 'deleted legal values update',
-        });
-        expect(withUndefinedPayload).toBe(input);
-    });
-
-    test('returns a new state when the set actually changes', () => {
-        const input = {
-            ...multiValueConstraint,
-            deletedLegalValues: new Set(['A']),
-        };
-        const payload = new Set(['A', 'B']);
-        const output = constraintReducer(input, {
-            type: 'deleted legal values update',
-            payload,
-        });
-        expect(output).not.toBe(input);
-        expect(output.deletedLegalValues).toBe(payload);
-    });
-});
-
 describe('toggle options', () => {
     const stateTransitions = [
         [undefined, true],

@@ -14,17 +14,20 @@ import Delete from '@mui/icons-material/Delete';
 import { HtmlTooltip } from 'component/common/HtmlTooltip/HtmlTooltip';
 import {
     type FC,
-    type MutableRefObject,
-    memo,
+    type Ref,
     useCallback,
     useEffect,
+    useId,
     useRef,
     useState,
 } from 'react';
+import { flushSync } from 'react-dom';
 import { RE2JS } from 're2js';
+import { useRemovableListFocus } from 'hooks/useRemovableListFocus';
 
 const StyledBox = styled(Box)(({ theme }) => ({
-    padding: theme.spacing(0, 2, 2),
+    padding: theme.spacing(1.5, 2),
+    borderTop: `1px solid ${theme.palette.divider}`,
 }));
 
 const StyledTestValuesBox = styled(Box)(({ theme }) => ({
@@ -33,10 +36,22 @@ const StyledTestValuesBox = styled(Box)(({ theme }) => ({
     gap: theme.spacing(1),
 }));
 
+const StyledTestValuesHeading = styled(Box)({
+    display: 'flex',
+    alignItems: 'baseline',
+});
+
+const StyledNotSavedHint = styled('span')(({ theme }) => ({
+    color: theme.palette.text.secondary,
+    '&::before': {
+        content: '"·" / ""',
+        margin: theme.spacing(0, 0.5),
+    },
+}));
+
 const StyledList = styled('ul')(({ theme }) => ({
     listStyle: 'none',
     padding: 0,
-    margin: theme.spacing(1, 0, 0),
     display: 'flex',
     flexDirection: 'column',
     gap: theme.spacing(0.5),
@@ -105,89 +120,83 @@ type RegexTestInput = {
 type RegexTestInputItemProps = {
     input: RegexTestInput;
     index: number;
-    totalCount: number;
     onEdit: (id: number, testString: string) => void;
     onRemove: (id: number) => void;
-    inputRefs: MutableRefObject<
-        Array<HTMLTextAreaElement | HTMLInputElement | null>
-    >;
+    inputRef: Ref<HTMLInputElement>;
+    descriptionId: string;
 };
 
-const RegexTestInputItem: FC<RegexTestInputItemProps> = memo(
-    ({ input, index, totalCount, onEdit, onRemove, inputRefs }) => {
-        const setInputRef = useCallback(
-            (el: HTMLTextAreaElement | HTMLInputElement | null) => {
-                inputRefs.current[index] = el;
-            },
-            [inputRefs, index],
-        );
+const RegexTestInputItem: FC<RegexTestInputItemProps> = ({
+    input,
+    index,
+    onEdit,
+    onRemove,
+    inputRef,
+    descriptionId,
+}) => {
+    const handleChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+        onEdit(input.id, e.target.value);
+    };
 
-        const handleChange = useCallback(
-            (e: React.ChangeEvent<HTMLInputElement>) => {
-                onEdit(input.id, e.target.value);
-            },
-            [input.id, onEdit],
-        );
+    const preventEnterSubmit = (e: React.KeyboardEvent) => {
+        if (e.key === 'Enter') e.preventDefault();
+    };
 
-        const preventEnterSubmit = useCallback((e: React.KeyboardEvent) => {
-            if (e.key === 'Enter') e.preventDefault();
-        }, []);
-
-        return (
-            <StyledListItem>
-                <StyledTestInputBox>
-                    <StyledTextField
-                        type='text'
-                        placeholder='Enter test value'
-                        size='large'
-                        fullWidth
-                        value={input.testString}
-                        id={`test-input-${input.id}`}
-                        slotProps={{
-                            htmlInput: {
-                                'aria-describedby': 'test-strings-description',
-                            },
-                            input: {
-                                endAdornment: (
-                                    <MatchIndicator
-                                        match={input.match}
-                                        testString={input.testString}
-                                    />
-                                ),
-                            },
-                        }}
-                        inputRef={setInputRef}
-                        onChange={handleChange}
-                        onKeyDown={preventEnterSubmit}
-                    />
-                    {totalCount > 1 && (
-                        <HtmlTooltip title='Remove test string' arrow>
-                            <IconButton
-                                type='button'
-                                size='medium'
-                                aria-label={`Remove test string ${index}: ${input.testString === '' ? 'empty string' : ''}`}
-                                onClick={() => onRemove(input.id)}
-                            >
-                                <Delete />
-                            </IconButton>
-                        </HtmlTooltip>
-                    )}
-                </StyledTestInputBox>
-            </StyledListItem>
-        );
-    },
-);
+    return (
+        <StyledListItem>
+            <StyledTestInputBox>
+                <StyledTextField
+                    type='text'
+                    placeholder='Enter test value'
+                    size='large'
+                    fullWidth
+                    value={input.testString}
+                    slotProps={{
+                        htmlInput: {
+                            'aria-describedby': descriptionId,
+                        },
+                        input: {
+                            endAdornment: (
+                                <MatchIndicator
+                                    match={input.match}
+                                    testString={input.testString}
+                                />
+                            ),
+                        },
+                    }}
+                    inputRef={inputRef}
+                    onChange={handleChange}
+                    onKeyDown={preventEnterSubmit}
+                />
+                <HtmlTooltip title='Remove test string' arrow>
+                    <IconButton
+                        type='button'
+                        size='medium'
+                        aria-label={`Remove test string ${index + 1}: ${input.testString === '' ? 'empty string' : input.testString}`}
+                        onClick={() => onRemove(input.id)}
+                    >
+                        <Delete />
+                    </IconButton>
+                </HtmlTooltip>
+            </StyledTestInputBox>
+        </StyledListItem>
+    );
+};
 
 const RegexTestValues: FC<{
     matchesRegex: (testString: string) => boolean;
 }> = ({ matchesRegex }) => {
-    const [regexTestInputs, setRegexTestInputs] = useState<RegexTestInput[]>([
-        { id: 1, testString: '', match: false },
-    ]);
-    const regexTestInputRefs = useRef<
-        Array<HTMLTextAreaElement | HTMLInputElement | null>
-    >([]);
-    const [pendingFocus, setPendingFocus] = useState<number | null>(null);
+    const [regexTestInputs, setRegexTestInputs] = useState<RegexTestInput[]>(
+        [],
+    );
+    const nextTestInputId = useRef(0);
+    const notSavedHintId = useId();
+    const addButtonRef = useRef<HTMLButtonElement>(null);
+    const { setItemRef, focusItem, moveFocusAfterRemoval } =
+        useRemovableListFocus<HTMLInputElement>(
+            regexTestInputs.length,
+            () => addButtonRef.current,
+        );
 
     useEffect(() => {
         setRegexTestInputs((prev) =>
@@ -197,15 +206,6 @@ const RegexTestValues: FC<{
             })),
         );
     }, [matchesRegex]);
-
-    useEffect(() => {
-        if (pendingFocus !== null) {
-            if (pendingFocus > -1) {
-                regexTestInputRefs.current[pendingFocus]?.focus();
-            }
-            setPendingFocus(null);
-        }
-    }, [pendingFocus]);
 
     const handleEditTestString = useCallback(
         (id: number, testString: string) => {
@@ -224,50 +224,61 @@ const RegexTestValues: FC<{
     );
 
     const handleAddTestString = useCallback(() => {
-        setPendingFocus(regexTestInputs.length);
-        setRegexTestInputs((prev) => {
-            const maxId = prev.reduce(
-                (max, input) => Math.max(max, input.id),
-                0,
-            );
+        flushSync(() => {
+            const id = nextTestInputId.current++;
             const testString = '';
-            return [
+            setRegexTestInputs((prev) => [
                 ...prev,
-                { id: maxId + 1, testString, match: matchesRegex(testString) },
-            ];
+                {
+                    id,
+                    testString,
+                    match: matchesRegex(testString),
+                },
+            ]);
         });
-    }, [regexTestInputs.length, matchesRegex]);
+        focusItem(regexTestInputs.length);
+    }, [regexTestInputs.length, matchesRegex, focusItem]);
 
     const handleRemoveTestString = useCallback(
         (id: number) => {
-            const idx = regexTestInputs.findIndex((input) => input.id === id);
-            if (regexTestInputs.length <= 1) return;
-            setPendingFocus(Math.min(idx, regexTestInputs.length - 2));
+            moveFocusAfterRemoval(
+                regexTestInputs.findIndex((input) => input.id === id),
+            );
             setRegexTestInputs((prev) =>
                 prev.filter((input) => input.id !== id),
             );
         },
-        [regexTestInputs],
+        [regexTestInputs, moveFocusAfterRemoval],
     );
 
     return (
         <StyledTestValuesBox>
-            <Typography variant='h3'>Test regex</Typography>
-            <StyledList>
-                {regexTestInputs.map((regexTestInput, index) => (
-                    <RegexTestInputItem
-                        key={regexTestInput.id}
-                        input={regexTestInput}
-                        index={index}
-                        totalCount={regexTestInputs.length}
-                        onEdit={handleEditTestString}
-                        onRemove={handleRemoveTestString}
-                        inputRefs={regexTestInputRefs}
-                    />
-                ))}
-            </StyledList>
+            <StyledTestValuesHeading>
+                <Typography variant='h3'>
+                    Test against example values
+                </Typography>
+                <StyledNotSavedHint id={notSavedHintId}>
+                    not saved
+                </StyledNotSavedHint>
+            </StyledTestValuesHeading>
+            {regexTestInputs.length > 0 ? (
+                <StyledList>
+                    {regexTestInputs.map((regexTestInput, index) => (
+                        <RegexTestInputItem
+                            key={regexTestInput.id}
+                            input={regexTestInput}
+                            index={index}
+                            onEdit={handleEditTestString}
+                            onRemove={handleRemoveTestString}
+                            inputRef={setItemRef(index)}
+                            descriptionId={notSavedHintId}
+                        />
+                    ))}
+                </StyledList>
+            ) : null}
             <Box>
                 <Button
+                    ref={addButtonRef}
                     type='button'
                     variant='text'
                     size='medium'

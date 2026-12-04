@@ -9,73 +9,64 @@ const defaultProps = {
     caseInsensitive: false,
 };
 
+const addTestString = () =>
+    fireEvent.click(screen.getByRole('button', { name: /add test string/i }));
+
 describe('AddRegexValueEditor', () => {
-    describe('initial render', () => {
-        test('renders correctly', () => {
-            render(<AddRegexValueEditor {...defaultProps} />);
-
-            expect(
-                screen.getByRole('heading', { name: 'Test regex' }),
-            ).toBeInTheDocument();
-
-            const testInputs =
-                screen.getAllByPlaceholderText('Enter test value');
-            expect(testInputs).toHaveLength(1);
-            expect(testInputs[0]).toHaveValue('');
-
-            expect(
-                screen.getByRole('button', { name: /add test string/i }),
-            ).toBeInTheDocument();
-        });
-
-        test('remove button is not rendered when only one test string exists', () => {
-            render(<AddRegexValueEditor {...defaultProps} />);
-
-            expect(
-                screen.queryByRole('button', { name: /remove test string/i }),
-            ).not.toBeInTheDocument();
-        });
-    });
-
     describe('test string management', () => {
-        test('adds a new test string when "Add test string" is clicked', () => {
-            render(<AddRegexValueEditor {...defaultProps} value='[abc]' />);
-
-            fireEvent.click(
-                screen.getByRole('button', { name: /add test string/i }),
-            );
-
-            expect(
-                screen.getAllByPlaceholderText('Enter test value'),
-            ).toHaveLength(2);
-            const inputs = screen.getAllByPlaceholderText('Enter test value');
-            expect(inputs[inputs.length - 1]).toHaveFocus();
-
-            expect(
-                screen.getAllByLabelText(/does not match empty strings/i),
-            ).toHaveLength(2);
-        });
-
-        test('removes a test string when remove button is clicked', () => {
+        test('focus follows added and removed test strings', () => {
             render(<AddRegexValueEditor {...defaultProps} />);
+            expect(
+                screen.getByRole('heading', {
+                    name: 'Test against example values',
+                }),
+            ).toBeInTheDocument();
+            expect(
+                screen.queryByPlaceholderText('Enter test value'),
+            ).not.toBeInTheDocument();
 
-            fireEvent.click(
-                screen.getByRole('button', { name: /add test string/i }),
-            );
+            addTestString();
+            addTestString();
             expect(
                 screen.getAllByPlaceholderText('Enter test value'),
             ).toHaveLength(2);
+            let inputs = screen.getAllByPlaceholderText('Enter test value');
+            expect(inputs[1]).toHaveFocus();
 
-            const removeButtons = screen.getAllByRole('button', {
-                name: /remove test string/i,
-            });
-            fireEvent.click(removeButtons[0]);
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: 'Remove test string 1: empty string',
+                }),
+            );
+            inputs = screen.getAllByPlaceholderText('Enter test value');
+            expect(inputs).toHaveLength(1);
+            expect(inputs[0]).toHaveFocus();
 
+            addTestString();
+            fireEvent.change(
+                screen.getAllByPlaceholderText('Enter test value')[1],
+                { target: { value: 'foo' } },
+            );
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: 'Remove test string 2: foo',
+                }),
+            );
             expect(
-                screen.getAllByPlaceholderText('Enter test value'),
-            ).toHaveLength(1);
-            const inputs = screen.getAllByPlaceholderText('Enter test value');
-            expect(inputs[inputs.length - 1]).toHaveFocus();
+                screen.getByPlaceholderText('Enter test value'),
+            ).toHaveFocus();
+
+            fireEvent.click(
+                screen.getByRole('button', {
+                    name: 'Remove test string 1: empty string',
+                }),
+            );
+            expect(
+                screen.queryByPlaceholderText('Enter test value'),
+            ).not.toBeInTheDocument();
+            expect(
+                screen.getByRole('button', { name: /add test string/i }),
+            ).toHaveFocus();
         });
     });
 
@@ -87,6 +78,7 @@ describe('AddRegexValueEditor', () => {
                     <AddRegexValueEditor {...defaultProps} />
                 </form>,
             );
+            addTestString();
 
             const testInput = screen.getByPlaceholderText('Enter test value');
             await userEvent.type(testInput, '{Enter}');
@@ -96,43 +88,18 @@ describe('AddRegexValueEditor', () => {
     });
 
     describe('match indicators', () => {
-        test('shows "does not match empty strings" for empty test string when regex does not match empty string', () => {
+        test('shows whether the regex matches an empty test string', () => {
             // \w+ requires at least one word char, so it does not match ""
-            render(<AddRegexValueEditor {...defaultProps} value='\w+' />);
+            const { rerender } = render(
+                <AddRegexValueEditor {...defaultProps} value='\w+' />,
+            );
+            addTestString();
 
             expect(
                 screen.getByLabelText(/does not match empty strings/i),
             ).toBeInTheDocument();
-        });
 
-        test('shows "matches" when regex matches the test string', () => {
-            render(<AddRegexValueEditor {...defaultProps} value='[abc]' />);
-
-            const testInput = screen.getByPlaceholderText('Enter test value');
-            fireEvent.change(testInput, { target: { value: 'a' } });
-
-            expect(
-                screen.getByLabelText(/your regular expression matches\.$/i),
-            ).toBeInTheDocument();
-        });
-
-        test('shows "does not match" when regex does not match the test string', () => {
-            render(<AddRegexValueEditor {...defaultProps} value='[abc]' />);
-
-            const testInput = screen.getByPlaceholderText('Enter test value');
-            fireEvent.change(testInput, { target: { value: 'z' } });
-
-            expect(
-                screen.getByLabelText(
-                    /your regular expression does not match\.$/i,
-                ),
-            ).toBeInTheDocument();
-        });
-
-        test('shows "matches an empty string" when regex matches empty string and test input is empty', () => {
-            render(<AddRegexValueEditor {...defaultProps} value='.*' />);
-
-            // The single test input starts empty; .* matches empty string
+            rerender(<AddRegexValueEditor {...defaultProps} value='.*' />);
             expect(
                 screen.getByLabelText(/matches an empty string/i),
             ).toBeInTheDocument();
@@ -141,6 +108,7 @@ describe('AddRegexValueEditor', () => {
         test('updates match status when test string changes', () => {
             // [0-9]+ matches digits but not letters
             render(<AddRegexValueEditor {...defaultProps} value='[0-9]+' />);
+            addTestString();
 
             const testInput = screen.getByPlaceholderText('Enter test value');
 
@@ -159,14 +127,15 @@ describe('AddRegexValueEditor', () => {
     });
 
     describe('case sensitivity', () => {
-        test('case-sensitive: does not match different case', () => {
-            render(
+        test('matches different case only when case-insensitive', () => {
+            const { rerender } = render(
                 <AddRegexValueEditor
                     {...defaultProps}
                     value='hello'
                     caseInsensitive={false}
                 />,
             );
+            addTestString();
 
             const testInput = screen.getByPlaceholderText('Enter test value');
             fireEvent.change(testInput, { target: { value: 'HELLO' } });
@@ -174,20 +143,14 @@ describe('AddRegexValueEditor', () => {
             expect(
                 screen.getByLabelText(/does not match\.$/i),
             ).toBeInTheDocument();
-        });
 
-        test('case-insensitive: matches different case', () => {
-            render(
+            rerender(
                 <AddRegexValueEditor
                     {...defaultProps}
                     value='hello'
                     caseInsensitive={true}
                 />,
             );
-
-            const testInput = screen.getByPlaceholderText('Enter test value');
-            fireEvent.change(testInput, { target: { value: 'HELLO' } });
-
             expect(
                 screen.getByLabelText(/your regular expression matches\.$/i),
             ).toBeInTheDocument();

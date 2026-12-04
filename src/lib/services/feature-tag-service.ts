@@ -232,13 +232,20 @@ class FeatureTagService {
         } catch (error) {
             if (error instanceof NotFoundError) {
                 try {
+                    // the tags table has no color column; color lives on the tag type
+                    const tagToCreate: ITag = {
+                        type: tag.type,
+                        value: tag.value,
+                    };
                     // skips an existing tag: a unique violation would abort the transaction
-                    const [createdTag] = await this.tagStore.bulkImport([tag]);
+                    const [createdTag] = await this.tagStore.bulkImport([
+                        tagToCreate,
+                    ]);
                     if (createdTag) {
                         await this.eventService.storeEvent({
                             type: TAG_CREATED,
                             ...auditEventFields(auditUser),
-                            data: tag,
+                            data: tagToCreate,
                         });
                     }
                 } catch (err) {

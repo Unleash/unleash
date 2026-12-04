@@ -2459,12 +2459,15 @@ test('Can create a feature with impression data', async () => {
         });
 });
 
-test('Creating a flag with a tag that does not exist yet creates the tag', async () => {
+test('Creating a flag with a tag that does not exist yet creates the tag even when the tag carries a color', async () => {
     const newTag = { type: 'simple', value: 'tag-first-seen-on-flag-creation' };
 
     await app.request
         .post('/api/admin/projects/default/features')
-        .send({ name: 'flag.with.new.tag', tags: [newTag] })
+        .send({
+            name: 'flag.with.new.tag',
+            tags: [{ ...newTag, color: '#000000' }],
+        })
         .expect(201);
 
     const { body } = await app.request

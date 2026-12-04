@@ -99,7 +99,10 @@ export const FeatureStrategySegment = ({
 }: IFeatureStrategySegmentProps) => {
     const theme = useTheme();
     const titleId = useId();
-    const { segments: availableSegments = [] } = useAssignableSegments();
+    const {
+        segments: availableSegments = [],
+        loading: availableSegmentsLoading,
+    } = useAssignableSegments();
     const addSegmentButtonRef = useRef<HTMLButtonElement>(null);
     const [addSegmentAnchor, setAddSegmentAnchor] =
         useState<HTMLButtonElement | null>(null);
@@ -141,7 +144,9 @@ export const FeatureStrategySegment = ({
     };
 
     const noSegmentsConfigured =
-        availableSegments.length === 0 && selectedSegments.length === 0;
+        !availableSegmentsLoading &&
+        availableSegments.length === 0 &&
+        selectedSegments.length === 0;
 
     return (
         <StyledBox role='group' aria-labelledby={titleId}>
@@ -179,7 +184,9 @@ export const FeatureStrategySegment = ({
                         variant='outlined'
                         size='medium'
                         startIcon={<AddIcon />}
-                        disabled={atStrategySegmentsLimit}
+                        disabled={
+                            availableSegmentsLoading || atStrategySegmentsLimit
+                        }
                         onClick={() =>
                             setAddSegmentAnchor(addSegmentButtonRef.current)
                         }

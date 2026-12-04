@@ -31,11 +31,16 @@ const SegmentPicker = ({
     );
 };
 
-test('an instance without segments points to creating one instead of picking', async () => {
+test('shows the empty state only once an empty segment list has loaded', async () => {
     testServerRoute(server, '/api/admin/segments', { segments: [] });
     render(<SegmentPicker />, {
         permissions: [{ permission: 'CREATE_SEGMENT' }],
     });
+
+    expect(screen.getByRole('button', { name: 'Add segment' })).toBeDisabled();
+    expect(
+        screen.queryByText(/No segments configured/),
+    ).not.toBeInTheDocument();
 
     expect(
         await screen.findByText(

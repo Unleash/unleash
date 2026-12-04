@@ -12,7 +12,7 @@ import { Suspense, lazy, useMemo } from 'react';
 import { Link } from 'react-router';
 
 const LazyJSONEditor = lazy(
-    () => import('component/common/JSONEditor/JSONEditor'),
+    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
 );
 
 const StyledAccordion = styled(Accordion)(({ theme }) => ({

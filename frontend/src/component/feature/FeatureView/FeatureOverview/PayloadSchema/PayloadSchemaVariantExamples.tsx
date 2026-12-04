@@ -5,7 +5,7 @@ import { ResponseError } from 'utils/apiUtils';
 import { formatUnknownError } from 'utils/formatUnknownError';
 
 const LazyJSONEditor = React.lazy(
-    () => import('component/common/JSONEditor/JSONEditor'),
+    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
 );
 
 const StyledExamples = styled('div')(({ theme }) => ({

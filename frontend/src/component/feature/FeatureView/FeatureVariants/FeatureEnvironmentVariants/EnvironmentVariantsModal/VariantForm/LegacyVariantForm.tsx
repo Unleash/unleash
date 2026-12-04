@@ -25,7 +25,7 @@ import type { IFeatureVariantEdit } from '../variantEdit.ts';
 import Delete from '@mui/icons-material/Delete';
 
 const LazyJSONEditor = React.lazy(
-    () => import('component/common/JSONEditor/JSONEditor'),
+    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
 );
 
 const StyledVariantForm = styled('div')(({ theme }) => ({

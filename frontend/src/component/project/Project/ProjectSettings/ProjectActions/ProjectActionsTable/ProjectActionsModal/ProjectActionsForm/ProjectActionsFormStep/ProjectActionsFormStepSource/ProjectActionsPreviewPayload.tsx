@@ -9,7 +9,7 @@ import {
 import { Suspense, lazy } from 'react';
 
 const LazyJSONEditor = lazy(
-    () => import('component/common/JSONEditor/JSONEditor'),
+    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
 );
 
 const StyledNoSignalsSpan = styled('span')(({ theme }) => ({

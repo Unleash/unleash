@@ -10,7 +10,7 @@ import {
     Tooltip,
 } from '@mui/material';
 import Input from 'component/common/Input/Input.tsx';
-import type { EditorStyle } from 'component/common/JSONEditor/JSONEditor.tsx';
+import type { EditorStyle } from 'component/common/JSONEditor/CodeMirrorJSONEditor.tsx';
 import { SchemaForm } from 'component/common/SchemaForm/SchemaForm.tsx';
 import {
     type RootJsonType,
@@ -24,7 +24,7 @@ import { useTracking } from 'hooks/useTracking';
 import { toggleVariantPayloadEditModeTracking } from 'component/feature/FeatureView/FeatureOverview/PayloadSchema/payloadSchemaTracking.ts';
 
 const LazyJSONEditor = React.lazy(
-    () => import('component/common/JSONEditor/JSONEditor.tsx'),
+    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
 );
 
 const Field = styled('div')(({ theme }) => ({

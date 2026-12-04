@@ -1,4 +1,4 @@
-import type { JSONContent } from 'component/common/JSONEditor/JSONEditor';
+import type { JSONContent } from 'component/common/JSONEditor/CodeMirrorJSONEditor.tsx';
 
 export type SchemaParseResult =
     | { state: 'empty' }

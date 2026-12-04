@@ -240,7 +240,7 @@ const getJsonValidationError = (value: string): string | undefined => {
     }
 };
 
-const JSONEditor: FC<IJSONEditorProps> = ({
+const CodeMirrorJSONEditor: FC<IJSONEditorProps> = ({
     id,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledBy,
@@ -367,4 +367,4 @@ const JSONEditor: FC<IJSONEditorProps> = ({
     );
 };
 
-export default JSONEditor;
+export default CodeMirrorJSONEditor;

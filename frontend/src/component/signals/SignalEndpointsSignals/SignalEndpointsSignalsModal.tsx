@@ -11,7 +11,7 @@ import { useLocationSettings } from 'hooks/useLocationSettings';
 import { ConditionallyRender } from 'component/common/ConditionallyRender/ConditionallyRender';
 
 const LazyJSONEditor = lazy(
-    () => import('component/common/JSONEditor/JSONEditor'),
+    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
 );
 
 const StyledHeader = styled('div')(({ theme }) => ({

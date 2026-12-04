@@ -1,9 +1,9 @@
 import { useState } from 'react';
 import type { Story, StoryMeta } from 'component/stories/types';
-import JSONEditor from './JSONEditor';
+import CodeMirrorJSONEditor from './CodeMirrorJSONEditor.tsx';
 
 export const meta: StoryMeta = {
-    title: 'Common/JSONEditor',
+    title: 'Common/JSONEditor/CodeMirrorJSONEditor',
 };
 
 const sampleJson = {
@@ -15,7 +15,7 @@ const sampleJson = {
 
 const Controlled = ({ initial }: { initial: string }) => {
     const [text, setText] = useState(initial);
-    return <JSONEditor content={{ text }} onChange={setText} />;
+    return <CodeMirrorJSONEditor content={{ text }} onChange={setText} />;
 };
 
 export const Default: Story = () => (
@@ -24,17 +24,19 @@ export const Default: Story = () => (
 
 const ControlledWithStatusBar = () => {
     const [text, setText] = useState(JSON.stringify(sampleJson, undefined, 2));
-    return <JSONEditor content={{ text }} onChange={setText} statusBar />;
+    return (
+        <CodeMirrorJSONEditor content={{ text }} onChange={setText} statusBar />
+    );
 };
 
 export const WithStatusBar: Story = () => <ControlledWithStatusBar />;
 
 export const ReadOnly: Story = () => (
-    <JSONEditor content={{ json: sampleJson }} readOnly />
+    <CodeMirrorJSONEditor content={{ json: sampleJson }} readOnly />
 );
 
 export const WithValidationError: Story = () => (
-    <JSONEditor
+    <CodeMirrorJSONEditor
         content={{ text: '{ "key": "value" }' }}
         validationError='Custom validation error: value must be a number'
     />

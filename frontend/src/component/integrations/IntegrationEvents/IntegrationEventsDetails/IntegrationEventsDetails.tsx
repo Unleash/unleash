@@ -6,7 +6,7 @@ import { Link } from 'react-router';
 import { lazy, Suspense } from 'react';
 
 const LazyJSONEditor = lazy(
-    () => import('component/common/JSONEditor/JSONEditor'),
+    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
 );
 
 const StyledDetails = styled('div')(({ theme }) => ({

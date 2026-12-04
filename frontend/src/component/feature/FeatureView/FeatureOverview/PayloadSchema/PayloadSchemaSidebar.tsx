@@ -33,7 +33,7 @@ import {
 } from './payloadSchemaTracking.ts';
 
 const LazyJSONEditor = React.lazy(
-    () => import('component/common/JSONEditor/JSONEditor'),
+    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
 );
 
 const LazyPayloadSchemaPreview = React.lazy(() =>

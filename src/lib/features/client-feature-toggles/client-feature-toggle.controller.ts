@@ -43,6 +43,13 @@ import type { IUnleashServices } from '../../services/index.js';
 
 const version = 2;
 
+export function responseCacheKey(
+    query: IFeatureToggleQuery,
+    revisionId: number,
+): string {
+    return `${JSON.stringify(query)}:${revisionId}`;
+}
+
 export interface QueryOverride {
     project?: string[];
     environment?: string;
@@ -73,11 +80,11 @@ export default class FeatureController extends Controller {
 
     private featuresAndSegments: (
         query: IFeatureToggleQuery,
-        etag: string,
+        cacheKey: string,
     ) => Promise<[FeatureConfigurationClient[], IClientSegment[]]>;
 
     private serializeClientFeatures: (
-        etag: string,
+        cacheKey: string,
         payload: ClientFeaturesSchema,
     ) => Buffer;
 
@@ -156,7 +163,7 @@ export default class FeatureController extends Controller {
             // across them
             const canonicalizer = createClientPayloadCanonicalizer();
             this.featuresAndSegments = memoizee(
-                (query: IFeatureToggleQuery, _etag: string) =>
+                (query: IFeatureToggleQuery, _cacheKey: string) =>
                     this.resolveFeaturesAndSegments(query).then(
                         ([features, segments]) => {
                             features.forEach(canonicalizer.feature);
@@ -170,8 +177,8 @@ export default class FeatureController extends Controller {
                 {
                     promise: true,
                     maxAge: clientFeatureCaching.maxAge,
-                    normalizer([_query, etag]) {
-                        return etag;
+                    normalizer([_query, cacheKey]) {
+                        return cacheKey;
                     },
                 },
             );
@@ -181,21 +188,21 @@ export default class FeatureController extends Controller {
 
         if (clientFeatureCaching.enabled) {
             this.serializeClientFeatures = memoizee(
-                (_etag: string, payload: ClientFeaturesSchema): Buffer =>
+                (_cacheKey: string, payload: ClientFeaturesSchema): Buffer =>
                     this.openApiService.serializeWithValidation(
                         clientFeaturesSchema.$id,
                         payload,
                     ),
                 {
                     maxAge: clientFeatureCaching.maxAge,
-                    normalizer([etag]) {
-                        return etag;
+                    normalizer([cacheKey]) {
+                        return cacheKey;
                     },
                 },
             );
         } else {
             this.serializeClientFeatures = (
-                _etag: string,
+                _cacheKey: string,
                 payload: ClientFeaturesSchema,
             ): Buffer =>
                 this.openApiService.serializeWithValidation(
@@ -318,9 +325,10 @@ export default class FeatureController extends Controller {
             return;
         }
 
+        const cacheKey = responseCacheKey(query, meta.revisionId);
         const [features, segments] = await this.featuresAndSegments(
             query,
-            etag,
+            cacheKey,
         );
 
         const supportsSegments = this.clientSpecService.requestSupportsSpec(
@@ -339,7 +347,7 @@ export default class FeatureController extends Controller {
 
         if (this.flagResolver.isEnabled('cacheFeatureSerialization')) {
             const serialized = this.serializeClientFeatures(
-                `${etag}:segments=${supportsSegments}`,
+                `${cacheKey}:segments=${supportsSegments}`,
                 payload,
             );
 

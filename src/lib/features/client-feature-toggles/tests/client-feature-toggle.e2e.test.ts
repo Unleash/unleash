@@ -3,12 +3,17 @@ import createStores from '../../../../test/fixtures/store.js';
 import getLogger from '../../../../test/fixtures/no-logger.js';
 import getApp from '../../../app.js';
 import { createServices } from '../../../services/index.js';
-import FeatureController from '../client-feature-toggle.controller.js';
+import FeatureController, {
+    responseCacheKey,
+} from '../client-feature-toggle.controller.js';
+// eslint-disable-next-line import/no-extraneous-dependencies
+import hashSum from 'hash-sum';
 import { createTestConfig } from '../../../../test/config/test-config.js';
 import { secondsToMilliseconds } from 'date-fns';
 import { ClientSpecService } from '../../../services/client-spec-service.js';
 import type { Application } from 'express';
 import type { IFlagResolver } from '../../../types/index.js';
+import type { IFeatureToggleQuery } from '../../../types/model.js';
 import type TestAgent from 'supertest/lib/agent.d.ts';
 
 import { vi } from 'vitest';
@@ -49,6 +54,53 @@ const callGetAll = async (controller: FeatureController) => {
     );
 };
 
+const buildController = ({
+    cachingEnabled,
+    getMaxRevisionId = () => 1,
+}: {
+    cachingEnabled: boolean;
+    getMaxRevisionId?: () => number;
+}) => {
+    const getClientFeatures = vi.fn().mockReturnValue([]);
+    const getActiveSegmentsForClient = vi.fn().mockReturnValue([]);
+    const clientSpecService = new ClientSpecService({ getLogger });
+    const openApiService = {
+        respondWithValidation: vi.fn().mockReturnValue({}),
+        validPath: vi.fn().mockReturnValue(vi.fn()),
+        serializeWithValidation: vi.fn(() => Buffer.from('[]')),
+    };
+    const clientFeatureToggleService = {
+        getClientFeatures,
+        getActiveSegmentsForClient,
+    };
+    const featureToggleService = { getClientFeatures };
+    const configurationRevisionService = { getMaxRevisionId };
+
+    const controller = new FeatureController(
+        {
+            clientSpecService,
+            // @ts-expect-error due to partial implementation
+            openApiService,
+            // @ts-expect-error due to partial implementation
+            clientFeatureToggleService,
+            // @ts-expect-error due to partial implementation
+            featureToggleService,
+            // @ts-expect-error due to partial implementation
+            configurationRevisionService,
+        },
+        {
+            getLogger,
+            clientFeatureCaching: {
+                enabled: cachingEnabled,
+                maxAge: secondsToMilliseconds(10),
+            },
+            flagResolver,
+        },
+    );
+
+    return { controller, getClientFeatures };
+};
+
 let base: string;
 let request: TestAgent<Test>;
 
@@ -84,91 +136,50 @@ test('should get empty getFeatures via client', () => {
 });
 
 test('if caching is enabled should memoize', async () => {
-    const getClientFeatures = vi.fn().mockReturnValue([]);
-    const getActiveSegmentsForClient = vi.fn().mockReturnValue([]);
-    const respondWithValidation = vi.fn().mockReturnValue({});
-    const validPath = vi.fn().mockReturnValue(vi.fn());
-    const clientSpecService = new ClientSpecService({ getLogger });
-    const openApiService = {
-        respondWithValidation,
-        validPath,
-        serializeWithValidation: vi.fn(() => Buffer.from('[]')),
-    };
-    const clientFeatureToggleService = {
-        getClientFeatures,
-        getActiveSegmentsForClient,
-    };
-    const featureToggleService = { getClientFeatures };
-    const configurationRevisionService = { getMaxRevisionId: () => 1 };
-
-    const controller = new FeatureController(
-        {
-            clientSpecService,
-            // @ts-expect-error due to partial implementation
-            openApiService,
-            // @ts-expect-error due to partial implementation
-            clientFeatureToggleService,
-            // @ts-expect-error due to partial implementation
-            featureToggleService,
-            // @ts-expect-error due to partial implementation
-            configurationRevisionService,
-        },
-        {
-            getLogger,
-            clientFeatureCaching: {
-                enabled: true,
-                maxAge: secondsToMilliseconds(10),
-            },
-            flagResolver,
-        },
-    );
+    const { controller, getClientFeatures } = buildController({
+        cachingEnabled: true,
+    });
 
     await callGetAll(controller);
     await callGetAll(controller);
+
     expect(getClientFeatures).toHaveBeenCalledTimes(1);
 });
 
 test('if caching is not enabled all calls goes to service', async () => {
-    const getClientFeatures = vi.fn().mockReturnValue([]);
-    const getActiveSegmentsForClient = vi.fn().mockReturnValue([]);
-    const respondWithValidation = vi.fn().mockReturnValue({});
-    const validPath = vi.fn().mockReturnValue(vi.fn());
-    const clientSpecService = new ClientSpecService({ getLogger });
-    const clientFeatureToggleService = {
-        getClientFeatures,
-        getActiveSegmentsForClient,
-    };
-    const featureToggleService = { getClientFeatures };
-    const openApiService = {
-        respondWithValidation,
-        validPath,
-        serializeWithValidation: vi.fn(() => Buffer.from('[]')),
-    };
-    const configurationRevisionService = { getMaxRevisionId: () => 1 };
-
-    const controller = new FeatureController(
-        {
-            clientSpecService,
-            // @ts-expect-error due to partial implementation
-            openApiService,
-            // @ts-expect-error due to partial implementation
-            clientFeatureToggleService,
-            // @ts-expect-error due to partial implementation
-            featureToggleService,
-            // @ts-expect-error due to partial implementation
-            configurationRevisionService,
-        },
-        {
-            getLogger,
-            clientFeatureCaching: {
-                enabled: false,
-                maxAge: secondsToMilliseconds(10),
-            },
-            flagResolver,
-        },
-    );
+    const { controller, getClientFeatures } = buildController({
+        cachingEnabled: false,
+    });
 
     await callGetAll(controller);
     await callGetAll(controller);
+
     expect(getClientFeatures).toHaveBeenCalledTimes(2);
+});
+
+test('two queries that collide under the ETag hash get separate cache keys', () => {
+    const revisionId = 1;
+    const query: IFeatureToggleQuery = {
+        environment: 'development',
+        inlineSegmentConstraints: true,
+    };
+    const colliding: IFeatureToggleQuery = {
+        ...query,
+        namePrefix: '49cf0a38om',
+    };
+
+    expect(hashSum(query)).toBe(hashSum(colliding));
+
+    expect(responseCacheKey(query, revisionId)).not.toBe(
+        responseCacheKey(colliding, revisionId),
+    );
+});
+
+test('a new revision produces a new cache key for the same query', () => {
+    const query: IFeatureToggleQuery = {
+        environment: 'development',
+        inlineSegmentConstraints: true,
+    };
+
+    expect(responseCacheKey(query, 1)).not.toBe(responseCacheKey(query, 2));
 });

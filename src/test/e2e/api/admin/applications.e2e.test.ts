@@ -388,3 +388,35 @@ test('lists no flags for an application that reported nothing', async () => {
 
     expect(body).toEqual({ flags: [], total: 0, limit: 25, offset: 0 });
 });
+
+test('lists applications whose names match built-in object property names', async () => {
+    const appNames = ['constructor', 'toString', '__proto__', 'my-app'];
+    for (const appName of appNames) {
+        await app.request
+            .post('/api/client/register')
+            .set('Authorization', defaultToken.secret)
+            .send({
+                appName,
+                instanceId: 'instance-1',
+                strategies: ['default'],
+                started: Date.now(),
+                interval: 10,
+            })
+            .expect(202);
+    }
+    await app.services.clientInstanceService.bulkAdd();
+
+    const { body } = await app.request
+        .get('/api/admin/metrics/applications')
+        .expect(200);
+
+    const byName = (a: string, b: string) => a.localeCompare(b);
+    expect(
+        body.applications.sort((a, b) => byName(a.appName, b.appName)),
+    ).toMatchObject(
+        appNames.sort(byName).map((appName) => ({
+            appName,
+            usage: [{ project: 'default', environments: [DEFAULT_ENV] }],
+        })),
+    );
+});

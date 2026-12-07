@@ -124,7 +124,7 @@ const reduceRows = (rows: any[]): IClientApplication[] => {
         }
 
         return acc;
-    }, {});
+    }, Object.create(null));
 
     return Object.values(appsObj);
 };

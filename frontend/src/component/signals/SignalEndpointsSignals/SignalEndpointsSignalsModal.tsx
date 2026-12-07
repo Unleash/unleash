@@ -2,17 +2,13 @@ import { Button, Link, styled } from '@mui/material';
 import { SidebarModal } from 'component/common/SidebarModal/SidebarModal';
 import type { ISignalEndpoint } from 'interfaces/signal';
 import { useSignalEndpointSignals } from 'hooks/api/getters/useSignalEndpointSignals/useSignalEndpointSignals';
-import { Suspense, lazy } from 'react';
 import FormTemplate from 'component/common/FormTemplate/FormTemplate';
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
 import { SidePanelList } from 'component/common/SidePanelList/SidePanelList';
 import { formatDateYMDHMS } from 'utils/formatDate';
 import { useLocationSettings } from 'hooks/useLocationSettings';
 import { ConditionallyRender } from 'component/common/ConditionallyRender/ConditionallyRender';
-
-const LazyJSONEditor = lazy(
-    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
-);
+import JSONEditor from 'component/common/JSONEditor/JSONEditor.tsx';
 
 const StyledHeader = styled('div')(({ theme }) => ({
     display: 'flex',
@@ -136,14 +132,12 @@ export const SignalEndpointsSignalsModal = ({
                         ]}
                         sidePanelHeader='Payload'
                         renderContent={(event) => (
-                            <Suspense fallback={null}>
-                                <LazyJSONEditor
-                                    content={{ json: event.payload }}
-                                    readOnly
-                                    statusBar={false}
-                                    editorStyle='sidePanel'
-                                />
-                            </Suspense>
+                            <JSONEditor
+                                content={{ json: event.payload }}
+                                readOnly
+                                statusBar={false}
+                                editorStyle='sidePanel'
+                            />
                         )}
                         listEnd={
                             <ConditionallyRender

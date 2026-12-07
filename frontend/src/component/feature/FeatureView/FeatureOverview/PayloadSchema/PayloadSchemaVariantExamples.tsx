@@ -1,12 +1,8 @@
-import React, { Suspense } from 'react';
 import { Alert, styled, Typography } from '@mui/material';
 import type { InferredPayloadSchemaState } from 'hooks/api/getters/useInferredPayloadSchema/useInferredPayloadSchema';
 import { ResponseError } from 'utils/apiUtils';
 import { formatUnknownError } from 'utils/formatUnknownError';
-
-const LazyJSONEditor = React.lazy(
-    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
-);
+import JSONEditor from 'component/common/JSONEditor/JSONEditor.tsx';
 
 const StyledExamples = styled('div')(({ theme }) => ({
     display: 'flex',
@@ -63,12 +59,7 @@ export const PayloadSchemaVariantExamples = ({
                         <Typography variant='body2' sx={{ fontWeight: 'bold' }}>
                             Example {index + 1}
                         </Typography>
-                        <Suspense fallback={null}>
-                            <LazyJSONEditor
-                                content={{ json: example }}
-                                readOnly
-                            />
-                        </Suspense>
+                        <JSONEditor content={{ json: example }} readOnly />
                     </StyledExample>
                 ))
             )}

@@ -4,7 +4,6 @@ import FormatIndentIncrease from '@mui/icons-material/FormatIndentIncrease';
 import {
     Box,
     Button,
-    type ButtonProps,
     FormHelperText,
     styled,
     type Theme,
@@ -19,8 +18,7 @@ import {
     useMemo,
     useState,
 } from 'react';
-
-export type EditorStyle = 'default' | 'embedded' | 'sidePanel' | 'fill';
+import type { EditorStyle, JSONContent, JSONEditorProps } from './types.ts';
 
 const fillOverrides = (theme: Theme) => ({
     height: '100%',
@@ -39,29 +37,6 @@ const fillOverrides = (theme: Theme) => ({
         color: theme.palette.text.secondary,
     },
 });
-
-export type JSONContent = { text: string } | { json: unknown };
-
-type JSONEditorChange = (text: string) => void;
-
-type EditorLabel =
-    | { 'aria-label': string; 'aria-labelledby'?: never }
-    | { 'aria-labelledby': string; 'aria-label'?: never }
-    | { 'aria-label'?: never; 'aria-labelledby'?: never };
-
-type IJSONEditorProps = EditorLabel & {
-    id?: string;
-    autoFocus?: boolean;
-    content: JSONContent;
-    onChange?: JSONEditorChange;
-    onBlur?: () => void;
-    placeholder?: string;
-    validationError?: string;
-    readOnly?: boolean;
-    statusBar?: boolean;
-    editorStyle?: EditorStyle;
-    formatButtonProps?: ButtonProps;
-};
 
 const StyledEditorWrapper = styled(Box, {
     shouldForwardProp: (prop) => prop !== 'editorStyle' && prop !== 'hasError',
@@ -240,7 +215,7 @@ const getJsonValidationError = (value: string): string | undefined => {
     }
 };
 
-const CodeMirrorJSONEditor: FC<IJSONEditorProps> = ({
+const CodeMirrorJSONEditor: FC<JSONEditorProps> = ({
     id,
     'aria-label': ariaLabel,
     'aria-labelledby': ariaLabelledBy,

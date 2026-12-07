@@ -6,11 +6,7 @@ import {
     IconButton,
     styled,
 } from '@mui/material';
-import { Suspense, lazy } from 'react';
-
-const LazyJSONEditor = lazy(
-    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
-);
+import JSONEditor from 'component/common/JSONEditor/JSONEditor.tsx';
 
 const StyledNoSignalsSpan = styled('span')(({ theme }) => ({
     fontSize: theme.fontSizes.smallBody,
@@ -78,14 +74,12 @@ export const ProjectActionsPreviewPayload = ({
                 Preview payload
             </StyledAccordionSummary>
             <StyledAccordionDetails>
-                <Suspense fallback={null}>
-                    <LazyJSONEditor
-                        content={{ json: payload }}
-                        readOnly
-                        statusBar={false}
-                        editorStyle='sidePanel'
-                    />
-                </Suspense>
+                <JSONEditor
+                    content={{ json: payload }}
+                    readOnly
+                    statusBar={false}
+                    editorStyle='sidePanel'
+                />
             </StyledAccordionDetails>
         </StyledAccordion>
     );

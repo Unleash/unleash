@@ -3,11 +3,7 @@ import type { IntegrationEvent } from 'interfaces/integrationEvent';
 import { IntegrationEventsDetailsAccordion } from './IntegrationEventsDetailsAccordion.tsx';
 import CheckCircleOutline from '@mui/icons-material/CheckCircleOutlineOutlined';
 import { Link } from 'react-router';
-import { lazy, Suspense } from 'react';
-
-const LazyJSONEditor = lazy(
-    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
-);
+import JSONEditor from 'component/common/JSONEditor/JSONEditor.tsx';
 
 const StyledDetails = styled('div')(({ theme }) => ({
     display: 'flex',
@@ -53,23 +49,19 @@ export const IntegrationEventsDetails = ({
                     </>
                 }
             >
-                <Suspense fallback={null}>
-                    <LazyJSONEditor
-                        content={{ json: event }}
-                        readOnly
-                        statusBar={false}
-                        editorStyle='sidePanel'
-                    />
-                </Suspense>
-            </IntegrationEventsDetailsAccordion>
-            <Suspense fallback={null}>
-                <LazyJSONEditor
-                    content={{ json: details }}
+                <JSONEditor
+                    content={{ json: event }}
                     readOnly
                     statusBar={false}
                     editorStyle='sidePanel'
                 />
-            </Suspense>
+            </IntegrationEventsDetailsAccordion>
+            <JSONEditor
+                content={{ json: details }}
+                readOnly
+                statusBar={false}
+                editorStyle='sidePanel'
+            />
         </StyledDetails>
     );
 };

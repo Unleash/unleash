@@ -1,4 +1,4 @@
-import React, { Suspense, useEffect, useId, useState } from 'react';
+import { useEffect, useId, useState } from 'react';
 import Input from 'component/common/Input/Input';
 import {
     FormField,
@@ -23,10 +23,7 @@ import { useAssignableUnleashContext } from 'hooks/api/getters/useUnleashContext
 import { WeightType } from 'constants/variantTypes';
 import type { IFeatureVariantEdit } from '../variantEdit.ts';
 import Delete from '@mui/icons-material/Delete';
-
-const LazyJSONEditor = React.lazy(
-    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
-);
+import JSONEditor from 'component/common/JSONEditor/JSONEditor.tsx';
 
 const StyledVariantForm = styled('div')(({ theme }) => ({
     position: 'relative',
@@ -469,31 +466,25 @@ export const LegacyVariantForm = ({
                         show={
                             <FormField label='Value'>
                                 <div id={payloadValueId}>
-                                    <Suspense fallback={null}>
-                                        <LazyJSONEditor
-                                            aria-labelledby={formFieldLabelId(
-                                                payloadValueId,
-                                            )}
-                                            content={{ text: payload.value }}
-                                            onChange={(text) =>
-                                                setPayload((payload) => {
-                                                    clearError(
-                                                        ErrorField.PAYLOAD,
-                                                    );
-                                                    return {
-                                                        ...payload,
-                                                        value: text,
-                                                    };
-                                                })
-                                            }
-                                            onBlur={() =>
-                                                validatePayload(payload)
-                                            }
-                                            validationError={getJsonPayloadError(
-                                                payload,
-                                            )}
-                                        />
-                                    </Suspense>
+                                    <JSONEditor
+                                        aria-labelledby={formFieldLabelId(
+                                            payloadValueId,
+                                        )}
+                                        content={{ text: payload.value }}
+                                        onChange={(text) =>
+                                            setPayload((payload) => {
+                                                clearError(ErrorField.PAYLOAD);
+                                                return {
+                                                    ...payload,
+                                                    value: text,
+                                                };
+                                            })
+                                        }
+                                        onBlur={() => validatePayload(payload)}
+                                        validationError={getJsonPayloadError(
+                                            payload,
+                                        )}
+                                    />
                                 </div>
                             </FormField>
                         }

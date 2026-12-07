@@ -1,4 +1,5 @@
-import React, { Suspense, useState } from 'react';
+import type React from 'react';
+import { useState } from 'react';
 import {
     Alert,
     type ButtonProps,
@@ -10,7 +11,6 @@ import {
     Tooltip,
 } from '@mui/material';
 import Input from 'component/common/Input/Input.tsx';
-import type { EditorStyle } from 'component/common/JSONEditor/CodeMirrorJSONEditor.tsx';
 import { SchemaForm } from 'component/common/SchemaForm/SchemaForm.tsx';
 import {
     type RootJsonType,
@@ -22,10 +22,8 @@ import type { IPayload } from 'interfaces/featureToggle.ts';
 import type { JsonSchemaProperty } from 'interfaces/jsonSchema.ts';
 import { useTracking } from 'hooks/useTracking';
 import { toggleVariantPayloadEditModeTracking } from 'component/feature/FeatureView/FeatureOverview/PayloadSchema/payloadSchemaTracking.ts';
-
-const LazyJSONEditor = React.lazy(
-    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
-);
+import JSONEditor from 'component/common/JSONEditor/JSONEditor.tsx';
+import type { EditorStyle } from 'component/common/JSONEditor/types.ts';
 
 const Field = styled('div')(({ theme }) => ({
     display: 'flex',
@@ -206,24 +204,22 @@ const PayloadJsonEditor = ({
     editorStyle,
     error,
 }: PayloadJsonEditorProps) => (
-    <Suspense fallback={null}>
-        <LazyJSONEditor
-            id={id}
-            aria-labelledby={labelId}
-            autoFocus={autoFocus}
-            content={{ text: value.value }}
-            placeholder='{"cta" : "Start free trial"}'
-            formatButtonProps={formatButtonProps}
-            editorStyle={editorStyle}
-            validationError={error}
-            onChange={(text) => {
-                onChange({
-                    ...value,
-                    value: text,
-                });
-            }}
-        />
-    </Suspense>
+    <JSONEditor
+        id={id}
+        aria-labelledby={labelId}
+        autoFocus={autoFocus}
+        content={{ text: value.value }}
+        placeholder='{"cta" : "Start free trial"}'
+        formatButtonProps={formatButtonProps}
+        editorStyle={editorStyle}
+        validationError={error}
+        onChange={(text) => {
+            onChange({
+                ...value,
+                value: text,
+            });
+        }}
+    />
 );
 
 interface PayloadValueFieldProps {

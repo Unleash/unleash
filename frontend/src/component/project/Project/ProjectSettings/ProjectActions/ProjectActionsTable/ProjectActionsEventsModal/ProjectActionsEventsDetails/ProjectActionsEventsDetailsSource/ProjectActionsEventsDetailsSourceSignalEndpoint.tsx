@@ -8,12 +8,9 @@ import {
 } from '@mui/material';
 import { useSignalEndpoints } from 'hooks/api/getters/useSignalEndpoints/useSignalEndpoints';
 import type { ISignal } from 'interfaces/signal';
-import { Suspense, lazy, useMemo } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router';
-
-const LazyJSONEditor = lazy(
-    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
-);
+import JSONEditor from 'component/common/JSONEditor/JSONEditor.tsx';
 
 const StyledAccordion = styled(Accordion)(({ theme }) => ({
     boxShadow: 'none',
@@ -64,14 +61,12 @@ export const ProjectActionsEventsDetailsSourceSignalEndpoint = ({
                 </StyledLink>
             </StyledAccordionSummary>
             <AccordionDetails>
-                <Suspense fallback={null}>
-                    <LazyJSONEditor
-                        content={{ json: signal.payload }}
-                        readOnly
-                        statusBar={false}
-                        editorStyle='sidePanel'
-                    />
-                </Suspense>
+                <JSONEditor
+                    content={{ json: signal.payload }}
+                    readOnly
+                    statusBar={false}
+                    editorStyle='sidePanel'
+                />
             </AccordionDetails>
         </StyledAccordion>
     );

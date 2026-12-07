@@ -31,10 +31,7 @@ import {
     editPayloadSchemaTracking,
     selectPayloadSchemaSourceTracking,
 } from './payloadSchemaTracking.ts';
-
-const LazyJSONEditor = React.lazy(
-    () => import('component/common/JSONEditor/CodeMirrorJSONEditor.tsx'),
-);
+import JSONEditor from 'component/common/JSONEditor/JSONEditor.tsx';
 
 const LazyPayloadSchemaPreview = React.lazy(() =>
     import('./PayloadSchemaPreview.tsx').then((module) => ({
@@ -250,32 +247,30 @@ const PayloadSchemaForm = ({
             />
         ),
         import: (
-            <Suspense key='import' fallback={null}>
-                <LazyJSONEditor
-                    aria-label={paneTitles.import}
-                    content={{ text: drafts.import ?? '' }}
-                    onChange={setImportDraft}
-                    editorStyle='fill'
-                />
-            </Suspense>
+            <JSONEditor
+                key='import'
+                aria-label={paneTitles.import}
+                content={{ text: drafts.import ?? '' }}
+                onChange={setImportDraft}
+                editorStyle='fill'
+            />
         ),
     });
 
     const stagedPane = (
-        <Suspense key='staged' fallback={null}>
-            <LazyJSONEditor
-                aria-label='Payload schema'
-                content={staged.state.content}
-                validationError={
-                    staged.state.status === 'rejected'
-                        ? staged.state.error
-                        : schemaValidationError
-                }
-                onChange={(text) => staged.edit({ text })}
-                readOnly={!staged.editable}
-                editorStyle='fill'
-            />
-        </Suspense>
+        <JSONEditor
+            key='staged'
+            aria-label='Payload schema'
+            content={staged.state.content}
+            validationError={
+                staged.state.status === 'rejected'
+                    ? staged.state.error
+                    : schemaValidationError
+            }
+            onChange={(text) => staged.edit({ text })}
+            readOnly={!staged.editable}
+            editorStyle='fill'
+        />
     );
 
     return (

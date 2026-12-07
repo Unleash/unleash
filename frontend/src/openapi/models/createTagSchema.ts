@@ -9,7 +9,8 @@
  */
 export interface CreateTagSchema {
     /**
-     * The hexadecimal color code for the tag type.
+     * Deprecated: this value is ignored. A tag gets its color from its tag type.
+     * @deprecated
      * @nullable
      * @pattern ^#[0-9A-Fa-f]{6}$
      */

@@ -1,5 +1,5 @@
 import type { FromSchema } from 'json-schema-to-ts';
-import { tagSchema } from './tag-schema.js';
+import { tagRequestSchema } from './tag-request-schema.js';
 
 export const updateTagsSchema = {
     $id: '#/components/schemas/updateTagsSchema',
@@ -13,14 +13,14 @@ export const updateTagsSchema = {
             type: 'array',
             description: 'Tags to add to the feature.',
             items: {
-                $ref: '#/components/schemas/tagSchema',
+                $ref: '#/components/schemas/tagRequestSchema',
             },
         },
         removedTags: {
             type: 'array',
             description: 'Tags to remove from the feature.',
             items: {
-                $ref: '#/components/schemas/tagSchema',
+                $ref: '#/components/schemas/tagRequestSchema',
             },
         },
     },
@@ -40,7 +40,7 @@ export const updateTagsSchema = {
     },
     components: {
         schemas: {
-            tagSchema,
+            tagRequestSchema,
         },
     },
 } as const;

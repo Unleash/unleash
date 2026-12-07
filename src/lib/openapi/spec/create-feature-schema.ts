@@ -1,5 +1,5 @@
 import type { FromSchema } from 'json-schema-to-ts';
-import { tagSchema } from './tag-schema.js';
+import { tagRequestSchema } from './tag-request-schema.js';
 
 export const createFeatureSchema = {
     $id: '#/components/schemas/createFeatureSchema',
@@ -42,13 +42,13 @@ export const createFeatureSchema = {
             type: 'array',
             description: 'Tags to add to the feature.',
             items: {
-                $ref: '#/components/schemas/tagSchema',
+                $ref: '#/components/schemas/tagRequestSchema',
             },
         },
     },
     components: {
         schemas: {
-            tagSchema,
+            tagRequestSchema,
         },
     },
 } as const;

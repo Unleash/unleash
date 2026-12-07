@@ -216,6 +216,7 @@ export * from './strategies-schema.js';
 export * from './strategy-schema.js';
 export * from './strategy-variant-schema.js';
 export * from './submit-signup-data-schema.js';
+export * from './tag-request-schema.js';
 export * from './tag-schema.js';
 export * from './tag-type-schema.js';
 export * from './tag-type-with-usage-schema.js';

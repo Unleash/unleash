@@ -4,7 +4,7 @@
  * See `gen:api` script in package.json
  */
 import type { CreateFeatureSchemaType } from './createFeatureSchemaType.ts';
-import type { TagSchema } from './tagSchema.ts';
+import type { TagRequestSchema } from './tagRequestSchema.ts';
 
 /**
  * Data used to create a new feature flag.
@@ -20,7 +20,7 @@ export interface CreateFeatureSchema {
     /** Unique feature name */
     name: string;
     /** Tags to add to the feature. */
-    tags?: TagSchema[];
+    tags?: TagRequestSchema[];
     /** The feature flag's [type](https://docs.getunleash.io/concepts/feature-flags#feature-flag-types). One of experiment, kill-switch, release, operational, permission, or sunset */
     type?: CreateFeatureSchemaType;
 }

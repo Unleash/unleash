@@ -3,14 +3,14 @@
  * Do not edit manually.
  * See `gen:api` script in package.json
  */
-import type { TagSchema } from './tagSchema.ts';
+import type { TagRequestSchema } from './tagRequestSchema.ts';
 
 /**
  * Represents a set of changes to a feature's tags, such as adding or removing tags.
  */
 export interface UpdateTagsSchema {
     /** Tags to add to the feature. */
-    addedTags: TagSchema[];
+    addedTags: TagRequestSchema[];
     /** Tags to remove from the feature. */
-    removedTags: TagSchema[];
+    removedTags: TagRequestSchema[];
 }

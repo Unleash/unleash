@@ -1,6 +1,6 @@
 import type { FromSchema } from 'json-schema-to-ts';
+import { tagRequestSchema } from './tag-request-schema.js';
 import { updateTagsSchema } from './update-tags-schema.js';
-import { tagSchema } from './tag-schema.js';
 
 export const tagsBulkAddSchema = {
     $id: '#/components/schemas/tagsBulkAddSchema',
@@ -26,7 +26,7 @@ export const tagsBulkAddSchema = {
     components: {
         schemas: {
             updateTagsSchema,
-            tagSchema,
+            tagRequestSchema,
         },
     },
 } as const;

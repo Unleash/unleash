@@ -170,7 +170,7 @@ class FeatureTagService {
                 featureName: featureToggle.name,
                 project: featureToggle.project,
                 ...auditEventFields(auditUser),
-                data: addedTag,
+                data: addedTag, // todo(v9): send only type and value
             })),
         );
 
@@ -180,7 +180,7 @@ class FeatureTagService {
                 featureName: featureToggle.name,
                 project: featureToggle.project,
                 ...auditEventFields(auditUser),
-                preData: removedTag,
+                preData: removedTag, // todo(v9): send only type and value
             })),
         );
 
@@ -219,7 +219,7 @@ class FeatureTagService {
                 new FeatureTaggedEvent({
                     featureName,
                     project,
-                    data: tag,
+                    data: tag, // todo(v9): send only type and value
                     auditUser,
                 }),
         );
@@ -281,7 +281,7 @@ class FeatureTagService {
             ...auditEventFields(auditUser),
             featureName,
             project: featureToggle.project,
-            preData: tag,
+            preData: tag, // todo(v9): send only type and value
             tags,
         });
     }

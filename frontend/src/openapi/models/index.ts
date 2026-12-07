@@ -1741,6 +1741,7 @@ export * from './surveyResponsesSchemaSurvey.ts';
 export * from './syncRepositories401.ts';
 export * from './syncRepositories403.ts';
 export * from './syncRepositories404.ts';
+export * from './tagRequestSchema.ts';
 export * from './tagsBulkAddSchema.ts';
 export * from './tagSchema.ts';
 export * from './tagsSchema.ts';

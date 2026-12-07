@@ -104,7 +104,7 @@ class FeatureController extends Controller {
                     tags: ['Features'],
                     release: { stable: '4.12.0' },
                     operationId: 'addTag',
-                    requestBody: createRequestSchema('tagSchema'),
+                    requestBody: createRequestSchema('tagRequestSchema'),
                     responses: {
                         201: resourceCreatedResponseSchema('tagSchema'),
                         ...getStandardResponses(400, 401, 403, 404),

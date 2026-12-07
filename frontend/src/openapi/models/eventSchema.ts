@@ -3,6 +3,7 @@
  * Do not edit manually.
  * See `gen:api` script in package.json
  */
+import type { EventSchemaAuthMethod } from './eventSchemaAuthMethod.ts';
 import type { EventSchemaData } from './eventSchemaData.ts';
 import type { EventSchemaPreData } from './eventSchemaPreData.ts';
 import type { EventSchemaType } from './eventSchemaType.ts';
@@ -12,6 +13,8 @@ import type { TagSchema } from './tagSchema.ts';
  * An event describing something happening in the system
  */
 export interface EventSchema {
+    /** How the change was authenticated: `personal` for a personal access token, `service-account` for a service account token, `mcp` for a token created by signing in to the remote MCP server. Left out when it was not recorded. This is an experimental field and may change. */
+    authMethod?: EventSchemaAuthMethod;
     /** The time the event happened as a RFC 3339-conformant timestamp. */
     createdAt: string;
     /** Which user created this event */

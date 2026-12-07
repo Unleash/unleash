@@ -14,6 +14,7 @@ export interface IEventSearchParams {
     from?: string;
     to?: string;
     createdBy?: string;
+    authMethod?: string;
     type?: string;
     environment?: string;
     order?: 'asc' | 'desc'; // desc by default

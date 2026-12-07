@@ -2,6 +2,7 @@ import type { FromSchema } from 'json-schema-to-ts';
 import { tagSchema } from './tag-schema.js';
 import { IEventTypes } from '../../events/index.js';
 import { variantSchema } from './variant-schema.js';
+import { ACCOUNT_TOKEN_TYPES } from '../../features/pat/pat-store-type.js';
 
 const eventDataSchema = {
     type: 'object',
@@ -108,6 +109,13 @@ export const eventSchema = {
             description:
                 'The IP address of the user that created the event. Only available in Enterprise.',
             example: '192.168.1.1',
+        },
+        authMethod: {
+            type: 'string',
+            enum: [...ACCOUNT_TOKEN_TYPES],
+            description:
+                'How the change was authenticated: `personal` for a personal access token, `service-account` for a service account token, `mcp` for a token created by signing in to the remote MCP server. Left out when it was not recorded. This is an experimental field and may change.',
+            example: 'mcp',
         },
         groupType: {
             type: 'string',

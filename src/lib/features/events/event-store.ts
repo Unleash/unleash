@@ -17,6 +17,7 @@ import {
     FEATURE_STALE_ON,
     FEATURE_STALE_OFF,
     FEATURES_IMPORTED,
+    type AuthMethod,
     type IBaseEvent,
     type IEvent,
     type IEventType,
@@ -68,6 +69,7 @@ const EVENT_COLUMNS = [
     'environment',
     'group_type',
     'group_id',
+    'auth_method',
 ] as const;
 
 export type IQueryOperations =
@@ -125,7 +127,7 @@ export interface IEventTable {
     tags: ITag[];
     ip?: string;
     user_agent?: string;
-    auth_method: string | null;
+    auth_method: AuthMethod | null;
     auth_token_id: string | null;
     group_type: string | null;
     group_id: string | null;
@@ -765,6 +767,7 @@ export class EventStore implements IEventStore {
             environment: row.environment,
             groupType: row.group_type || undefined,
             groupId: row.group_id || undefined,
+            authMethod: row.auth_method || undefined,
         };
     }
 

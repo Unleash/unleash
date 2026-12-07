@@ -6,12 +6,17 @@ import {
 } from 'component/filter/Filters/Filters';
 import useProjects from 'hooks/api/getters/useProjects/useProjects';
 import { useFeatureSearch } from 'hooks/api/getters/useFeatureSearch/useFeatureSearch';
-import { EventSchemaType, type FeatureSearchResponseSchema } from 'openapi';
+import {
+    EventSchemaAuthMethod,
+    EventSchemaType,
+    type FeatureSearchResponseSchema,
+} from 'openapi';
 import type { ProjectSchema } from 'openapi';
 import { useEventCreators } from 'hooks/api/getters/useEventCreators/useEventCreators';
 import { useEnvironments } from 'hooks/api/getters/useEnvironments/useEnvironments';
 import { useLocation } from 'react-router';
 import { FilterItemParam } from 'utils/serializeQueryParams';
+import { useUiFlag } from 'hooks/useUiFlag';
 
 export const useEventLogFilters = (
     projects: ProjectSchema[],
@@ -20,6 +25,7 @@ export const useEventLogFilters = (
     const { environments } = useEnvironments();
     const { eventCreators } = useEventCreators();
     const location = useLocation();
+    const accountTokenTypeEnabled = useUiFlag('accountTokenType');
     const [availableFilters, setAvailableFilters] = useState<IFilterItem[]>([]);
 
     const createRemovableFilterOptions = (
@@ -118,6 +124,23 @@ export const useEventLogFilters = (
                 singularOperators: ['IS'],
                 pluralOperators: ['IS_ANY_OF'],
             },
+            ...(accountTokenTypeEnabled || searchParams.has('authMethod')
+                ? ([
+                      {
+                          label: 'Changed via',
+                          icon: 'smart_toy',
+                          options: [
+                              {
+                                  label: 'MCP',
+                                  value: EventSchemaAuthMethod.mcp,
+                              },
+                          ],
+                          filterKey: 'authMethod',
+                          singularOperators: ['IS'],
+                          pluralOperators: ['IS_ANY_OF'],
+                      },
+                  ] as IFilterItem[])
+                : []),
             {
                 label: 'Event type',
                 icon: 'announcement',
@@ -197,6 +220,7 @@ export const useEventLogFilters = (
         JSON.stringify(eventCreators),
         JSON.stringify(environments),
         location.search,
+        accountTokenTypeEnabled,
     ]);
 
     return availableFilters;

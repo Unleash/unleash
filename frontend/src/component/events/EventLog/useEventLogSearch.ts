@@ -68,6 +68,7 @@ export const useEventLogSearch = (
             operator: 'IS',
         }),
         createdBy: FilterItemParam,
+        authMethod: FilterItemParam,
         type: FilterItemParam,
         environment: FilterItemParam,
         id: FilterItemParam,

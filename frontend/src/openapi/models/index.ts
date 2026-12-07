@@ -813,6 +813,7 @@ export * from './evaluateFeature404.ts';
 export * from './eventCreatorsSchema.ts';
 export * from './eventCreatorsSchemaItem.ts';
 export * from './eventSchema.ts';
+export * from './eventSchemaAuthMethod.ts';
 export * from './eventSchemaData.ts';
 export * from './eventSchemaDataAnyOf.ts';
 export * from './eventSchemaPreData.ts';

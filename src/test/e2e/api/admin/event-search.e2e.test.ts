@@ -888,3 +888,36 @@ test('Should return empty result when filtering by non-existent group ID', async
     expect(body.total).toBe(0);
     expect(body.events).toHaveLength(0);
 });
+
+test('should filter events by auth method', async () => {
+    await eventService.storeEvent({
+        type: FEATURE_CREATED,
+        project: 'default',
+        featureName: 'made-in-a-session',
+        createdBy: 'test-user',
+        createdByUserId: TEST_USER_ID,
+        ip: '127.0.0.1',
+    });
+    await eventService.storeEvent({
+        type: FEATURE_CREATED,
+        project: 'default',
+        featureName: 'made-with-mcp',
+        createdBy: 'test-user',
+        createdByUserId: TEST_USER_ID,
+        ip: '127.0.0.1',
+        authMethod: 'mcp',
+    });
+
+    const { body: all } = await searchEvents({ type: `IS:${FEATURE_CREATED}` });
+    const { body: mcpOnly } = await searchEvents({ authMethod: 'IS:mcp' });
+
+    expect(all.events).toMatchObject([
+        { featureName: 'made-with-mcp', authMethod: 'mcp' },
+        { featureName: 'made-in-a-session' },
+    ]);
+    expect(all.events[1]).not.toHaveProperty('authMethod');
+    expect(mcpOnly).toMatchObject({
+        events: [{ featureName: 'made-with-mcp' }],
+        total: 1,
+    });
+});

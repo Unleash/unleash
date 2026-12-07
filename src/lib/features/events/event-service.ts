@@ -235,6 +235,14 @@ export default class EventService {
             if (parsed) queryParams.push(parsed);
         }
 
+        if (params.authMethod) {
+            const parsed = parseSearchOperatorValue(
+                'auth_method',
+                params.authMethod,
+            );
+            if (parsed) queryParams.push(parsed);
+        }
+
         if (params.feature) {
             const parsed = parseSearchOperatorValue(
                 'feature_name',

@@ -79,6 +79,17 @@ export const eventSearchQueryParameters = [
         in: 'query',
     },
     {
+        name: 'authMethod',
+        schema: {
+            type: 'string',
+            example: 'IS:mcp',
+            pattern: '^(IS|IS_ANY_OF):(.*?)(,([a-zA-Z0-9_]+))*$',
+        },
+        description:
+            'Filter by how the change was authenticated, using supported operators: IS, IS_ANY_OF.',
+        in: 'query',
+    },
+    {
         name: 'from',
         schema: {
             type: 'string',

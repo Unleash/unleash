@@ -40,6 +40,11 @@ export type SearchEventsParams = {
      */
     createdBy?: string;
     /**
+     * Filter by how the change was authenticated, using supported operators: IS, IS_ANY_OF.
+     * @pattern ^(IS|IS_ANY_OF):(.*?)(,([a-zA-Z0-9_]+))*$
+     */
+    authMethod?: string;
+    /**
      * The starting date of the creation date range in IS:yyyy-MM-dd format
      * @pattern ^(IS):\d{4}-\d{2}-\d{2}$
      */

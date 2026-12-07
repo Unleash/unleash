@@ -5,6 +5,7 @@ import { formatDateYMDHMS } from 'utils/formatDate';
 import { Link } from 'react-router';
 import { styled } from '@mui/material';
 import type { EventSchema } from 'openapi';
+import { Badge } from 'component/common/Badge/Badge';
 import { useLocation } from 'react-router';
 
 interface IEventCardProps {
@@ -111,7 +112,14 @@ const EventCard = ({ entry }: IEventCardProps) => {
                 <StyledDefinitionTerm>Event:</StyledDefinitionTerm>
                 <dd>{entry.type}</dd>
                 <StyledDefinitionTerm>Changed by:</StyledDefinitionTerm>
-                <dd title={entry.createdBy}>{entry.createdBy}</dd>
+                <dd title={entry.createdBy}>
+                    {entry.createdBy}
+                    {entry.authMethod === 'mcp' ? (
+                        <Badge color='secondary' sx={{ ml: 1 }}>
+                            via MCP
+                        </Badge>
+                    ) : null}
+                </dd>
                 {entry.ip && (
                     <>
                         <StyledDefinitionTerm>IP:</StyledDefinitionTerm>

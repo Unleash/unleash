@@ -1,4 +1,5 @@
 import { screen, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { render } from 'utils/testRenderer';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
 import { describe, expect, test, vi } from 'vitest';
@@ -118,8 +119,9 @@ describe('ConstraintOperatorSelect', () => {
         );
     });
 
-    test('toggles the case sensitivity row inert when the operator does not support it', async () => {
+    test('case sensitivity is out of reach when the operator does not support it', async () => {
         setupApi();
+        const user = userEvent.setup();
 
         render(
             <ConstraintOperatorSelect
@@ -135,11 +137,20 @@ describe('ConstraintOperatorSelect', () => {
 
         await openPopover();
 
-        const label = screen.getByText('Case sensitive');
-        expect(label.closest('[inert]')).not.toBeNull();
+        expect(screen.queryByRole('switch')).not.toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: 'Help: case sensitivity' }),
+        ).not.toBeInTheDocument();
+
+        screen.getByRole('radio', { name: 'matches' }).focus();
+        await user.tab({ shift: true });
+
+        expect(
+            screen.getByRole('option', { name: /^is one of/ }),
+        ).toHaveFocus();
     });
 
-    test('renders the case sensitivity row as interactive when the operator supports it', async () => {
+    test('case sensitivity can be toggled when the operator supports it', async () => {
         setupApi();
         const onToggleCaseSensitivity = vi.fn();
 
@@ -159,10 +170,7 @@ describe('ConstraintOperatorSelect', () => {
 
         await openPopover();
 
-        const label = screen.getByText('Case sensitive');
-        expect(label.closest('[inert]')).toBeNull();
-
-        fireEvent.click(screen.getByRole('switch'));
+        fireEvent.click(screen.getByRole('switch', { name: 'Case sensitive' }));
         expect(onToggleCaseSensitivity).toHaveBeenCalledTimes(1);
     });
 });

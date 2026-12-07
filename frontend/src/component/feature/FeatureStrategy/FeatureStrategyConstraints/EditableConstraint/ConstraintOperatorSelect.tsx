@@ -187,10 +187,9 @@ const StyledCaseSensitivityRow = styled('div')(({ theme }) => ({
     justifyContent: 'space-between',
     padding: theme.spacing(1, 1.5),
     borderTop: `1px solid ${theme.palette.divider}`,
-    opacity: 1,
-    transition: 'opacity 0.1s ease',
-    '&[inert]': {
-        opacity: 0.4,
+    '&:has(input:disabled) label': {
+        color: theme.palette.text.disabled,
+        cursor: 'default',
     },
 }));
 
@@ -202,9 +201,6 @@ const StyledCaseSensitivityLabelText = styled('span')(({ theme }) => ({
 
 const StyledCaseSensitivityLabel = styled('label')({
     cursor: 'pointer',
-    '[inert] &': {
-        cursor: 'default',
-    },
 });
 
 const StyledHelpIconButton = styled(IconButton)(({ theme }) => ({
@@ -232,6 +228,7 @@ export const ConstraintOperatorSelect = ({
     const onClose = () => setAnchorEl(null);
 
     const invertedDisabled = Boolean(invertedDisabledText);
+    const caseSensitivityDisabled = !showCaseSensitiveButton;
 
     const matchOptions = (
         <StyledMatchSection>
@@ -343,7 +340,7 @@ export const ConstraintOperatorSelect = ({
                         </StyledRow>
                     ))}
                 </StyledMenuList>
-                <StyledCaseSensitivityRow inert={!showCaseSensitiveButton}>
+                <StyledCaseSensitivityRow aria-hidden={caseSensitivityDisabled}>
                     <StyledCaseSensitivityLabelText>
                         <StyledCaseSensitivityLabel
                             htmlFor={caseSensitivitySwitchId}
@@ -357,6 +354,7 @@ export const ConstraintOperatorSelect = ({
                             <StyledHelpIconButton
                                 type='button'
                                 size='small'
+                                disabled={caseSensitivityDisabled}
                                 aria-label='Help: case sensitivity'
                             >
                                 <HelpOutlineIcon aria-hidden='true' />
@@ -367,6 +365,7 @@ export const ConstraintOperatorSelect = ({
                         id={caseSensitivitySwitchId}
                         checked={!caseInsensitive}
                         onChange={onToggleCaseSensitivity}
+                        disabled={caseSensitivityDisabled}
                     />
                 </StyledCaseSensitivityRow>
             </Popover>

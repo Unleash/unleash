@@ -1,7 +1,6 @@
 import type { Request, Response } from 'express';
 import type { Operation } from 'fast-json-patch';
-import fastJsonPatch from 'fast-json-patch';
-const { applyPatch } = fastJsonPatch;
+import { applyPatch } from '../../util/apply-patch.js';
 import Controller from '../../routes/controller.js';
 import {
     CREATE_FEATURE,

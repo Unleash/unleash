@@ -74,8 +74,7 @@ import type {
 } from './types/feature-toggle-strategies-store-type.js';
 import { DEFAULT_ENV } from '../../util/index.js';
 import type { Operation } from 'fast-json-patch';
-import fastJsonPatch from 'fast-json-patch';
-const { applyPatch, deepClone } = fastJsonPatch;
+import { applyPatch } from '../../util/apply-patch.js';
 import type { SetStrategySortOrderSchema } from '../../openapi/spec/set-strategy-sort-order-schema.js';
 import {
     getDefaultStrategy,
@@ -419,10 +418,7 @@ export class FeatureToggleService {
                 `Changing variants is done via PATCH operation to /api/admin/projects/:project/features/:feature/variants`,
             );
         }
-        const { newDocument } = applyPatch(
-            deepClone(featureToggle),
-            operations,
-        );
+        const { newDocument } = applyPatch(featureToggle, operations);
 
         const updated = await this.updateFeatureToggle(
             project,
@@ -434,7 +430,7 @@ export class FeatureToggleService {
         if (featureToggle.stale !== newDocument.stale) {
             await this.eventService.storeEvent(
                 new FeatureStaleEvent({
-                    stale: newDocument.stale,
+                    stale: Boolean(newDocument.stale),
                     project,
                     featureName,
                     auditUser,
@@ -2131,26 +2127,17 @@ export class FeatureToggleService {
             environment,
         );
 
-        try {
-            const { newDocument } = await applyPatch(
-                deepClone(oldVariants),
-                newVariants,
-            );
+        const { newDocument } = applyPatch(oldVariants, newVariants);
 
-            return this.crProtectedSaveVariantsOnEnv(
-                project,
-                featureName,
-                environment,
-                newDocument,
-                user,
-                auditUser,
-                oldVariants,
-            );
-        } catch (e) {
-            throw new BadDataError(
-                `Could not apply provided patch: ${e.message}`,
-            );
-        }
+        return this.crProtectedSaveVariantsOnEnv(
+            project,
+            featureName,
+            environment,
+            newDocument,
+            user,
+            auditUser,
+            oldVariants,
+        );
     }
 
     async saveVariants(

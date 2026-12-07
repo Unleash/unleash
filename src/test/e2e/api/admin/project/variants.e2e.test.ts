@@ -272,6 +272,28 @@ const expectVariantsUnchanged = async (featureName: string) => {
         });
 };
 
+test('Rejects a variants patch that points outside the variants', async () => {
+    const featureName = 'feature-variants-outside-pointer';
+    await setupFeatureFlag(featureName);
+
+    try {
+        await app.request
+            .patch(
+                `/api/admin/projects/default/features/${featureName}/environments/${DEFAULT_ENV}/variants`,
+            )
+            .send([
+                { op: 'copy', from: '/0/constructor', path: '/1' },
+                { op: 'add', path: '/1/prototype/extra', value: 'yes' },
+                { op: 'remove', path: '/1' },
+            ])
+            .expect(400);
+        expect(({} as any).extra).toBeUndefined();
+        await expectVariantsUnchanged(featureName);
+    } finally {
+        delete (Object.prototype as any).extra;
+    }
+});
+
 test('Stores no variants event when the variants cannot be saved', async () => {
     const featureName = 'feature-variants-failed-write';
     // jsonb rejects \u0000

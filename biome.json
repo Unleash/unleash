@@ -90,6 +90,32 @@
       }
     },
     {
+      "includes": ["src/lib/**", "!src/lib/util/apply-patch.ts"],
+      "linter": {
+        "rules": {
+          "style": {
+            "noRestrictedImports": {
+              "level": "error",
+              "options": {
+                "paths": {
+                  "fast-json-patch": {
+                    "message": "Use applyPatch from src/lib/util/apply-patch.ts instead.",
+                    "allowImportNames": ["Operation"]
+                  }
+                },
+                "patterns": [
+                  {
+                    "group": ["fast-json-patch/**"],
+                    "message": "Use applyPatch from src/lib/util/apply-patch.ts instead."
+                  }
+                ]
+              }
+            }
+          }
+        }
+      }
+    },
+    {
       "includes": [
         "frontend/src/**",
         "!frontend/src/component/common/GeneralSelect/**",

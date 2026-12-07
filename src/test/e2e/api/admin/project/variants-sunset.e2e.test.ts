@@ -164,7 +164,7 @@ test('Patching variants with an invalid patch payload should return a BadDataErr
         .expect((res) => {
             expect(res.body.name).toBe('BadDataError');
             expect(res.body.message).toBe(
-                `Request validation failed: your request body or params contain invalid data: Could not apply provided patch: Cannot set properties of undefined (setting 'overrides')`,
+                'Request validation failed: your request body or params contain invalid data: Patch pointer "/2/overrides" is not allowed',
             );
         });
 });

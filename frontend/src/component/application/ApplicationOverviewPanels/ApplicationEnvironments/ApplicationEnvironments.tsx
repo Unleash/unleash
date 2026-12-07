@@ -4,6 +4,7 @@ import { Link as RouterLink } from 'react-router';
 import type { ApiTokenSchema } from 'openapi';
 import { Badge } from 'component/common/Badge/Badge';
 import { TimeAgo } from 'component/common/TimeAgo/TimeAgo';
+import { Truncator } from 'component/common/Truncator/Truncator';
 import { ScreenReaderOnly } from 'component/common/ScreenReaderOnly/ScreenReaderOnly';
 import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { CreateApplicationTokenButton } from '../../ApplicationApiTokens/CreateApplicationTokenButton/CreateApplicationTokenButton.tsx';
@@ -28,6 +29,7 @@ const StyledCard = styled('section', {
     shouldForwardProp: (prop) => prop !== 'empty',
 })<{ empty: boolean }>(({ theme, empty }) => ({
     display: 'grid',
+    gridTemplateColumns: 'minmax(0, 1fr)',
     gridTemplateRows: 'subgrid',
     gridRow: 'span 4',
     rowGap: 0,
@@ -326,14 +328,10 @@ const EnvironmentCard = ({
             <StyledCardHeader>
                 <StyledTitle>
                     <StyledDot aria-hidden tone={environmentTone(type)} />
-                    <Typography
-                        variant='h3'
-                        component='h4'
-                        id={titleId}
-                        title={label}
-                        noWrap
-                    >
-                        {label}
+                    <Typography variant='h3' component='h4' id={titleId}>
+                        <Truncator lines={2} title={label} arrow>
+                            {label}
+                        </Truncator>
                     </Typography>
                 </StyledTitle>
                 {canCreateToken ? (

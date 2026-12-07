@@ -130,6 +130,15 @@ test.each<[string, Operation]>([
     );
 });
 
+test('names the missing parent when adding below it', () => {
+    expect(() =>
+        applyPatch(
+            [{ name: 'v1' }],
+            [{ op: 'add', path: '/2/overrides', value: [] }],
+        ),
+    ).toThrow('Patch pointer "/2" does not point to an existing value');
+});
+
 test('leaves the input document unchanged', () => {
     const flag = { stale: false };
 

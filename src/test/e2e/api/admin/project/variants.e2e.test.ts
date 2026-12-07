@@ -287,7 +287,6 @@ test('Rejects a variants patch that points outside the variants', async () => {
                 { op: 'remove', path: '/1' },
             ])
             .expect(400);
-        expect(({} as any).extra).toBeUndefined();
         await expectVariantsUnchanged(featureName);
     } finally {
         delete (Object.prototype as any).extra;

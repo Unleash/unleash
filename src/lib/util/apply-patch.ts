@@ -6,6 +6,9 @@ const { applyOperation, deepClone, unescapePathComponent } = fastJsonPatch;
 const keysOf = (pointer: string) =>
     pointer.split('/').slice(1).map(unescapePathComponent);
 
+const parentOf = (pointer: string) =>
+    pointer.slice(0, pointer.lastIndexOf('/'));
+
 const staysInOwnData = (document: unknown, keys: string[]) => {
     let current: any = document;
     for (const key of keys) {
@@ -22,12 +25,15 @@ const staysInOwnData = (document: unknown, keys: string[]) => {
 };
 
 const rejectPointer = (pointer: string) => {
-    throw new BadDataError(`Patch pointer "${pointer}" is not allowed`);
+    throw new BadDataError(
+        `Patch pointer "${pointer}" does not point to an existing value`,
+    );
 };
 
 const assertPointersAllowed = (document: unknown, operation: Operation) => {
-    if (!staysInOwnData(document, keysOf(operation.path).slice(0, -1))) {
-        rejectPointer(operation.path);
+    const parent = parentOf(operation.path);
+    if (!staysInOwnData(document, keysOf(parent))) {
+        rejectPointer(parent);
     }
     if (
         'from' in operation &&

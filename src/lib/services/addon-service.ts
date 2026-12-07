@@ -311,6 +311,8 @@ export default class AddonService {
         }
         await this.validateKnownProvider(addonConfig);
         this.validateProviderEnabled(addonConfig);
+        this.applyProviderOwnedValues(addonConfig);
+        this.validateEventsOfferedByProvider(addonConfig);
         await this.validateRequiredParameters(addonConfig);
         this.validateParameterTypes(addonConfig);
         addonConfig.parameters = this.trimKvpKeys(addonConfig);
@@ -468,6 +470,51 @@ export default class AddonService {
         }
     }
 
+    private applyProviderOwnedValues(addonConfig: IAddonDto): void {
+        const {
+            displayName,
+            fixedEvents,
+            environmentIndependent,
+            events = [],
+        } = this.addonProviders[addonConfig.provider].definition;
+        const sent = addonConfig.events ?? [];
+        if (fixedEvents && !this.isSameSet(sent, events)) {
+            this.logger.warn(
+                `The ${displayName} integration always listens to ${JSON.stringify(events)}. Saving those instead of the ${sent.length} events sent.`,
+            );
+            addonConfig.events = events;
+        }
+        if (environmentIndependent && addonConfig.environments?.length) {
+            this.logger.warn(
+                `The ${displayName} integration does not filter by environment. Saving [] instead of the ${addonConfig.environments.length} environments sent.`,
+            );
+            addonConfig.environments = [];
+        }
+    }
+
+    private isSameSet(sent: string[], expected: string[]): boolean {
+        if (sent.length !== expected.length) return false;
+        const expectedSet = new Set(expected);
+        return (
+            new Set(sent).size === expectedSet.size &&
+            sent.every((item) => expectedSet.has(item))
+        );
+    }
+
+    private validateEventsOfferedByProvider({
+        provider,
+        events = [],
+    }: Pick<IAddonDto, 'provider' | 'events'>): void {
+        const { displayName, events: offered = [] } =
+            this.addonProviders[provider].definition;
+        const unoffered = events.filter((event) => !offered.includes(event));
+        if (unoffered.length > 0) {
+            throw new BadDataError(
+                `The ${displayName} integration does not support these events: ${unoffered.map((event) => `"${event}"`).join(', ')}.`,
+            );
+        }
+    }
+
     async validateRequiredParameters({
         provider,
         parameters,
@@ -478,10 +525,13 @@ export default class AddonService {
             providerDefinition.parameters
                 ?.filter((p) => p.required)
                 .map((p) => p.name)
-                .filter(
-                    (requiredParam) =>
-                        !Object.keys(parameters).includes(requiredParam),
-                ) || [];
+                .filter((requiredParam) => {
+                    const value = parameters[requiredParam];
+                    return (
+                        value === undefined ||
+                        (typeof value === 'string' && value.trim() === '')
+                    );
+                }) || [];
         if (requiredParamsMissing.length > 0) {
             throw new ValidationError(
                 `Missing required parameters: ${requiredParamsMissing.join(

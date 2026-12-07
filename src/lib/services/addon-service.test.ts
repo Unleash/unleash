@@ -868,22 +868,17 @@ test('should reject updating addon config with missing required parameter', asyn
     ).rejects.toThrow(ValidationError);
 });
 
-test('Should reject addon config if a required parameter is just the empty string', async () => {
+test.each([
+    '',
+    '   ',
+])('should reject a required parameter set to %j', async (url) => {
     const { addonService } = getSetup();
 
-    const config = {
-        provider: 'simple',
-        enabled: true,
-        parameters: {
-            url: '',
-            var: 'some-value',
-        },
-        events: [FEATURE_CREATED],
-        description: '',
-    };
-
-    await expect(async () =>
-        addonService.createAddon(config, TEST_AUDIT_USER),
+    await expect(
+        addonService.createAddon(
+            { ...simpleAddonFor(), parameters: { url } },
+            TEST_AUDIT_USER,
+        ),
     ).rejects.toThrow(ValidationError);
 });
 

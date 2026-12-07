@@ -134,17 +134,29 @@ export const IntegrationForm: FC<IntegrationFormProps> = ({
         value: environment.name,
         label: environment.name,
     }));
-    const selectableEvents = provider?.events
-        ?.map((event) => ({
-            value: event,
-            label: event,
-        }))
-        .sort((a, b) => a.label.localeCompare(b.label));
     const { uiConfig } = useUiConfig();
     const [formValues, setFormValues] = useState(() =>
         toFormValues(provider)(initialValues),
     );
-    const fixedEvents = Boolean(provider?.fixedEvents);
+    const hasFixedEvents = Boolean(provider?.fixedEvents);
+    const offeredEvents = provider?.events ?? [];
+    const canCheckEvents = Boolean(provider) && !hasFixedEvents;
+    const unsupportedEvents = canCheckEvents
+        ? formValues.events.filter((event) => !offeredEvents.includes(event))
+        : [];
+    const unsupportedEventsError =
+        unsupportedEvents.length > 0
+            ? `This integration does not support: ${unsupportedEvents.map((event) => `"${event}"`).join(', ')}. Remove ${unsupportedEvents.length === 1 ? 'it' : 'them'} to save.`
+            : undefined;
+    const selectableEvents = [
+        ...unsupportedEvents.map((event) => ({
+            value: event,
+            label: `${event} (not supported)`,
+        })),
+        ...offeredEvents
+            .map((event) => ({ value: event, label: event }))
+            .sort((a, b) => a.label.localeCompare(b.label)),
+    ];
     const environmentIndependent = Boolean(provider?.environmentIndependent);
     const [errors, setErrors] = useState<{
         containsErrors: boolean;
@@ -293,6 +305,9 @@ export const IntegrationForm: FC<IntegrationFormProps> = ({
         // Validations
         if (formValues.events.length === 0) {
             updatedErrors.events = 'You must listen to at least one event';
+            updatedErrors.containsErrors = true;
+        }
+        if (unsupportedEvents.length > 0) {
             updatedErrors.containsErrors = true;
         }
 
@@ -496,15 +511,18 @@ export const IntegrationForm: FC<IntegrationFormProps> = ({
                         </div>
 
                         <ConditionallyRender
-                            condition={!fixedEvents}
+                            condition={!hasFixedEvents}
                             show={
                                 <div>
                                     <IntegrationMultiSelector
-                                        options={selectableEvents || []}
+                                        options={selectableEvents}
                                         selectedItems={formValues.events}
                                         onChange={setEventValues}
                                         entityName='event'
-                                        error={errors.events}
+                                        error={
+                                            errors.events ??
+                                            unsupportedEventsError
+                                        }
                                         description='Select which events you want your integration to be notified about.'
                                         required
                                     />

@@ -263,16 +263,45 @@ test('updating an addon returns the new addon configuration', async () => {
         });
 });
 
+test('rejects events the provider does not offer', async () => {
+    const config = {
+        provider: 'webhook',
+        enabled: true,
+        parameters: { url: 'http://localhost:4242/webhook' },
+        events: ['feature-created', 'user-created'],
+    };
+    const rejection = 'does not support these events: "user-created".';
+
+    const created = await app.request
+        .post('/api/admin/addons')
+        .send(config)
+        .expect(400);
+    expect(created.body.message).toContain(rejection);
+
+    const { id } = await db.stores.addonStore.insert(config);
+
+    const unchanged = await app.request
+        .put(`/api/admin/addons/${id}`)
+        .send(config)
+        .expect(400);
+    expect(unchanged.body.message).toContain(rejection);
+
+    await app.request
+        .put(`/api/admin/addons/${id}`)
+        .send({ ...config, events: ['feature-created'] })
+        .expect(200);
+});
+
 describe('array and objectarray parameters', () => {
     class ArrayAddon extends Addon {
         async handleEvent(): Promise<void> {}
     }
 
-    const param = (name: string, type: string) => ({
+    const param = (name: string, type: string, required = false) => ({
         name,
         displayName: name,
         type,
-        required: false,
+        required,
         sensitive: false,
     });
 
@@ -284,10 +313,12 @@ describe('array and objectarray parameters', () => {
                     displayName: 'ARRAY addon',
                     description: '',
                     documentationUrl: 'https://www.example.com',
+                    events: ['feature-created'],
                     parameters: [
                         param('text', 'text'),
                         param('arritems', 'array'),
                         param('objarritems', 'objectarray'),
+                        param('requireditems', 'array', true),
                     ],
                 },
                 {
@@ -307,8 +338,15 @@ describe('array and objectarray parameters', () => {
     const config = (parameters: object) => ({
         provider: 'array-addon',
         enabled: true,
-        parameters,
+        parameters: { requireditems: ['item'], ...parameters },
         events: ['feature-created'],
+    });
+
+    test('rejects a required array that is missing', async () => {
+        await app.request
+            .post('/api/admin/addons')
+            .send(config({ requireditems: undefined }))
+            .expect(400);
     });
 
     test('a complex object array is stored and returned as is', async () => {
@@ -354,11 +392,11 @@ describe('key-value pair parameters', () => {
         async handleEvent(): Promise<void> {}
     }
 
-    const param = (name: string, type: string) => ({
+    const param = (name: string, type: string, required = false) => ({
         name,
         displayName: name,
         type,
-        required: false,
+        required,
         sensitive: false,
     });
 
@@ -370,9 +408,11 @@ describe('key-value pair parameters', () => {
                     displayName: 'KVP addon',
                     description: '',
                     documentationUrl: 'https://www.example.com',
+                    events: ['feature-created'],
                     parameters: [
                         param('text', 'text'),
                         param('kvps', 'keyvaluepairs'),
+                        param('requiredkvps', 'keyvaluepairs', true),
                     ],
                 },
                 {
@@ -392,8 +432,15 @@ describe('key-value pair parameters', () => {
     const config = (parameters: object) => ({
         provider: 'kvp-addon',
         enabled: true,
-        parameters,
+        parameters: { requiredkvps: { a: 'b' }, ...parameters },
         events: ['feature-created'],
+    });
+
+    test('rejects required key-value pairs that are missing', async () => {
+        await app.request
+            .post('/api/admin/addons')
+            .send(config({ requiredkvps: undefined }))
+            .expect(400);
     });
 
     test('an object of string values is stored and returned as is', async () => {
@@ -505,6 +552,74 @@ describe('key-value pair parameters', () => {
             .post('/api/admin/addons')
             .send(config({ kvps: 'a=b' }))
             .expect(400);
+    });
+});
+
+describe('providers that fix their events and environments', () => {
+    class FixedAddon extends Addon {
+        async handleEvent(): Promise<void> {}
+    }
+
+    const fixedEvents = ['feature-created', 'feature-updated'];
+
+    beforeAll(() => {
+        app.services.addonService.registerProvider(
+            new FixedAddon(
+                {
+                    name: 'fixed-addon',
+                    displayName: 'Fixed addon',
+                    description: '',
+                    documentationUrl: 'https://www.example.com',
+                    fixedEvents: true,
+                    environmentIndependent: true,
+                    events: fixedEvents,
+                    parameters: [],
+                },
+                {
+                    ...app.config,
+                    unleashUrl: app.config.server.unleashUrl,
+                    integrationEventsService:
+                        app.services.integrationEventsService,
+                },
+            ),
+        );
+    });
+
+    afterAll(() => {
+        delete app.services.addonService.addonProviders['fixed-addon']; // Prevent this addon from being present in other tests
+    });
+
+    test.each([
+        ['/api/admin/addons', ['feature-archived']],
+        ['/api/admin/addons', ['feature-updated']],
+        ['/api/admin/addons', ['feature-updated', 'feature-updated']],
+        [
+            '/api/admin/addons',
+            ['feature-created', 'feature-updated', 'feature-updated'],
+        ],
+        ['/api/admin/projects/default/addons', []],
+        ['/api/admin/projects/default/addons', ['feature-updated', 'x']],
+    ])('%s saves the provider events instead of %j', async (path, events) => {
+        const config = {
+            provider: 'fixed-addon',
+            enabled: true,
+            parameters: {},
+            events,
+            environments: ['production'],
+        };
+        const fixed = { events: fixedEvents, environments: [] };
+
+        const { body: created } = await app.request
+            .post(path)
+            .send(config)
+            .expect(201);
+        expect(created).toMatchObject(fixed);
+
+        const { body: updated } = await app.request
+            .put(`${path}/${created.id}`)
+            .send(config)
+            .expect(200);
+        expect(updated).toMatchObject(fixed);
     });
 });
 

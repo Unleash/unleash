@@ -20,7 +20,10 @@ import {
 } from './editable-constraint-type.js';
 import { difference, union } from './set-functions.js';
 import type { IUnleashContextDefinition } from 'interfaces/context';
-import { deletedLegalValuesOf } from './legal-value-functions.js';
+import {
+    deletedLegalValuesOf,
+    withoutDeletedLegalValues,
+} from './legal-value-functions.js';
 
 export type ConstraintUpdateAction =
     | { type: 'add value(s)'; payload: string | string[] }
@@ -56,13 +59,17 @@ const withValue = <
 
 export const createConstraintReducer =
     (context: IUnleashContextDefinition[]) =>
-    (state: EditableConstraint, action: ConstraintUpdateAction) =>
-        constraintReducer(state, action, deletedLegalValuesOf(context, state));
+    (state: EditableConstraint, action: ConstraintUpdateAction) => {
+        const next = constraintReducer(state, action);
+        return withoutDeletedLegalValues(
+            next,
+            deletedLegalValuesOf(context, next),
+        );
+    };
 
 export const constraintReducer = (
     state: EditableConstraint,
     action: ConstraintUpdateAction,
-    deletedLegalValues: Set<string> = new Set(),
 ): EditableConstraint => {
     const removeValue = (value: string) => {
         if (isSingleValueConstraint(state)) {
@@ -85,15 +92,6 @@ export const constraintReducer = (
     const addValue = (value: string | string[]) => {
         if (isSingleValueConstraint(state)) {
             const newValue = Array.isArray(value) ? value[0] : value;
-            if (deletedLegalValues.has(newValue)) {
-                if (deletedLegalValues.has(state.value)) {
-                    return {
-                        ...state,
-                        value: '',
-                    };
-                }
-                return state;
-            }
             return {
                 ...state,
                 value: newValue ?? '',
@@ -103,10 +101,7 @@ export const constraintReducer = (
         const newValues = new Set(Array.isArray(value) ? value : [value]);
         return {
             ...state,
-            values: difference(
-                union(state.values, newValues),
-                deletedLegalValues,
-            ),
+            values: union(state.values, newValues),
         };
     };
 

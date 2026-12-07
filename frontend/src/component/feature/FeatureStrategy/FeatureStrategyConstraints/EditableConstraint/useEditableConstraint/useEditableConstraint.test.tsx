@@ -261,21 +261,26 @@ describe('legal values', () => {
 
         expect(result.current.legalValueData).toBeUndefined();
     });
-    test('identifies deleted legal values', async () => {
+    test('hands the parent the constraint without its deleted legal values', async () => {
         const initial: IConstraint = {
             contextName: definition.name,
             operator: IN,
             values: ['A', 'B'],
         };
+        const onUpdate = vi.fn();
 
         const { result } = renderHook(() =>
-            useEditableConstraint(initial, () => {}),
+            useEditableConstraint(initial, onUpdate),
         );
         await waitFor(() => {
             expect(
                 result.current.legalValueData?.deletedLegalValues,
             ).toStrictEqual(new Set(['B']));
         });
+        expect(result.current.selectedValues).toStrictEqual(
+            new Set(['A', 'B']),
+        );
+        expect(onUpdate.mock.lastCall?.[0]).toMatchObject({ values: ['A'] });
 
         result.current.updateConstraint({
             type: 'add value(s)',

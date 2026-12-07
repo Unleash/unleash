@@ -10,6 +10,7 @@ import {
     NUM_EQ,
     REGEX,
 } from 'constants/operators';
+import type { IUnleashContextDefinition } from 'interfaces/context';
 import type {
     EditableConstraint,
     EditableDateConstraint,
@@ -17,7 +18,10 @@ import type {
     EditableSingleValueConstraint,
 } from './editable-constraint-type.js';
 import { DATE_AFTER, DATE_BEFORE } from '@server/util/constants';
-import { constraintReducer } from './constraint-reducer.js';
+import {
+    constraintReducer,
+    createConstraintReducer,
+} from './constraint-reducer.js';
 import { CURRENT_TIME_CONTEXT_FIELD } from 'utils/operatorsForContext';
 
 const extraConstraintFields: Partial<EditableConstraint> = {
@@ -253,28 +257,6 @@ describe('adding values', () => {
                 value: '',
             });
         });
-
-        test('trying to add a deleted legal value results in no change', () => {
-            const input = singleValueConstraint;
-            const output = constraintReducer(
-                input,
-                { type: 'add value(s)', payload: 'deleted' },
-                new Set(['deleted']),
-            );
-            expect(output).toStrictEqual(input);
-        });
-        test('if both the new value and the old value are deleted legal values, it clears the field', () => {
-            const input = singleValueConstraint;
-            const output = constraintReducer(
-                input,
-                { type: 'add value(s)', payload: 'deleted' },
-                new Set(['deleted', input.value]),
-            );
-            expect(output).toStrictEqual({
-                ...input,
-                value: '',
-            });
-        });
     });
     describe('multi-value constraints', () => {
         test('adding a single value to a multi-value constraint adds it to the set', () => {
@@ -307,22 +289,6 @@ describe('adding values', () => {
             });
             expect(output).toStrictEqual(input);
         });
-
-        test('deleted legal values are removed from the set before saving new values', () => {
-            const input = {
-                ...multiValueConstraint,
-                values: new Set(['deleted-old', 'A']),
-            };
-            const output = constraintReducer(
-                input,
-                { type: 'add value(s)', payload: ['deleted-new', 'B'] },
-                new Set(['deleted-old', 'deleted-new']),
-            );
-            expect(output).toStrictEqual({
-                ...input,
-                values: new Set(['A', 'B']),
-            });
-        });
     });
 });
 
@@ -350,29 +316,6 @@ describe('toggling values', () => {
                 value: 'updated value',
             });
         });
-
-        test('trying to add a deleted legal value results in no change', () => {
-            const input = singleValueConstraint;
-            const output = constraintReducer(
-                input,
-                { type: 'toggle value', payload: 'deleted' },
-                new Set(['deleted']),
-            );
-            expect(output).toStrictEqual(input);
-        });
-
-        test('if both the new value and the old value are deleted legal values, it clears the field', () => {
-            const input = singleValueConstraint;
-            const output = constraintReducer(
-                input,
-                { type: 'toggle value', payload: 'deleted' },
-                new Set(['deleted', input.value]),
-            );
-            expect(output).toStrictEqual({
-                ...input,
-                value: '',
-            });
-        });
     });
     describe('multi-value constraints', () => {
         test('if not present, it will be added', () => {
@@ -392,22 +335,6 @@ describe('toggling values', () => {
                 type: 'toggle value',
                 payload: 'B',
             });
-            expect(output).toStrictEqual({
-                ...input,
-                values: new Set(['A']),
-            });
-        });
-
-        test('deleted legal values are removed from the set before saving new values', () => {
-            const input = {
-                ...multiValueConstraint,
-                values: new Set(['deleted-old', 'A']),
-            };
-            const output = constraintReducer(
-                input,
-                { type: 'toggle value', payload: 'deleted-new' },
-                new Set(['deleted-old', 'deleted-new']),
-            );
             expect(output).toStrictEqual({
                 ...input,
                 values: new Set(['A']),
@@ -533,5 +460,67 @@ describe('toggle options', () => {
         expect(
             constraintReducer(input, { type: 'toggle inverted operator' }),
         ).toStrictEqual(input);
+    });
+});
+
+describe('deleted legal values', () => {
+    const context = [
+        {
+            name: multiValueConstraint.contextName,
+            legalValues: [{ value: 'A' }, { value: 'B' }, { value: 'C' }],
+        },
+        {
+            name: singleValueConstraint.contextName,
+            legalValues: [{ value: '5' }, { value: '6' }],
+        },
+    ] as IUnleashContextDefinition[];
+    const reducer = createConstraintReducer(context);
+
+    test('any change to a multi-value constraint drops its deleted legal values', () => {
+        const input = {
+            ...multiValueConstraint,
+            values: new Set(['deleted', 'A', 'B']),
+        };
+        const output = reducer(input, { type: 'remove value', payload: 'B' });
+        expect(output).toStrictEqual({
+            ...input,
+            values: new Set(['A']),
+        });
+    });
+
+    test('a deleted legal value cannot be added to a multi-value constraint', () => {
+        const output = reducer(multiValueConstraint, {
+            type: 'add value(s)',
+            payload: ['deleted', 'C'],
+        });
+        expect(output).toStrictEqual({
+            ...multiValueConstraint,
+            values: new Set(['A', 'B', 'C']),
+        });
+    });
+
+    test('any change to a single-value constraint clears its deleted legal value', () => {
+        const input = {
+            ...singleValueConstraint,
+            inverted: false,
+            value: 'deleted',
+        };
+        const output = reducer(input, { type: 'toggle inverted operator' });
+        expect(output).toStrictEqual({
+            ...input,
+            inverted: true,
+            value: '',
+        });
+    });
+
+    test('a deleted legal value cannot be set on a single-value constraint', () => {
+        const output = reducer(singleValueConstraint, {
+            type: 'add value(s)',
+            payload: 'deleted',
+        });
+        expect(output).toStrictEqual({
+            ...singleValueConstraint,
+            value: '',
+        });
     });
 });

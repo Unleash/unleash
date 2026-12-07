@@ -46,3 +46,22 @@ export const deletedLegalValuesOf = (
         : [constraint.value].filter(Boolean);
     return getDeletedLegalValues(legalValues, selectedValues);
 };
+
+export const withoutDeletedLegalValues = <T extends EditableConstraint>(
+    constraint: T,
+    deletedLegalValues: Set<string>,
+): T => {
+    if (!deletedLegalValues.size) {
+        return constraint;
+    }
+    if (isMultiValueConstraint(constraint)) {
+        return {
+            ...constraint,
+            values: difference(constraint.values, deletedLegalValues),
+        };
+    }
+    if (deletedLegalValues.has(constraint.value)) {
+        return { ...constraint, value: '' };
+    }
+    return constraint;
+};

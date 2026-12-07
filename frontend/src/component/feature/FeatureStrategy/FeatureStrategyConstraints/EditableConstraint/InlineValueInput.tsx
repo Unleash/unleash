@@ -1,5 +1,4 @@
 import {
-    Alert,
     autocompleteClasses,
     Button,
     type InputBaseComponentProps,
@@ -146,11 +145,7 @@ export const LegalValuesInput: FC<
     const submit = () =>
         submitValue(value, setError, setAnnouncement, checkIsLegal);
 
-    const {
-        legalValues: legalValueList,
-        invalidLegalValues,
-        deletedLegalValues,
-    } = legalValues;
+    const { legalValues: legalValueList, invalidLegalValues } = legalValues;
 
     const options: SelectOption<string>[] = useMemo(
         () =>
@@ -287,18 +282,6 @@ export const LegalValuesInput: FC<
                     listMaxHeight={theme.spacing(40)}
                 />
             </SelfHighlightingOptions>
-            {deletedLegalValues?.size ? (
-                <Alert severity='warning' sx={{ m: 2 }}>
-                    This constraint is currently using values that were valid in
-                    the past but have since been deleted. If you save changes on
-                    this constraint the following values will be removed:
-                    <ul>
-                        {[...deletedLegalValues].map((deletedValue) => (
-                            <li key={deletedValue}>{deletedValue}</li>
-                        ))}
-                    </ul>
-                </Alert>
-            ) : null}
         </InlineValueChrome>
     );
 };

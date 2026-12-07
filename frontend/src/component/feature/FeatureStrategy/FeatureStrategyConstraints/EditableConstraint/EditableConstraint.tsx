@@ -33,6 +33,9 @@ import { getTargetRange } from './useEditableConstraint/ip-address.ts';
 import { formatConstraintValue } from 'utils/formatConstraintValue';
 import { useLocationSettings } from 'hooks/useLocationSettings';
 
+const deletedLegalValueWarning =
+    'This value has been deleted. It will be removed when you save this constraint.';
+
 const invertedDisabledMessages: Partial<Record<Operator, string>> = {
     REGEX: 'The REGEX operator does not support inversion',
 };
@@ -323,6 +326,11 @@ export const EditableConstraint: FC<Props> = ({
             locationSettings,
         ) ?? value;
 
+    const getValueWarning = (value: string) =>
+        legalValueData?.deletedLegalValues?.has(value)
+            ? deletedLegalValueWarning
+            : undefined;
+
     const onEditValue = hasSingleValue ? () => setEditingOpen(true) : undefined;
     const visibleValues =
         hasSingleValue && editingOpen ? [] : Array.from(selectedValues);
@@ -384,6 +392,7 @@ export const EditableConstraint: FC<Props> = ({
                         removeValue={removeValue}
                         getValueTitle={valueTitle}
                         getValueLabel={formatValue}
+                        getValueWarning={getValueWarning}
                         getEmptyListFocusTarget={() => null}
                         onEditValue={onEditValue}
                     >

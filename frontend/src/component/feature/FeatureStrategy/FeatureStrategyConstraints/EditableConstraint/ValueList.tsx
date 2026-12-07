@@ -1,4 +1,5 @@
 import { chipClasses, styled } from '@mui/material';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { forwardRef, useImperativeHandle } from 'react';
 import { FeatureStrategyChip } from 'component/feature/FeatureStrategy/FeatureStrategyChip/FeatureStrategyChip';
 import { HtmlTooltip } from 'component/common/HtmlTooltip/HtmlTooltip';
@@ -13,13 +14,28 @@ const StyledList = styled('ul')({
     display: 'contents',
 });
 
-const EditableValueChip = styled(FeatureStrategyChip)(({ theme }) => ({
-    cursor: 'text',
-    [`&.${chipClasses.clickable}:hover`]: {
-        background: theme.palette.primary.container,
-        outlineColor: theme.palette.primary.light,
-    },
-}));
+const ValueChip = styled(FeatureStrategyChip, {
+    shouldForwardProp: (prop) => prop !== 'editable' && prop !== 'hasWarning',
+})<{ editable?: boolean; hasWarning?: boolean }>(
+    ({ theme, editable, hasWarning }) => ({
+        ...(editable && {
+            cursor: 'text',
+            [`&.${chipClasses.clickable}:hover`]: {
+                background: theme.palette.primary.container,
+                outlineColor: theme.palette.primary.light,
+            },
+        }),
+        ...(hasWarning && {
+            outlineColor: theme.palette.warning.containerBorder,
+            [`& .${chipClasses.icon}`]: {
+                color: theme.palette.warning.main,
+                marginLeft: theme.spacing(1),
+                marginRight: theme.spacing(-0.5),
+                fontSize: theme.typography.body1.fontSize,
+            },
+        }),
+    }),
+);
 
 export type ValueListProps = {
     values?: string[];
@@ -28,6 +44,7 @@ export type ValueListProps = {
     getEmptyListFocusTarget: () => HTMLElement | null;
     getValueTitle?: (value: string) => string | undefined;
     getValueLabel?: (value: string) => string;
+    getValueWarning?: (value: string) => string | undefined;
     // when set, values can be clicked to edit them in place
     onEditValue?: (value: string) => void;
 };
@@ -44,6 +61,7 @@ export const ValueList = forwardRef<ValueListHandle, ValueListProps>(
             getEmptyListFocusTarget,
             getValueTitle,
             getValueLabel,
+            getValueWarning,
             onEditValue,
         },
         ref,
@@ -56,15 +74,19 @@ export const ValueList = forwardRef<ValueListHandle, ValueListProps>(
 
         useImperativeHandle(ref, () => ({ focusValue: focusItem }));
 
-        const Chip = onEditValue ? EditableValueChip : FeatureStrategyChip;
-
         return (
             <ValueListWrapper>
                 <StyledList>
                     {values.map((value, index) => {
+                        const warning = getValueWarning?.(value);
+                        const tooltip =
+                            warning ??
+                            (onEditValue ? 'Click to edit' : undefined);
                         const chip = (
-                            <Chip
+                            <ValueChip
                                 ref={setItemRef(index)}
+                                editable={Boolean(onEditValue)}
+                                hasWarning={Boolean(warning)}
                                 labelSx={{
                                     display: 'block',
                                     whiteSpace: 'normal',
@@ -72,6 +94,9 @@ export const ValueList = forwardRef<ValueListHandle, ValueListProps>(
                                 }}
                                 label={getValueLabel?.(value) ?? value}
                                 title={getValueTitle?.(value)}
+                                icon={
+                                    warning ? <WarningAmberIcon /> : undefined
+                                }
                                 onClick={
                                     onEditValue
                                         ? () => onEditValue(value)
@@ -85,9 +110,9 @@ export const ValueList = forwardRef<ValueListHandle, ValueListProps>(
                         );
                         return (
                             <li key={value}>
-                                {onEditValue ? (
+                                {tooltip ? (
                                     <HtmlTooltip
-                                        title='Click to edit'
+                                        title={tooltip}
                                         arrow
                                         describeChild
                                     >

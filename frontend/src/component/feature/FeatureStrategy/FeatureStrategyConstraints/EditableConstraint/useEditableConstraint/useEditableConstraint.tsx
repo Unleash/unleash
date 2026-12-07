@@ -22,6 +22,7 @@ import {
 import {
     deletedLegalValuesOf,
     getInvalidLegalValues,
+    withoutDeletedLegalValues,
 } from './legal-value-functions.ts';
 import { useAssignableUnleashContext } from 'hooks/api/getters/useUnleashContext/useAssignableUnleashContext.ts';
 import { useUiFlag } from 'hooks/useUiFlag';
@@ -66,7 +67,7 @@ export const useEditableConstraint = (
     onUpdate: (constraint: IConstraint) => void,
 ): EditableConstraintState => {
     const { context } = useAssignableUnleashContext();
-    const reducer = useMemo(() => createConstraintReducer(context), [context]);
+    const reducer = createConstraintReducer(context);
     const [localConstraint, updateConstraint] = useReducer(
         reducer,
         constraint,
@@ -77,9 +78,6 @@ export const useEditableConstraint = (
     useLayoutEffect(() => {
         onUpdateRef.current = onUpdate;
     });
-    useEffect(() => {
-        onUpdateRef.current(toIConstraint(localConstraint));
-    }, [localConstraint]);
 
     const contextDefinition = useMemo(
         () => resolveContextDefinition(context, localConstraint.contextName),
@@ -131,6 +129,14 @@ export const useEditableConstraint = (
         () => deletedLegalValuesOf(context, localConstraint),
         [context, localConstraint],
     );
+
+    useEffect(() => {
+        onUpdateRef.current(
+            toIConstraint(
+                withoutDeletedLegalValues(localConstraint, deletedLegalValues),
+            ),
+        );
+    }, [localConstraint, deletedLegalValues]);
 
     const legalValueData = useMemo(
         () =>

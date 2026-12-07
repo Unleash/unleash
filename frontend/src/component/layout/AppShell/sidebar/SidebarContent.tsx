@@ -44,6 +44,7 @@ const StyledNav = styled('nav', {
     height: '100%',
     overflowY: 'auto',
     overscrollBehavior: 'none',
+    scrollbarWidth: 'thin',
     backgroundColor: theme.palette.appShell.sidebar,
     // Keeps items focused with Tab from scrolling under the sticky logo and
     // footer, so each value must exceed the height of what it clears.
@@ -54,14 +55,11 @@ const StyledNav = styled('nav', {
 const dividerColor = (theme: Theme, shown: boolean) =>
     shown ? theme.palette.divider : 'transparent';
 
-const StyledColumn = styled('div', {
-    shouldForwardProp: (prop) => prop !== 'scrollable',
-})<{ scrollable: boolean }>(({ theme, scrollable }) => ({
+const StyledColumn = styled('div')({
     minHeight: '100%',
     display: 'flex',
     flexDirection: 'column',
-    borderRight: `1px solid ${dividerColor(theme, scrollable)}`,
-}));
+});
 
 const StyledHeader = styled('div', {
     shouldForwardProp: (prop) => prop !== 'divided',
@@ -153,9 +151,7 @@ export const SidebarContent: FC<{
 
     return (
         <StyledNav aria-label='Main' ref={navRef} withHeader={showHeader}>
-            <StyledColumn
-                scrollable={contentHidden.above || contentHidden.below}
-            >
+            <StyledColumn>
                 {showHeader ? (
                     <SidebarHeader divided={contentHidden.above} />
                 ) : null}

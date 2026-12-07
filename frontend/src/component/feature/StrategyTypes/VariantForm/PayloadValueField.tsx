@@ -24,6 +24,7 @@ import { useTracking } from 'hooks/useTracking';
 import { toggleVariantPayloadEditModeTracking } from 'component/feature/FeatureView/FeatureOverview/PayloadSchema/payloadSchemaTracking.ts';
 import JSONEditor from 'component/common/JSONEditor/JSONEditor.tsx';
 import type { EditorStyle } from 'component/common/JSONEditor/editorStyle.ts';
+import type { JSONEditorProps } from 'component/common/JSONEditor/types.ts';
 
 const Field = styled('div')(({ theme }) => ({
     display: 'flex',
@@ -65,7 +66,7 @@ const PayloadEditorHeader = styled('div')(({ theme }) => ({
     padding: theme.spacing(1.5, 2),
 }));
 
-const PayloadEditorBody = styled('div')(({ theme }) => ({
+const PayloadFormBody = styled('div')(({ theme }) => ({
     padding: theme.spacing(2),
 }));
 
@@ -84,6 +85,12 @@ const PayloadEditorBox = ({
         </PayloadEditorContainer>
     </Field>
 );
+
+const inputLikeEditorSx = (theme: Theme) => ({
+    minHeight: theme.spacing(10),
+    borderRadius: 1,
+    padding: theme.spacing(1),
+});
 
 const ValueInput = styled(Input)({
     width: '100%',
@@ -179,6 +186,8 @@ const formatButtonProps: ButtonProps = {
     size: 'small',
     startIcon: null,
     sx: (theme) => ({
+        top: theme.spacing(1.5),
+        right: theme.spacing(2),
         padding: theme.spacing(0, 1),
         minWidth: 0,
         fontSize: theme.typography.body2.fontSize,
@@ -193,6 +202,7 @@ interface PayloadJsonEditorProps {
     onChange: (payload: IPayload) => void;
     editorStyle?: EditorStyle;
     error?: string;
+    slotProps?: JSONEditorProps['slotProps'];
 }
 
 const PayloadJsonEditor = ({
@@ -203,6 +213,7 @@ const PayloadJsonEditor = ({
     onChange,
     editorStyle,
     error,
+    slotProps,
 }: PayloadJsonEditorProps) => (
     <JSONEditor
         id={id}
@@ -210,9 +221,9 @@ const PayloadJsonEditor = ({
         autoFocus={autoFocus}
         content={{ text: value.value }}
         placeholder='{"cta" : "Start free trial"}'
-        formatButtonProps={formatButtonProps}
         editorStyle={editorStyle}
         validationError={error}
+        slotProps={{ ...slotProps, formatButton: formatButtonProps }}
         onChange={(text) => {
             onChange({
                 ...value,
@@ -289,7 +300,7 @@ export const PayloadValueField = ({
                     </>
                 }
             >
-                <PayloadEditorBody
+                <PayloadFormBody
                     id={id}
                     tabIndex={-1}
                     role='group'
@@ -311,7 +322,7 @@ export const PayloadValueField = ({
                             })
                         }
                     />
-                </PayloadEditorBody>
+                </PayloadFormBody>
             </PayloadEditorBox>
         );
     }
@@ -336,17 +347,16 @@ export const PayloadValueField = ({
                     </>
                 }
             >
-                <PayloadEditorBody>
-                    <PayloadJsonEditor
-                        id={id}
-                        labelId={labelId}
-                        autoFocus={autoFocusJsonEditor}
-                        value={value}
-                        onChange={onChange}
-                        editorStyle='embedded'
-                        error={error}
-                    />
-                </PayloadEditorBody>
+                <PayloadJsonEditor
+                    id={id}
+                    labelId={labelId}
+                    autoFocus={autoFocusJsonEditor}
+                    value={value}
+                    onChange={onChange}
+                    editorStyle='embedded'
+                    error={error}
+                    slotProps={{ input: { sx: inputLikeEditorSx } }}
+                />
             </PayloadEditorBox>
         );
     }
@@ -364,6 +374,7 @@ export const PayloadValueField = ({
                     value={value}
                     onChange={onChange}
                     error={error}
+                    slotProps={{ input: { sx: inputLikeEditorSx } }}
                 />
             </Field>
         );
@@ -374,7 +385,7 @@ export const PayloadValueField = ({
             id={id}
             label='Value'
             multiline
-            minRows={4}
+            minRows={3}
             maxRows={14}
             value={value.value}
             onChange={(e) => onChange({ ...value, value: e.target.value })}

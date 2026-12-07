@@ -1,4 +1,4 @@
-import type { ButtonProps } from '@mui/material';
+import type { ButtonProps, SxProps, Theme } from '@mui/material';
 import type { EditorStyle } from './editorStyle.ts';
 
 export type JSONContent = { text: string } | { json: unknown };
@@ -21,5 +21,8 @@ export type JSONEditorProps = EditorLabel & {
     readOnly?: boolean;
     statusBar?: boolean;
     editorStyle?: EditorStyle;
-    formatButtonProps?: ButtonProps;
+    slotProps?: {
+        input?: { sx?: SxProps<Theme> };
+        formatButton?: ButtonProps;
+    };
 };

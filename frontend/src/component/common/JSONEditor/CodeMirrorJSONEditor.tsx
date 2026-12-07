@@ -219,7 +219,7 @@ const CodeMirrorJSONEditor: FC<JSONEditorProps> = ({
     readOnly = false,
     statusBar = false,
     editorStyle = 'default',
-    formatButtonProps,
+    slotProps,
 }) => {
     const value = useMemo(() => contentToText(content), [content]);
     const [validationError, setValidationError] = useState<string>();
@@ -279,13 +279,17 @@ const CodeMirrorJSONEditor: FC<JSONEditorProps> = ({
 
     return (
         <StyledEditorContainer editorStyle={editorStyle}>
-            <StyledEditorWrapper editorStyle={editorStyle} hasError={hasError}>
+            <StyledEditorWrapper
+                editorStyle={editorStyle}
+                hasError={hasError}
+                sx={slotProps?.input?.sx}
+            >
                 {!readOnly ? (
                     <StyledFormatButton
                         size='medium'
                         variant='outlined'
                         startIcon={<FormatIndentIncrease />}
-                        {...formatButtonProps}
+                        {...slotProps?.formatButton}
                         onClick={formatJson}
                     >
                         Format

@@ -21,6 +21,7 @@ const JSONEditor: FC<JSONEditorProps> = (props) => (
             <StyledEditorPlaceholder
                 className='skeleton'
                 editorStyle={props.editorStyle ?? 'default'}
+                sx={props.slotProps?.input?.sx}
             />
         }
     >

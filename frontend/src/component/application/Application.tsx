@@ -32,6 +32,7 @@ import { useRequiredPathParam } from 'hooks/useRequiredPathParam';
 import ApplicationOverview from './ApplicationOverview.tsx';
 import PermissionIconButton from 'component/common/PermissionIconButton/PermissionIconButton';
 import { ApplicationApiTokens } from './ApplicationApiTokens/ApplicationApiTokens.tsx';
+import { ApplicationFlags } from './ApplicationFlags/ApplicationFlags.tsx';
 import { ApplicationApiTokensTabLabel } from './ApplicationApiTokensTabLabel/ApplicationApiTokensTabLabel.tsx';
 import { useUiFlag } from 'hooks/useUiFlag';
 
@@ -157,6 +158,11 @@ export const Application = () => {
                       path: `${basePath}/tokens`,
                       name: 'tokens',
                   },
+                  {
+                      title: 'Evaluated flags',
+                      path: `${basePath}/flags`,
+                      name: 'flags',
+                  },
               ]
             : []),
     ];
@@ -250,8 +256,14 @@ export const Application = () => {
                     }
                 />
                 {applicationOverview ? (
-                    // brings its own page content, with a header
-                    <Route path='tokens' element={<ApplicationApiTokens />} />
+                    // these bring their own page content, with a header
+                    <>
+                        <Route
+                            path='tokens'
+                            element={<ApplicationApiTokens />}
+                        />
+                        <Route path='flags' element={<ApplicationFlags />} />
+                    </>
                 ) : null}
                 <Route
                     path='*'

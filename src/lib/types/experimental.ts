@@ -61,7 +61,6 @@ export type IFlagKey =
     | 'flightRecorderSdk'
     | 'flightRecorderAdminEvents'
     | 'flightRecorderFrontend'
-    | 'regexConstraintOperator'
     | 'userTokenWithClientApiLoggingKillSwitch'
     | 'multiMetricChart'
     | 'logRocketEnabled'
@@ -75,7 +74,6 @@ export type IFlagKey =
     | 'semverBuildMetadata'
     | 'auditEventUserAgent'
     | 'helpMenuRelocationHint'
-    | 'ipConstraintOperator'
     | 'githubIntegration'
     | 'integrationParamKvpEditor'
     | 'perFlagLifetime'
@@ -298,14 +296,6 @@ const flags: IFlags = {
                 '',
         },
     },
-    regexConstraintOperator: parseEnvVarBoolean(
-        process.env.UNLEASH_EXPERIMENTAL_REGEX_CONSTRAINT_OPERATOR,
-        false,
-    ),
-    ipConstraintOperator: parseEnvVarBoolean(
-        process.env.UNLEASH_EXPERIMENTAL_IP_CONSTRAINT_OPERATOR,
-        false,
-    ),
     userTokenWithClientApiLoggingKillSwitch: parseEnvVarBoolean(
         process.env
             .UNLEASH_EXPERIMENTAL_USERTOKEN_WITH_CLIENTAPI_LOGGING_KILL_SWITCH,

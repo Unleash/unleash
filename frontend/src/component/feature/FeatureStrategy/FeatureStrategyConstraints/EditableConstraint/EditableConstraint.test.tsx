@@ -17,12 +17,6 @@ const setupApi = ({
 }: {
     contextFields?: Partial<IUnleashContextDefinition>[];
 } = {}) => {
-    testServerRoute(server, '/api/admin/ui-config', {
-        flags: {
-            regexConstraintOperator: true,
-            ipConstraintOperator: true,
-        },
-    });
     testServerRoute(server, '/api/admin/context', contextFields);
 };
 

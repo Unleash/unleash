@@ -87,7 +87,6 @@ export type UiFlags = {
     impactViews?: boolean;
     oidcPkceSupport?: boolean;
     extendedUsageMetrics?: boolean;
-    regexConstraintOperator?: boolean;
     signupDialog?: boolean;
     enterpriseEdgeTokensList?: boolean;
     impactMetricsFlagPage?: boolean;
@@ -100,7 +99,6 @@ export type UiFlags = {
     searchDocsWidget?: boolean;
     semverBuildMetadata?: boolean;
     helpMenuRelocationHint?: boolean;
-    ipConstraintOperator?: boolean;
     githubIntegration?: boolean;
     integrationParamKvpEditor?: boolean;
     perFlagLifetime?: boolean;

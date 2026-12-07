@@ -18,8 +18,6 @@ import {
     regexOperators,
     cidrOperators,
     inOperators,
-    isRegexOperator,
-    isCidrOperator,
 } from 'constants/operators';
 import { type ElementType, useId, useRef, useState } from 'react';
 import KeyboardArrowDownOutlined from '@mui/icons-material/KeyboardArrowDownOutlined';
@@ -29,7 +27,6 @@ import {
     formatOperatorDescription,
     operatorExplanations,
 } from 'utils/formatOperatorDescription';
-import { useUiFlag } from 'hooks/useUiFlag';
 import { HtmlTooltip } from 'component/common/HtmlTooltip/HtmlTooltip';
 import { controlHeights } from 'themes/controls';
 
@@ -234,15 +231,6 @@ export const ConstraintOperatorSelect = ({
     const open = Boolean(anchorEl);
     const onClose = () => setAnchorEl(null);
 
-    const isRegexOperatorEnabled = useUiFlag('regexConstraintOperator');
-    const isIpOperatorEnabled = useUiFlag('ipConstraintOperator');
-
-    const operators = options
-        .filter(
-            (operator) => isRegexOperatorEnabled || !isRegexOperator(operator),
-        )
-        .filter((operator) => isIpOperatorEnabled || !isCidrOperator(operator));
-
     const invertedDisabled = Boolean(invertedDisabledText);
 
     const matchOptions = (
@@ -327,12 +315,12 @@ export const ConstraintOperatorSelect = ({
                     role='listbox'
                     aria-label={`Operator for ${contextName}`}
                 >
-                    {operators.map((operator) => (
+                    {options.map((operator) => (
                         <StyledRow
                             key={operator}
                             role='option'
                             selected={operator === value}
-                            separator={needSeparatorAbove(operators, operator)}
+                            separator={needSeparatorAbove(options, operator)}
                             onClick={() => {
                                 onChange(operator);
                                 onClose();

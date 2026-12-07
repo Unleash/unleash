@@ -15,14 +15,11 @@ import {
     regexOperators,
     cidrOperators,
     inOperators,
-    isRegexOperator,
-    isCidrOperator,
 } from 'constants/operators';
 import { useId } from 'react';
 import { ScreenReaderOnly } from 'component/common/ScreenReaderOnly/ScreenReaderOnly';
 import KeyboardArrowDownOutlined from '@mui/icons-material/KeyboardArrowDownOutlined';
 import { formatOperatorDescription } from 'utils/formatOperatorDescription';
-import { useUiFlag } from 'hooks/useUiFlag';
 
 interface IConstraintOperatorSelectProps {
     options: Operator[];
@@ -103,15 +100,6 @@ export const ConstraintOperatorSelect = ({
         );
     };
 
-    const isRegexOperatorEnabled = useUiFlag('regexConstraintOperator');
-    const isIpOperatorEnabled = useUiFlag('ipConstraintOperator');
-
-    const operators = options
-        .filter(
-            (operator) => isRegexOperatorEnabled || !isRegexOperator(operator),
-        )
-        .filter((operator) => isIpOperatorEnabled || !isCidrOperator(operator));
-
     return (
         <FormControl variant='standard' size='large' hiddenLabel>
             <ScreenReaderOnly>
@@ -129,11 +117,11 @@ export const ConstraintOperatorSelect = ({
                 renderValue={renderValue}
                 IconComponent={KeyboardArrowDownOutlined}
             >
-                {operators.map((operator) => (
+                {options.map((operator) => (
                     <StyledMenuItem
                         key={operator}
                         value={operator}
-                        separator={needSeparatorAbove(operators, operator)}
+                        separator={needSeparatorAbove(options, operator)}
                     >
                         {formatOperatorDescription(operator, inverted)}
                     </StyledMenuItem>

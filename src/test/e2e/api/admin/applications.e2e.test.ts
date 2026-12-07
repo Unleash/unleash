@@ -351,3 +351,40 @@ test('refuses to delete an application that a token is linked to, and keeps its 
         await db.stores.apiTokenV2Store.delete(token.selector);
     }
 });
+
+test('lists the flags an application evaluated in the last 24 hours', async () => {
+    await app.createFeature('checkout');
+    await app.createFeature('payments');
+    const metric = {
+        appName: 'web',
+        featureName: 'checkout',
+        environment: DEFAULT_ENV,
+        timestamp: new Date(),
+        yes: 3,
+        no: 1,
+    };
+    await db.stores.clientMetricsStoreV2.batchInsertMetrics([
+        metric,
+        { ...metric, featureName: 'payments', yes: 50, no: 50 },
+    ]);
+
+    const { body } = await app.request
+        .get('/api/admin/metrics/applications/web/flags')
+        .query({ sortBy: 'total', sortOrder: 'desc', limit: 1 })
+        .expect(200);
+
+    expect(body).toMatchObject({
+        flags: [{ name: 'payments', project: 'default', yes: 50, no: 50 }],
+        total: 2,
+        limit: 1,
+        offset: 0,
+    });
+});
+
+test('lists no flags for an application that reported nothing', async () => {
+    const { body } = await app.request
+        .get('/api/admin/metrics/applications/unknown/flags')
+        .expect(200);
+
+    expect(body).toEqual({ flags: [], total: 0, limit: 25, offset: 0 });
+});

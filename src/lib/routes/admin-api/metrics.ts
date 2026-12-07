@@ -22,6 +22,14 @@ import {
 } from '../../openapi/spec/application-overview-schema.js';
 import type { OpenApiService } from '../../services/index.js';
 import { applicationsQueryParameters } from '../../openapi/spec/applications-query-parameters.js';
+import {
+    type ApplicationFlagsQueryParameters,
+    applicationFlagsQueryParameters,
+} from '../../openapi/spec/application-flags-query-parameters.js';
+import {
+    type ApplicationFlagsSchema,
+    applicationFlagsSchema,
+} from '../../openapi/spec/application-flags-schema.js';
 import { normalizeQueryParams } from '../../features/feature-search/search-utils.js';
 import {
     applicationEnvironmentInstancesSchema,
@@ -175,6 +183,27 @@ class MetricsController extends Controller {
         });
         this.route({
             method: 'get',
+            path: '/applications/:appName/flags',
+            handler: this.getApplicationFlags,
+            permission: NONE,
+            middleware: [
+                openApiService.validPath({
+                    tags: ['Metrics'],
+                    release: { beta: '8.4.0', stable: '9.0.0' },
+                    operationId: 'getApplicationFlags',
+                    summary: 'Get the flags an application evaluated',
+                    description:
+                        'Returns the feature flags the application (`appName`) reported evaluations for in the last 24 hours, with how often each evaluated to enabled and disabled. Flags in projects you cannot access are left out.',
+                    parameters: [...applicationFlagsQueryParameters],
+                    responses: {
+                        200: createResponseSchema('applicationFlagsSchema'),
+                        ...getStandardResponses(400, 401, 403),
+                    },
+                }),
+            ],
+        });
+        this.route({
+            method: 'get',
             path: '/instances/:appName/environment/:environment',
             handler: this.getApplicationEnvironmentInstances,
             permission: NONE,
@@ -292,6 +321,51 @@ class MetricsController extends Controller {
         const appDetails =
             await this.clientInstanceService.getApplication(appName);
         res.json(appDetails);
+    }
+
+    async getApplicationFlags(
+        req: IAuthRequest<
+            { appName: string },
+            unknown,
+            unknown,
+            ApplicationFlagsQueryParameters
+        >,
+        res: Response<ApplicationFlagsSchema>,
+    ): Promise<void> {
+        const { environment, sortBy, sortOrder, limit, offset } = req.query;
+        const { normalizedOffset, normalizedLimit } = normalizeQueryParams(
+            {
+                limit: Number.isSafeInteger(Number(limit)) ? limit : undefined,
+                offset: Number.isSafeInteger(Number(offset))
+                    ? offset
+                    : undefined,
+            },
+            { limitDefault: 25, maxLimit: 100 },
+        );
+        const { flags, total } =
+            await this.clientInstanceService.getApplicationFlags(
+                req.params.appName,
+                extractUserIdFromUser(req.user),
+                {
+                    environment,
+                    sortBy,
+                    sortOrder: sortOrder === 'desc' ? 'desc' : 'asc',
+                    limit: normalizedLimit,
+                    offset: normalizedOffset,
+                },
+            );
+
+        this.openApiService.respondWithValidation(
+            200,
+            res,
+            applicationFlagsSchema.$id,
+            serializeDates({
+                flags,
+                total,
+                limit: normalizedLimit,
+                offset: normalizedOffset,
+            }),
+        );
     }
 
     async getApplicationOverview(

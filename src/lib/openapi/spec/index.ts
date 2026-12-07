@@ -20,6 +20,7 @@ export * from './application-created-schema.js';
 export * from './application-environment-instances-schema.js';
 export * from './application-environment-issues-schema.js';
 export * from './application-evaluations-schema.js';
+export * from './application-flags-schema.js';
 export * from './application-overview-environment-schema.js';
 export * from './application-overview-issues-schema.js';
 export * from './application-overview-schema.js';

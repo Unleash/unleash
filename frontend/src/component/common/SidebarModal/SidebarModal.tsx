@@ -9,6 +9,10 @@ import {
     type Tracking,
 } from 'utils/trackingEvents';
 import type * as React from 'react';
+import {
+    ModalCloseGuardProvider,
+    useRequestModalClose,
+} from './ModalCloseGuard.tsx';
 
 interface ISidebarModalProps {
     open: boolean;
@@ -47,7 +51,7 @@ const StyledIconButton = styled(IconButton)(({ theme }) => ({
     right: theme.spacing(3),
 }));
 
-export const BaseModal: FC<ISidebarModalProps> = ({
+const GuardedModal: FC<ISidebarModalProps> = ({
     open,
     onClose,
     onClick,
@@ -56,6 +60,7 @@ export const BaseModal: FC<ISidebarModalProps> = ({
     tracking,
 }) => {
     const trackModal = useTracking(tracking);
+    const requestClose = useRequestModalClose();
 
     useEffect(() => {
         if (open) {
@@ -66,12 +71,14 @@ export const BaseModal: FC<ISidebarModalProps> = ({
     return (
         <Modal
             open={open}
-            onClose={(_, reason) => {
-                trackModal('dismissed', {
-                    method: dismissMethodFromCloseReason(reason),
-                });
-                onClose();
-            }}
+            onClose={(_, reason) =>
+                requestClose(() => {
+                    trackModal('dismissed', {
+                        method: dismissMethodFromCloseReason(reason),
+                    });
+                    onClose();
+                })
+            }
             onClick={onClick}
             closeAfterTransition
             aria-label={label}
@@ -87,6 +94,12 @@ export const BaseModal: FC<ISidebarModalProps> = ({
     );
 };
 
+export const BaseModal: FC<ISidebarModalProps> = (props) => (
+    <ModalCloseGuardProvider>
+        <GuardedModal {...props} />
+    </ModalCloseGuardProvider>
+);
+
 export const SidebarModal: FC<ISidebarModalProps> = (props) => {
     return (
         <BaseModal {...props}>
@@ -97,22 +110,37 @@ export const SidebarModal: FC<ISidebarModalProps> = (props) => {
     );
 };
 
-export const DynamicSidebarModal: FC<ISidebarModalProps> = (props) => {
-    const trackModal = useTracking(props.tracking);
+const CloseButton: FC<Pick<ISidebarModalProps, 'onClose' | 'tracking'>> = ({
+    onClose,
+    tracking,
+}) => {
+    const trackModal = useTracking(tracking);
+    const requestClose = useRequestModalClose();
 
+    return (
+        <Tooltip title='Close' arrow describeChild>
+            <StyledIconButton
+                onClick={() =>
+                    requestClose(() => {
+                        trackModal('dismissed', { method: 'close-icon' });
+                        onClose();
+                    })
+                }
+            >
+                <CloseIcon />
+            </StyledIconButton>
+        </Tooltip>
+    );
+};
+
+export const DynamicSidebarModal: FC<ISidebarModalProps> = (props) => {
     return (
         <BaseModal {...props}>
             <ModalContentWrapper>
-                <Tooltip title='Close' arrow describeChild>
-                    <StyledIconButton
-                        onClick={() => {
-                            trackModal('dismissed', { method: 'close-icon' });
-                            props.onClose();
-                        }}
-                    >
-                        <CloseIcon />
-                    </StyledIconButton>
-                </Tooltip>
+                <CloseButton
+                    onClose={props.onClose}
+                    tracking={props.tracking}
+                />
                 {props.children}
             </ModalContentWrapper>
         </BaseModal>

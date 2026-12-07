@@ -150,8 +150,17 @@ const toQuestion = (draft: QuestionDraft): SurveyQuestion => {
     switch (draft.type) {
         case 'free-text':
             return { ...base, type: 'free-text' };
-        case 'rating':
-            return { ...base, type: 'rating', scale: draft.scale };
+        case 'rating': {
+            const minLabel = draft.minLabel?.trim();
+            const maxLabel = draft.maxLabel?.trim();
+            return {
+                ...base,
+                type: 'rating',
+                scale: draft.scale,
+                ...(minLabel ? { minLabel } : {}),
+                ...(maxLabel ? { maxLabel } : {}),
+            };
+        }
         case 'multi-choice':
             return {
                 ...base,

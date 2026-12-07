@@ -141,6 +141,29 @@ describe('parseSurveyDefinition', () => {
         expect(survey).toMatchObject({ questions: [{ scale }] });
     });
 
+    it('keeps the scale labels of a rating question', () => {
+        const survey = definition(
+            withQuestions([
+                { ...ratingQuestion(5), minLabel: 'Hard', maxLabel: 'Easy' },
+            ]),
+        );
+
+        expect(survey).toMatchObject({
+            questions: [{ minLabel: 'Hard', maxLabel: 'Easy' }],
+        });
+    });
+
+    it('leaves out scale labels that are empty or not text', () => {
+        const survey = definition(
+            withQuestions([
+                { ...ratingQuestion(5), minLabel: '', maxLabel: 5 },
+            ]),
+        );
+
+        expect(survey?.questions[0]).not.toHaveProperty('minLabel');
+        expect(survey?.questions[0]).not.toHaveProperty('maxLabel');
+    });
+
     it('accepts a survey with 10 questions', () => {
         const survey = definition(withQuestions(freeTextQuestions(10)));
 

@@ -68,6 +68,8 @@ describe('toSurveyJson', () => {
                     ...draftQuestion({ id: 'ease', required: true }),
                     type: 'rating' as const,
                     scale: 7,
+                    minLabel: ' Hard ',
+                    maxLabel: ' ',
                 },
             ],
         };
@@ -97,6 +99,7 @@ describe('toSurveyJson', () => {
                     prompt: 'Why?',
                     required: true,
                     scale: 7,
+                    minLabel: 'Hard',
                 },
             ],
             trigger: { on: 'page' },

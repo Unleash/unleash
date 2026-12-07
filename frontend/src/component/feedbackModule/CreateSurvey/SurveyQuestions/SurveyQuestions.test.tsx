@@ -24,6 +24,13 @@ const choiceQuestion = (options: string[]): QuestionDraft => ({
     options,
 });
 
+const ratingQuestion = (minLabel: string): QuestionDraft => ({
+    ...draftQuestions(1)[0],
+    type: 'rating',
+    scale: 5,
+    minLabel,
+});
+
 const Editable = ({
     initial,
     errors = [],
@@ -131,14 +138,80 @@ describe('SurveyQuestions', () => {
         await userEvent.click(
             within(card).getByRole('combobox', { name: 'Scale' }),
         );
-        await userEvent.click(screen.getByRole('option', { name: '7 stars' }));
+        await userEvent.click(screen.getByRole('option', { name: '7 points' }));
 
         expect(prompt).toHaveValue('How fast was it?');
         expect(id).toHaveValue('speed');
         expect(within(card).getByLabelText('Required')).toBeChecked();
         expect(
             within(card).getByRole('combobox', { name: 'Scale' }),
-        ).toHaveTextContent('7 stars');
+        ).toHaveTextContent('7 points');
+    });
+
+    it('edits the labels at both ends of the scale', async () => {
+        render(<Editable initial={draftQuestions(1)} />);
+        const card = questionCard(1);
+
+        await userEvent.click(
+            within(card).getByRole('button', { name: /^Lowest label/ }),
+        );
+        await userEvent.type(
+            within(card).getByRole('textbox', { name: 'Lowest label' }),
+            'Very difficult{Enter}',
+        );
+        await userEvent.click(
+            within(card).getByRole('button', { name: /^Highest label/ }),
+        );
+        await userEvent.type(
+            within(card).getByRole('textbox', { name: 'Highest label' }),
+            'Very easy',
+        );
+        await userEvent.tab();
+
+        expect(
+            within(card).getByRole('button', {
+                name: 'Lowest label: Very difficult',
+            }),
+        ).toBeInTheDocument();
+        expect(
+            within(card).getByRole('button', {
+                name: 'Highest label: Very easy',
+            }),
+        ).toBeInTheDocument();
+    });
+
+    it('returns focus to the label after saving with Enter', async () => {
+        render(<Editable initial={draftQuestions(1)} />);
+        const card = questionCard(1);
+
+        await userEvent.click(
+            within(card).getByRole('button', { name: /^Lowest label/ }),
+        );
+        await userEvent.type(
+            within(card).getByRole('textbox', { name: 'Lowest label' }),
+            'Hard{Enter}',
+        );
+
+        expect(
+            within(card).getByRole('button', { name: 'Lowest label: Hard' }),
+        ).toHaveFocus();
+    });
+
+    it('restores the label when editing is cancelled', async () => {
+        render(<Editable initial={[ratingQuestion('Hard')]} />);
+        const card = questionCard(1);
+
+        await userEvent.click(
+            within(card).getByRole('button', { name: 'Lowest label: Hard' }),
+        );
+        await userEvent.type(
+            within(card).getByRole('textbox', { name: 'Lowest label' }),
+            'er{Escape}',
+        );
+
+        expect(
+            within(card).getByRole('button', { name: 'Lowest label: Hard' }),
+        ).toHaveFocus();
     });
 
     it('asks for options only for multiple choice questions', async () => {

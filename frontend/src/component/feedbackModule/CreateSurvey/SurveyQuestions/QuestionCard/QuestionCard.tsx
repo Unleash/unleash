@@ -20,6 +20,7 @@ import {
     withType,
 } from '../../surveyDraft.ts';
 import { ChoiceOptions } from './ChoiceOptions/ChoiceOptions.tsx';
+import { RatingScale } from './RatingScale/RatingScale.tsx';
 
 const QUESTION_TYPES: { key: QuestionType; label: string }[] = [
     { key: 'rating', label: 'Rating' },
@@ -31,7 +32,7 @@ const SCALES = Array.from(
     { length: MAX_RATING_SCALE - MIN_RATING_SCALE + 1 },
     (_, index) => {
         const scale = String(MIN_RATING_SCALE + index);
-        return { key: scale, label: `${scale} stars` };
+        return { key: scale, label: `${scale} points` };
     },
 );
 
@@ -109,6 +110,7 @@ export const QuestionCard = ({
                         value={question.type}
                         onChange={(type) => onChange(withType(question, type))}
                         options={QUESTION_TYPES}
+                        MenuProps={{ disableScrollLock: true }}
                     />
                     <Input
                         label={
@@ -128,16 +130,30 @@ export const QuestionCard = ({
                     />
                 </StyledSettingsRow>
                 {question.type === 'rating' ? (
-                    <StyledScale>
-                        <GeneralSelect
-                            label='Scale'
-                            value={String(question.scale)}
-                            onChange={(scale) =>
-                                onChange({ ...question, scale: Number(scale) })
+                    <>
+                        <StyledScale>
+                            <GeneralSelect
+                                label='Scale'
+                                value={String(question.scale)}
+                                onChange={(scale) =>
+                                    onChange({
+                                        ...question,
+                                        scale: Number(scale),
+                                    })
+                                }
+                                options={SCALES}
+                                MenuProps={{ disableScrollLock: true }}
+                            />
+                        </StyledScale>
+                        <RatingScale
+                            scale={question.scale}
+                            minLabel={question.minLabel ?? ''}
+                            maxLabel={question.maxLabel ?? ''}
+                            onChange={(labels) =>
+                                onChange({ ...question, ...labels })
                             }
-                            options={SCALES}
                         />
-                    </StyledScale>
+                    </>
                 ) : null}
                 {question.type === 'multi-choice' ? (
                     <ChoiceOptions

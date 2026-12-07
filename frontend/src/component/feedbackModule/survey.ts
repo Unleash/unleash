@@ -18,7 +18,12 @@ interface QuestionBase {
 
 export type SurveyQuestion =
     | (QuestionBase & { type: 'free-text' })
-    | (QuestionBase & { type: 'rating'; scale: number })
+    | (QuestionBase & {
+          type: 'rating';
+          scale: number;
+          minLabel?: string;
+          maxLabel?: string;
+      })
     | (QuestionBase & { type: 'multi-choice'; options: string[] });
 
 export type SurveyAnswer = number | string | string[];
@@ -73,6 +78,13 @@ const parseRatingScale = (scale: unknown): number | null => {
         : null;
 };
 
+const parseScaleLabels = (
+    raw: Record<string, unknown>,
+): { minLabel?: string; maxLabel?: string } => ({
+    ...(isNonEmptyString(raw.minLabel) ? { minLabel: raw.minLabel } : {}),
+    ...(isNonEmptyString(raw.maxLabel) ? { maxLabel: raw.maxLabel } : {}),
+});
+
 const parseOptions = (options: unknown): string[] | null => {
     if (
         !Array.isArray(options) ||
@@ -103,7 +115,14 @@ const parseQuestion = (raw: unknown): SurveyQuestion | null => {
             return { ...base, type: 'free-text' };
         case 'rating': {
             const scale = parseRatingScale(raw.scale);
-            return scale === null ? null : { ...base, type: 'rating', scale };
+            return scale === null
+                ? null
+                : {
+                      ...base,
+                      type: 'rating',
+                      scale,
+                      ...parseScaleLabels(raw),
+                  };
         }
         case 'multi-choice': {
             const options = parseOptions(raw.options);

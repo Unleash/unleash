@@ -17,6 +17,7 @@ export const MinimumVersionsTooltip: FC<MinimumVersionsTooltipProps> = ({
 }) => (
     <HtmlTooltip
         arrow
+        describeChild
         title={
             <table>
                 <tbody>
@@ -30,6 +31,8 @@ export const MinimumVersionsTooltip: FC<MinimumVersionsTooltipProps> = ({
             </table>
         }
     >
-        <MinimumVersionsLabel>Check minimum version</MinimumVersionsLabel>
+        <MinimumVersionsLabel tabIndex={0}>
+            Check minimum version
+        </MinimumVersionsLabel>
     </HtmlTooltip>
 );

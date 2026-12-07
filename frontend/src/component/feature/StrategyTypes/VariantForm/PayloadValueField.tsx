@@ -23,7 +23,7 @@ import type { JsonSchemaProperty } from 'interfaces/jsonSchema.ts';
 import { useTracking } from 'hooks/useTracking';
 import { toggleVariantPayloadEditModeTracking } from 'component/feature/FeatureView/FeatureOverview/PayloadSchema/payloadSchemaTracking.ts';
 import JSONEditor from 'component/common/JSONEditor/JSONEditor.tsx';
-import type { EditorStyle } from 'component/common/JSONEditor/types.ts';
+import type { EditorStyle } from 'component/common/JSONEditor/editorStyle.ts';
 
 const Field = styled('div')(({ theme }) => ({
     display: 'flex',

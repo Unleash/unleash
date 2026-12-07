@@ -1,6 +1,5 @@
 import type { ButtonProps } from '@mui/material';
-
-export type EditorStyle = 'default' | 'embedded' | 'sidePanel' | 'fill';
+import type { EditorStyle } from './editorStyle.ts';
 
 export type JSONContent = { text: string } | { json: unknown };
 

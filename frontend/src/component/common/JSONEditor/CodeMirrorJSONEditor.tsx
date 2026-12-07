@@ -1,14 +1,7 @@
 import { json, jsonParseLinter } from '@codemirror/lang-json';
 import { linter } from '@codemirror/lint';
 import FormatIndentIncrease from '@mui/icons-material/FormatIndentIncrease';
-import {
-    Box,
-    Button,
-    FormHelperText,
-    styled,
-    type Theme,
-    useTheme,
-} from '@mui/material';
+import { Box, Button, FormHelperText, styled, type Theme } from '@mui/material';
 import CodeMirror, { EditorView, type Extension } from '@uiw/react-codemirror';
 import {
     type FC,
@@ -18,7 +11,8 @@ import {
     useMemo,
     useState,
 } from 'react';
-import type { EditorStyle, JSONContent, JSONEditorProps } from './types.ts';
+import { type EditorStyle, editorHeight } from './editorStyle.ts';
+import type { JSONContent, JSONEditorProps } from './types.ts';
 
 const fillOverrides = (theme: Theme) => ({
     height: '100%',
@@ -49,10 +43,7 @@ const StyledEditorWrapper = styled(Box, {
         overflow: 'hidden',
         position: 'relative',
         backgroundColor: theme.palette.background.paper,
-        minHeight:
-            editorStyle === 'sidePanel' || editorStyle === 'fill'
-                ? undefined
-                : theme.spacing(8),
+        ...editorHeight(theme, editorStyle),
         '&:hover': {
             borderColor: theme.palette.action.disabled,
         },
@@ -230,7 +221,6 @@ const CodeMirrorJSONEditor: FC<JSONEditorProps> = ({
     editorStyle = 'default',
     formatButtonProps,
 }) => {
-    const theme = useTheme();
     const value = useMemo(() => contentToText(content), [content]);
     const [validationError, setValidationError] = useState<string>();
     const errorId = useId();
@@ -287,9 +277,6 @@ const CodeMirrorJSONEditor: FC<JSONEditorProps> = ({
         onChange?.(formatted);
     }, [onChange, value]);
 
-    const fillsHeight = editorStyle === 'sidePanel' || editorStyle === 'fill';
-    const minHeight = fillsHeight ? undefined : theme.spacing(10);
-
     return (
         <StyledEditorContainer editorStyle={editorStyle}>
             <StyledEditorWrapper editorStyle={editorStyle} hasError={hasError}>
@@ -308,8 +295,6 @@ const CodeMirrorJSONEditor: FC<JSONEditorProps> = ({
                     value={value}
                     autoFocus={autoFocus}
                     placeholder={placeholder}
-                    minHeight={minHeight}
-                    height={fillsHeight ? '100%' : undefined}
                     theme='none'
                     extensions={extensions}
                     onChange={handleChange}

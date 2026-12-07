@@ -7,6 +7,8 @@ import {
     SegmentDeletedEvent,
     SegmentUpdatedEvent,
     SKIP_CHANGE_REQUEST,
+    UPDATE_PROJECT_SEGMENT,
+    UPDATE_SEGMENT,
 } from '../../types/index.js';
 import NameExistsError from '../../error/name-exists-error.js';
 import type { ISegmentStore } from './segment-store-type.js';
@@ -34,6 +36,7 @@ import type { UpsertSegmentSchema } from '../../openapi/index.js';
 import { throwExceedsLimitError } from '../../error/exceeds-limit-error.js';
 import type { ResourceLimitsService } from '../resource-limits/resource-limits-service.js';
 import type { IConstraintValidator } from '../constraints/constraint-validator-type.js';
+import type { AccessService } from '../../services/access-service.js';
 
 export class SegmentService implements ISegmentService {
     private segmentStore: ISegmentStore;
@@ -58,6 +61,8 @@ export class SegmentService implements ISegmentService {
 
     private constraintValidator: IConstraintValidator;
 
+    private accessService: Pick<AccessService, 'hasPermission'>;
+
     constructor(
         {
             segmentStore,
@@ -71,6 +76,7 @@ export class SegmentService implements ISegmentService {
         privateProjectChecker: IPrivateProjectChecker,
         resourceLimitsService: ResourceLimitsService,
         constraintValidator: IConstraintValidator,
+        accessService: Pick<AccessService, 'hasPermission'>,
     ) {
         this.segmentStore = segmentStore;
         this.featureStrategiesStore = featureStrategiesStore;
@@ -84,6 +90,7 @@ export class SegmentService implements ISegmentService {
         this.flagResolver = config.flagResolver;
         this.resourceLimitsService = resourceLimitsService;
         this.constraintValidator = constraintValidator;
+        this.accessService = accessService;
         this.config = config;
     }
 
@@ -233,8 +240,15 @@ export class SegmentService implements ISegmentService {
         user: User,
         auditUser: IAuditUser,
     ): Promise<void> {
+        const segment = await this.get(id);
+        await this.stopWhenChangeRequestsEnabled(segment.project, user);
+
         const input = await segmentSchema.validateAsync(data);
-        await this.stopWhenChangeRequestsEnabled(input.project, user);
+        const project = input.project || undefined;
+        if (project !== segment.project) {
+            await this.stopWhenNotAllowedToMoveTo(project, user);
+            await this.stopWhenChangeRequestsEnabled(project, user);
+        }
         return this.unprotectedUpdate(id, data, auditUser);
     }
 
@@ -470,6 +484,23 @@ export class SegmentService implements ISegmentService {
                     projectsUsed,
                 ).join(', ')}`,
             );
+        }
+    }
+
+    private async stopWhenNotAllowedToMoveTo(
+        project: string | undefined,
+        user: User,
+    ) {
+        const permissions = project
+            ? [UPDATE_SEGMENT, UPDATE_PROJECT_SEGMENT]
+            : [UPDATE_SEGMENT];
+        const allowed = await this.accessService.hasPermission(
+            user,
+            permissions,
+            project,
+        );
+        if (!allowed) {
+            throw new PermissionError(permissions);
         }
     }
 

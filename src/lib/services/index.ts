@@ -361,6 +361,7 @@ export const createServices = (
         privateProjectChecker,
         resourceLimitsService,
         constraintValidator,
+        accessService,
     );
     const transactionalSegmentService = db
         ? withTransactional((db) => createSegmentService(db, config), db)

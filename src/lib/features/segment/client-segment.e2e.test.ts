@@ -68,13 +68,9 @@ const updateSegment = (
     id: number,
     postData: UpsertSegmentSchema,
 ): Promise<void> => {
-    return app.services.segmentService.update(
+    return app.services.segmentService.unprotectedUpdate(
         id,
         postData,
-        {
-            email: 'test@example.com',
-            id: 1,
-        },
         TEST_AUDIT_USER,
     );
 };

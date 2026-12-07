@@ -26,6 +26,10 @@ import {
 import { ConstraintValidator } from '../constraints/constraint-validator.js';
 import { FakeConstraintValidator } from '../constraints/fake-constraint-validator.js';
 import ContextFieldStore from '../context/context-field-store.js';
+import {
+    createAccessService,
+    createFakeAccessService,
+} from '../access/createAccessService.js';
 
 export const createSegmentService = (
     db: Db,
@@ -68,6 +72,8 @@ export const createSegmentService = (
     );
     const constraintValidator = new ConstraintValidator(contextFieldStore);
 
+    const accessService = createAccessService(db, config);
+
     return new SegmentService(
         { segmentStore, featureStrategiesStore },
         changeRequestAccessReadModel,
@@ -78,6 +84,7 @@ export const createSegmentService = (
         privateProjectChecker,
         resourceLimitsService,
         constraintValidator,
+        accessService,
     );
 };
 
@@ -100,6 +107,8 @@ export const createFakeSegmentService = (
 
     const constraintValidator = new FakeConstraintValidator();
 
+    const { accessService } = createFakeAccessService(config);
+
     return new SegmentService(
         { segmentStore, featureStrategiesStore },
         changeRequestAccessReadModel,
@@ -110,5 +119,6 @@ export const createFakeSegmentService = (
         privateProjectChecker,
         resourceLimitsService,
         constraintValidator,
+        accessService,
     );
 };

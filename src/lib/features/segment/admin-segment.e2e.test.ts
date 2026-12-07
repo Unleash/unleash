@@ -19,7 +19,9 @@ import type { StrategiesUsingSegment } from './segment-service-interface.js';
 import {
     type IFeatureOverview,
     type IUser,
+    RoleName,
     SKIP_CHANGE_REQUEST,
+    TEST_AUDIT_USER,
 } from '../../types/index.js';
 import { DEFAULT_ENV } from '../../server-impl.js';
 import { FEATURE_STRATEGY_UPDATE } from '../../events/index.js';
@@ -1354,5 +1356,128 @@ describe('updating strategy segments where change requests are required', () => 
         expect(collectIds(await fetchSegmentsByStrategy(strategy.id))).toEqual([
             segment.id,
         ]);
+    });
+});
+
+describe('updating a project segment', () => {
+    let authApp: IUnleashTest;
+
+    const createProject = async () => {
+        const project = randomId();
+        await db.stores.projectStore.create({ id: project, name: project });
+        return project;
+    };
+
+    const createUserWithRootRole = (rootRole: RoleName) =>
+        app.services.userService.createUser(
+            { email: `${randomId()}@example.com`, rootRole },
+            TEST_AUDIT_USER,
+        );
+
+    const login = (user: IUser) =>
+        authApp.request
+            .post('/auth/demo/login')
+            .send({ email: user.email })
+            .expect(200);
+
+    const loginAsOwnerOf = async (...projects: string[]) => {
+        const user = await createUserWithRootRole(RoleName.VIEWER);
+        const ownerRole = await db.stores.roleStore.getRoleByName(
+            RoleName.OWNER,
+        );
+        for (const project of projects) {
+            await app.services.accessService.addUserToRole(
+                user.id,
+                ownerRole.id,
+                project,
+            );
+        }
+        await login(user);
+    };
+
+    const createSegmentIn = async (project: string): Promise<ISegment> => {
+        const { body } = await app.createSegment({
+            name: randomId(),
+            constraints: [],
+            project,
+        });
+        return body;
+    };
+
+    const putSegment = (segment: ISegment, body: object) =>
+        authApp.request
+            .put(`${SEGMENTS_BASE_PATH}/${segment.id}`)
+            .send({ name: segment.name, constraints: [], ...body });
+
+    beforeAll(async () => {
+        authApp = await setupAppWithAuth(db.stores, {}, db.rawDatabase);
+    });
+
+    afterAll(async () => {
+        await authApp.destroy();
+    });
+
+    test('should not let a project owner make the segment global', async () => {
+        const project = await createProject();
+        await loginAsOwnerOf(project);
+        const segment = await createSegmentIn(project);
+
+        await putSegment(segment, {}).expect(403);
+
+        expect(await db.stores.segmentStore.get(segment.id)).toMatchObject({
+            project,
+        });
+    });
+
+    test('should not let a project owner move the segment to a project they do not own', async () => {
+        const project = await createProject();
+        const otherProject = await createProject();
+        await loginAsOwnerOf(project);
+        const segment = await createSegmentIn(project);
+
+        await putSegment(segment, { project: otherProject }).expect(403);
+
+        expect(await db.stores.segmentStore.get(segment.id)).toMatchObject({
+            project,
+        });
+    });
+
+    test('should let a project owner move the segment between projects they own', async () => {
+        const project = await createProject();
+        const otherProject = await createProject();
+        await loginAsOwnerOf(project, otherProject);
+        const segment = await createSegmentIn(project);
+
+        await putSegment(segment, { project: otherProject }).expect(204);
+
+        expect(await db.stores.segmentStore.get(segment.id)).toMatchObject({
+            project: otherProject,
+        });
+    });
+
+    test('should not skip change requests when the project is left out', async () => {
+        const project = await createProject();
+        await db.stores.projectStore.addEnvironmentToProject(
+            project,
+            DEFAULT_ENV,
+        );
+        await db.rawDatabase('change_request_settings').insert({
+            project,
+            environment: DEFAULT_ENV,
+        });
+        await login(await createUserWithRootRole(RoleName.EDITOR));
+        const segment = await createSegmentIn(project);
+
+        const { body } = await putSegment(segment, {
+            constraints: [
+                { contextName: 'userId', operator: 'IN', values: ['1'] },
+            ],
+        }).expect(403);
+
+        expect(body.message).toContain(SKIP_CHANGE_REQUEST);
+        expect(await db.stores.segmentStore.get(segment.id)).toMatchObject({
+            project,
+            constraints: [],
+        });
     });
 });

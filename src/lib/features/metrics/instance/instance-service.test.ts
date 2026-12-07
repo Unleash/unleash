@@ -1,8 +1,10 @@
 import ClientInstanceService from './instance-service.js';
 import type { IClientApp } from '../../../types/model.js';
 import FakeEventStore from '../../../../test/fixtures/fake-event-store.js';
+import { FakeApplicationFlagsReadModel } from './fake-application-flags-read-model.js';
 import { createTestConfig } from '../../../../test/config/test-config.js';
 import { FakePrivateProjectChecker } from '../../private-project/fakePrivateProjectChecker.js';
+import type { ProjectAccess } from '../../private-project/privateProjectStore.js';
 import type {
     IClientApplicationsStore,
     IUnleashConfig,
@@ -104,6 +106,7 @@ test('Multiple registrations of same appname and instanceid within same time per
             clientApplicationsStore,
             clientInstanceStore,
             eventStore: new FakeEventStore(),
+            applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
         },
         config,
         new FakePrivateProjectChecker(),
@@ -155,6 +158,7 @@ test('Multiple unique clients causes multiple registrations', async () => {
             clientApplicationsStore,
             clientInstanceStore,
             eventStore: new FakeEventStore(),
+            applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
         },
         config,
         new FakePrivateProjectChecker(),
@@ -205,6 +209,7 @@ test('Same client registered outside of dedup interval will be registered twice'
             clientApplicationsStore,
             clientInstanceStore,
             eventStore: new FakeEventStore(),
+            applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
         },
         config,
         new FakePrivateProjectChecker(),
@@ -255,6 +260,7 @@ test('No registrations during a time period will not call stores', async () => {
             clientApplicationsStore,
             clientInstanceStore,
             eventStore: new FakeEventStore(),
+            applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
         },
         config,
         new FakePrivateProjectChecker(),
@@ -284,6 +290,7 @@ test('restores a failed batch without overwriting newer registrations', async ()
             clientApplicationsStore: { bulkUpsert: vi.fn() } as any,
             clientInstanceStore: { bulkUpsert: instanceStoreSpy } as any,
             eventStore: new FakeEventStore(),
+            applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
         },
         config,
         new FakePrivateProjectChecker(),
@@ -315,6 +322,7 @@ test('registrations without an app name are ignored without dropping valid regis
             clientApplicationsStore: { bulkUpsert: appStoreSpy } as any,
             clientInstanceStore: { bulkUpsert: instanceStoreSpy } as any,
             eventStore: new FakeEventStore(),
+            applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
         },
         config,
         new FakePrivateProjectChecker(),
@@ -352,6 +360,7 @@ test('a batch containing only registrations without app names does not call stor
             clientApplicationsStore: { bulkUpsert: appStoreSpy } as any,
             clientInstanceStore: { bulkUpsert: instanceStoreSpy } as any,
             eventStore: new FakeEventStore(),
+            applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
         },
         config,
         new FakePrivateProjectChecker(),
@@ -703,4 +712,30 @@ describe('upserting into `seenClients`', () => {
             }),
         );
     });
+});
+
+test('lists the flags of an application from the projects the user can access', async () => {
+    const access: ProjectAccess = { mode: 'limited', projects: ['dx'] };
+    const askedFor: ProjectAccess[] = [];
+    const service = new ClientInstanceService(
+        {
+            ...createStores(),
+            applicationFlagsReadModel: {
+                getApplicationFlags: async (_appName, accessibleProjects) => {
+                    askedFor.push(accessibleProjects);
+                    return { flags: [], total: 0 };
+                },
+            },
+        },
+        config,
+        new FakePrivateProjectChecker(access),
+    );
+
+    await service.getApplicationFlags('web', 1, {
+        sortOrder: 'asc',
+        limit: 25,
+        offset: 0,
+    });
+
+    expect(askedFor).toEqual([access]);
 });

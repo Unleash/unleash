@@ -21,6 +21,11 @@ import type {
 import { clientRegisterSchema } from '../shared/schema.js';
 
 import type { IClientMetricsStoreV2 } from '../client-metrics/client-metrics-store-v2-type.js';
+import type {
+    ApplicationFlag,
+    ApplicationFlagsQuery,
+    IApplicationFlagsReadModel,
+} from './application-flags-read-model.type.js';
 import type { IPrivateProjectChecker } from '../../private-project/privateProjectCheckerType.js';
 import {
     type ApplicationCreatedEvent,
@@ -55,6 +60,8 @@ export default class ClientInstanceService {
 
     private eventStore: IEventStore;
 
+    private applicationFlagsReadModel: IApplicationFlagsReadModel;
+
     private privateProjectChecker: IPrivateProjectChecker;
 
     private flagResolver: IFlagResolver;
@@ -69,6 +76,7 @@ export default class ClientInstanceService {
             clientInstanceStore,
             clientApplicationsStore,
             eventStore,
+            applicationFlagsReadModel,
         }: Pick<
             IUnleashStores,
             | 'clientMetricsStoreV2'
@@ -77,6 +85,7 @@ export default class ClientInstanceService {
             | 'clientApplicationsStore'
             | 'clientInstanceStore'
             | 'eventStore'
+            | 'applicationFlagsReadModel'
         >,
         {
             getLogger,
@@ -91,6 +100,7 @@ export default class ClientInstanceService {
         this.clientApplicationsStore = clientApplicationsStore;
         this.clientInstanceStore = clientInstanceStore;
         this.eventStore = eventStore;
+        this.applicationFlagsReadModel = applicationFlagsReadModel;
         this.eventBus = eventBus;
         this.privateProjectChecker = privateProjectChecker;
         this.flagResolver = flagResolver;
@@ -352,6 +362,19 @@ export default class ClientInstanceService {
                 self: `/api/applications/${encodeURIComponent(application.appName)}`,
             },
         };
+    }
+
+    // flags in projects the user cannot access are left out
+    async getApplicationFlags(
+        appName: string,
+        userId: number,
+        query: ApplicationFlagsQuery,
+    ): Promise<{ flags: ApplicationFlag[]; total: number }> {
+        return this.applicationFlagsReadModel.getApplicationFlags(
+            appName,
+            await this.privateProjectChecker.getUserAccessibleProjects(userId),
+            query,
+        );
     }
 
     async getApplicationOverview(

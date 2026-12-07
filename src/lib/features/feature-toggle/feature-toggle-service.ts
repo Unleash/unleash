@@ -2217,6 +2217,7 @@ export class FeatureToggleService {
         auditUser: IAuditUser,
         oldVariants?: IVariant[],
     ): Promise<IVariant[]> {
+        await this.validateFeatureBelongsToProject({ projectId, featureName });
         await variantsArraySchema.validateAsync(newVariants);
         const fixedVariants = this.fixVariantWeights(newVariants);
         const theOldVariants: IVariant[] =

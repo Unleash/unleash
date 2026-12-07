@@ -14,6 +14,7 @@ import {
     type IFeatureToggleStore,
     type IProjectStore,
     type IUnleashStores,
+    type IVariant,
     RoleName,
 } from '../../types/index.js';
 import type {
@@ -386,4 +387,124 @@ test('validate import data', async () => {
             },
         ],
     });
+});
+
+test('project member cannot overwrite variants of a feature in another project via import', async () => {
+    const ownedProject = 'owned-project';
+    const targetedProject = 'target-project';
+    const targetFeature = 'target-feature';
+    const decoyFeature = 'decoy-feature';
+    const crossProjectImportUser = 'variant-import-attacker';
+    const legitVariants: IVariant[] = [
+        {
+            name: 'control',
+            weight: 1000,
+            weightType: 'variable',
+            stickiness: 'default',
+            overrides: [],
+            payload: { type: 'string', value: 'legit-value' },
+        },
+    ];
+
+    await environmentStore.create({ name: DEFAULT_ENV, type: 'production' });
+    for (const project of [ownedProject, targetedProject]) {
+        await projectStore.create({
+            name: project,
+            description: '',
+            id: project,
+            mode: 'open' as const,
+        });
+        await app.linkProjectToEnvironment(project, DEFAULT_ENV);
+    }
+
+    const { featureToggleService } = app.services;
+    const auditUser = {
+        id: -1337,
+        username: 'test',
+        ip: '127.0.0.1',
+    };
+    await featureToggleService.createFeatureToggle(
+        targetedProject,
+        { name: targetFeature },
+        auditUser,
+    );
+    await featureToggleService.legacySaveVariantsOnEnv(
+        targetedProject,
+        targetFeature,
+        DEFAULT_ENV,
+        legitVariants,
+        auditUser,
+    );
+    await featureToggleService.createFeatureToggle(
+        ownedProject,
+        { name: decoyFeature },
+        auditUser,
+    );
+
+    const attacker = await stores.userStore.insert({
+        name: crossProjectImportUser,
+        email: `${crossProjectImportUser}@getunleash.io`,
+    });
+    const memberRole = await stores.roleStore.getRoleByName(RoleName.MEMBER);
+    await accessService.addUserToRole(attacker.id, memberRole.id, ownedProject);
+    // beforeEach recreates the environment, which drops the member role's
+    // environment-scoped grants; restore the ones a member normally has
+    await stores.accessStore.addPermissionsToRole(
+        memberRole.id,
+        [
+            'UPDATE_FEATURE_ENVIRONMENT_VARIANTS',
+            'DELETE_FEATURE_STRATEGY',
+            'CREATE_FEATURE_STRATEGY',
+            'UPDATE_FEATURE_STRATEGY',
+            'UPDATE_FEATURE_ENVIRONMENT',
+        ],
+        DEFAULT_ENV,
+    );
+
+    await app.request
+        .post(`/auth/demo/login`)
+        .send({ email: `${crossProjectImportUser}@getunleash.io` })
+        .expect(200);
+
+    const { status } = await app.request
+        .post('/api/admin/features-batch/import')
+        .send({
+            project: ownedProject,
+            environment: DEFAULT_ENV,
+            data: {
+                features: [],
+                featureStrategies: [],
+                featureEnvironments: [
+                    {
+                        name: decoyFeature,
+                        enabled: true,
+                        featureName: targetFeature,
+                        variants: [
+                            {
+                                ...legitVariants[0],
+                                payload: {
+                                    type: 'string',
+                                    value: 'injected-config-value',
+                                },
+                            },
+                        ],
+                    },
+                ],
+                contextFields: [],
+                featureTags: [],
+                segments: [],
+                tagTypes: [],
+            },
+        } satisfies ImportTogglesSchema)
+        .set('Content-Type', 'application/json');
+
+    expect(status).toBe(404);
+
+    const targetedVariants = await featureToggleService.getVariantsForEnv(
+        targetFeature,
+        DEFAULT_ENV,
+    );
+    expect(targetedVariants).toMatchObject([
+        { name: 'control', payload: { type: 'string', value: 'legit-value' } },
+    ]);
 });

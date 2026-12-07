@@ -56,8 +56,8 @@ const multiChoiceSurvey: SurveyDefinition = {
 const startSurvey = () =>
     userEvent.click(screen.getByRole('button', { name: 'Share feedback' }));
 
-const answerRatingAndContinue = async (stars = 4) => {
-    fireEvent.click(screen.getByRole('radio', { name: `${stars} Stars` }));
+const answerRatingAndContinue = async (rating = 4) => {
+    fireEvent.click(screen.getByRole('radio', { name: `${rating}` }));
     await userEvent.click(screen.getByRole('button', { name: 'Next' }));
 };
 
@@ -142,7 +142,7 @@ describe('SurveyCard', () => {
         );
         expect(screen.getByText('Rate this page')).toBeInTheDocument();
 
-        fireEvent.click(screen.getByRole('radio', { name: '4 Stars' }));
+        fireEvent.click(screen.getByRole('radio', { name: '4' }));
         expect(next).not.toHaveAttribute('aria-disabled');
         expect(next).not.toHaveAccessibleDescription();
     });
@@ -171,7 +171,7 @@ describe('SurveyCard', () => {
         await answerRatingAndContinue(3);
         await userEvent.click(screen.getByRole('button', { name: 'Back' }));
 
-        expect(screen.getByRole('radio', { name: '3 Stars' })).toBeChecked();
+        expect(screen.getByRole('radio', { name: '3' })).toBeChecked();
     });
 
     it('goes back from the first question to the intro', async () => {

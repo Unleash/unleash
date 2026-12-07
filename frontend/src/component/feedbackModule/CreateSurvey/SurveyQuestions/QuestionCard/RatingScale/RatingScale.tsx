@@ -2,22 +2,7 @@ import { useRef, useState } from 'react';
 import { Button, OutlinedInput, styled } from '@mui/material';
 import EditOutlined from '@mui/icons-material/EditOutlined';
 import { Truncator } from 'component/common/Truncator/Truncator';
-
-const StyledBoxes = styled('div')(({ theme }) => ({
-    display: 'flex',
-    gap: theme.spacing(0.75),
-}));
-
-const StyledBox = styled('span')(({ theme }) => ({
-    flex: 1,
-    height: theme.spacing(5.5),
-    display: 'grid',
-    placeItems: 'center',
-    border: `1px solid ${theme.palette.divider}`,
-    borderRadius: theme.shape.borderRadiusMedium,
-    backgroundColor: theme.palette.background.paper,
-    fontSize: theme.typography.body2.fontSize,
-}));
+import { RatingScalePoints } from '../../../../RatingScalePoints/RatingScalePoints.tsx';
 
 const StyledLabels = styled('div')(({ theme }) => ({
     display: 'flex',
@@ -132,11 +117,7 @@ export const RatingScale = ({
     <div>
         {/* The Scale select already tells assistive technology how many
             points there are. */}
-        <StyledBoxes aria-hidden>
-            {Array.from({ length: scale }, (_, index) => (
-                <StyledBox key={index}>{index + 1}</StyledBox>
-            ))}
-        </StyledBoxes>
+        <RatingScalePoints scale={scale} aria-hidden />
         <StyledLabels>
             <ScaleLabel
                 name='Lowest label'

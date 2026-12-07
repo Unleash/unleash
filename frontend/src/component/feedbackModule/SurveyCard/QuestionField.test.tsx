@@ -55,43 +55,77 @@ const AnsweredQuestion = ({ question }: { question: SurveyQuestion }) => {
 const renderQuestion = (question: SurveyQuestion) =>
     render(<AnsweredQuestion question={question} />);
 
-// MUI's Rating ignores clicks at (0, 0) as keyboard-triggered, which is
-// fireEvent's default
-const clickStar = (name: string) =>
-    fireEvent.click(screen.getByRole('radio', { name }), {
-        clientX: 1,
-        clientY: 1,
-    });
-
 describe('QuestionField', () => {
-    it("offers as many stars as the question's scale", () => {
+    it("offers a numbered point for each step of the question's scale", () => {
         renderQuestion(ratingQuestion({ scale: 3 }));
 
+        expect(screen.getByRole('radio', { name: '3' })).toBeInTheDocument();
         expect(
-            screen.getByRole('radio', { name: '3 Stars' }),
-        ).toBeInTheDocument();
-        expect(
-            screen.queryByRole('radio', { name: '4 Stars' }),
+            screen.queryByRole('radio', { name: '4' }),
         ).not.toBeInTheDocument();
     });
 
     it('records the picked rating', () => {
         renderQuestion(ratingQuestion());
 
-        clickStar('2 Stars');
+        fireEvent.click(screen.getByRole('radio', { name: '2' }));
 
-        expect(screen.getByRole('radio', { name: '2 Stars' })).toBeChecked();
+        expect(screen.getByRole('radio', { name: '2' })).toBeChecked();
     });
 
-    it('clears the rating when the picked star is clicked again', () => {
+    it('clears the rating when the picked point is clicked again', () => {
         renderQuestion(ratingQuestion());
-        clickStar('2 Stars');
+        fireEvent.click(screen.getByRole('radio', { name: '2' }));
 
-        clickStar('2 Stars');
+        fireEvent.click(screen.getByRole('radio', { name: '2' }));
 
         expect(
-            screen.queryByRole('radio', { name: /Stars?$/, checked: true }),
+            screen.queryByRole('radio', { checked: true }),
         ).not.toBeInTheDocument();
+    });
+
+    it('clears the rating when Space is pressed on the picked point', () => {
+        renderQuestion(ratingQuestion());
+        fireEvent.click(screen.getByRole('radio', { name: '2' }));
+
+        // Unlike browsers, user-event clicks a checked radio on Space, which
+        // would clear it even without the key handler.
+        fireEvent.keyDown(screen.getByRole('radio', { name: '2' }), {
+            key: ' ',
+        });
+
+        expect(
+            screen.queryByRole('radio', { checked: true }),
+        ).not.toBeInTheDocument();
+    });
+
+    it('describes the ends of the scale with their labels', () => {
+        renderQuestion(
+            ratingQuestion({
+                scale: 7,
+                minLabel: 'Very difficult',
+                maxLabel: 'Very easy',
+            }),
+        );
+
+        expect(
+            screen.getByRole('radio', { name: '1' }),
+        ).toHaveAccessibleDescription('Very difficult');
+        expect(
+            screen.getByRole('radio', { name: '7' }),
+        ).toHaveAccessibleDescription('Very easy');
+        expect(
+            screen.getByRole('radio', { name: '4' }),
+        ).not.toHaveAccessibleDescription();
+    });
+
+    it('shows only the scale labels that are set', () => {
+        renderQuestion(ratingQuestion({ maxLabel: 'Love it' }));
+
+        expect(screen.getByText('Love it')).toBeInTheDocument();
+        expect(screen.getByRole('radio', { name: '1' })).not.toHaveAttribute(
+            'aria-describedby',
+        );
     });
 
     it('offers a checkbox per option under the prompt', () => {

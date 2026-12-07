@@ -5,12 +5,13 @@ import {
     FormControlLabel,
     FormGroup,
     FormLabel,
-    Rating,
     styled,
     TextField,
 } from '@mui/material';
+import { visuallyHidden } from '@mui/utils';
 import { ScreenReaderOnly } from 'component/common/ScreenReaderOnly/ScreenReaderOnly';
 import type { SurveyAnswer, SurveyQuestion } from '../survey.ts';
+import { RatingScalePoints } from '../RatingScalePoints/RatingScalePoints.tsx';
 
 const StyledPrompt = styled(FormLabel)<{ component?: ElementType }>(
     ({ theme }) => ({
@@ -21,8 +22,18 @@ const StyledPrompt = styled(FormLabel)<{ component?: ElementType }>(
     }),
 );
 
-const StyledRating = styled(Rating)(({ theme }) => ({
-    fontSize: theme.spacing(4),
+const StyledScaleLabels = styled('div')(({ theme }) => ({
+    display: 'flex',
+    justifyContent: 'space-between',
+    gap: theme.spacing(2),
+    marginTop: theme.spacing(0.75),
+    color: theme.palette.text.secondary,
+    fontSize: theme.typography.caption.fontSize,
+    // This only matters when the labels are long enough
+    // to wrap.
+    '& > :last-child': {
+        textAlign: 'right',
+    },
 }));
 
 interface QuestionProps<Type extends SurveyQuestion['type']> {
@@ -38,8 +49,23 @@ const RatingQuestion = ({
 }: QuestionProps<'rating'>) => {
     const name = useId();
     const promptId = useId();
+    const minLabelId = useId();
+    const maxLabelId = useId();
+    const { scale, minLabel, maxLabel } = question;
+    const hasLabels = Boolean(minLabel || maxLabel);
+
+    const describedBy = (point: number) => {
+        if (point === 1 && minLabel) {
+            return minLabelId;
+        }
+        if (point === scale && maxLabel) {
+            return maxLabelId;
+        }
+        return undefined;
+    };
+
     return (
-        <FormControl>
+        <FormControl fullWidth>
             <StyledPrompt
                 id={promptId}
                 component='span'
@@ -47,15 +73,44 @@ const RatingQuestion = ({
             >
                 {question.prompt}
             </StyledPrompt>
-            <StyledRating
+            <RatingScalePoints
+                scale={scale}
                 role='radiogroup'
                 aria-labelledby={promptId}
                 aria-required={question.required}
-                name={name}
-                max={question.scale}
-                value={typeof value === 'number' ? value : null}
-                onChange={(_, rating) => onChange(rating ?? undefined)}
+                renderInput={(point) => (
+                    <input
+                        type='radio'
+                        name={name}
+                        value={point}
+                        checked={value === point}
+                        aria-describedby={describedBy(point)}
+                        onChange={() => onChange(point)}
+                        // A checked radio fires no change event, so picking
+                        // it again is caught here to clear the answer.
+                        onClick={() => {
+                            if (value === point) {
+                                onChange(undefined);
+                            }
+                        }}
+                        // Browsers ignore Space on a checked radio, which
+                        // would leave keyboard users no way to clear it.
+                        onKeyDown={(event) => {
+                            if (event.key === ' ' && value === point) {
+                                event.preventDefault();
+                                onChange(undefined);
+                            }
+                        }}
+                        style={visuallyHidden}
+                    />
+                )}
             />
+            {hasLabels ? (
+                <StyledScaleLabels>
+                    <span id={minLabelId}>{minLabel}</span>
+                    <span id={maxLabelId}>{maxLabel}</span>
+                </StyledScaleLabels>
+            ) : null}
         </FormControl>
     );
 };

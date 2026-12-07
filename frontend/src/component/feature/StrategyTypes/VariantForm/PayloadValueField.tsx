@@ -351,12 +351,12 @@ export const PayloadValueField = ({
         );
     }
 
-    return (
-        <Field>
-            <FieldLabel id={labelId} htmlFor={id}>
-                Value
-            </FieldLabel>
-            {value.type === 'json' ? (
+    if (value.type === 'json') {
+        return (
+            <Field>
+                <FieldLabel id={labelId} htmlFor={id}>
+                    Value
+                </FieldLabel>
                 <PayloadJsonEditor
                     id={id}
                     labelId={labelId}
@@ -365,22 +365,22 @@ export const PayloadValueField = ({
                     onChange={onChange}
                     error={error}
                 />
-            ) : (
-                <ValueInput
-                    id={id}
-                    label=''
-                    multiline
-                    minRows={4}
-                    maxRows={14}
-                    value={value.value}
-                    onChange={(e) =>
-                        onChange({ ...value, value: e.target.value })
-                    }
-                    onBlur={onBlur}
-                    error={Boolean(error)}
-                    errorText={error}
-                />
-            )}
-        </Field>
+            </Field>
+        );
+    }
+
+    return (
+        <ValueInput
+            id={id}
+            label='Value'
+            multiline
+            minRows={4}
+            maxRows={14}
+            value={value.value}
+            onChange={(e) => onChange({ ...value, value: e.target.value })}
+            onBlur={onBlur}
+            error={Boolean(error)}
+            errorText={error}
+        />
     );
 };

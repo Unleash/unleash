@@ -1,6 +1,7 @@
 import { setupServer, type SetupServer } from 'msw/node';
 import { http, HttpResponse } from 'msw';
 import { afterAll, afterEach, beforeAll } from 'vitest';
+import type { UserSettings } from 'component/userSettings/userSettingsClient';
 
 export const testServerSetup = (): SetupServer => {
     const server = setupServer();
@@ -50,6 +51,22 @@ export const testServerRoute = (
         }),
     );
     return { requests };
+};
+
+export const recordSavedUserSettings = (
+    server: SetupServer,
+): UserSettings[] => {
+    const saved: UserSettings[] = [];
+    server.use(
+        http.put('/api/admin/user/settings', async ({ request }) => {
+            const { settings } = (await request.json()) as {
+                settings: UserSettings;
+            };
+            saved.push(settings);
+            return new HttpResponse(null, { status: 204 });
+        }),
+    );
+    return saved;
 };
 
 export const badRequest = (message: string) => ({

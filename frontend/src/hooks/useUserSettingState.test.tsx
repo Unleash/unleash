@@ -1,18 +1,19 @@
-import { HttpResponse, http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { renderHook, screen, waitFor } from '@testing-library/react';
 import { render } from 'utils/testRenderer';
-import { testServerRoute, testServerSetup } from 'utils/testServer';
+import {
+    recordSavedUserSettings,
+    testServerRoute,
+    testServerSetup,
+} from 'utils/testServer';
 import { getLocalStorageItem, setLocalStorageItem } from 'utils/storage';
 import { toLocalStorageName } from 'utils/localStorageName';
-import type { UserSettings } from 'component/userSettings/userSettingsClient';
 import { useUiFlag } from './useUiFlag.ts';
 import { useUserSettingState } from './useUserSettingState.ts';
 
 const server = testServerSetup();
 
 const KEY = 'testKey';
-const SETTINGS_PATH = '/api/admin/user/settings';
 
 const storedValue = () => getLocalStorageItem(toLocalStorageName(KEY));
 
@@ -20,20 +21,6 @@ const enableUserSettings = (isEnabled: boolean) =>
     testServerRoute(server, '/api/admin/ui-config', {
         flags: { userSettings: isEnabled },
     });
-
-const recordSavedSettings = () => {
-    const saved: UserSettings[] = [];
-    server.use(
-        http.put(SETTINGS_PATH, async ({ request }) => {
-            const { settings } = (await request.json()) as {
-                settings: UserSettings;
-            };
-            saved.push(settings);
-            return new HttpResponse(null, { status: 204 });
-        }),
-    );
-    return saved;
-};
 
 const UserSettingsFlagProbe = () =>
     useUiFlag('userSettings') ? <span>userSettings on</span> : null;
@@ -83,7 +70,7 @@ describe('useUserSettingState', () => {
 
     it('keeps the default value in memory without storing it', async () => {
         enableUserSettings(true);
-        const saved = recordSavedSettings();
+        const saved = recordSavedUserSettings(server);
 
         render(<TestComponent />);
         await screen.findByText('userSettings on');
@@ -102,7 +89,7 @@ describe('useUserSettingState', () => {
     });
 
     it('stores a set value only in local storage when the userSettings flag is off', async () => {
-        const saved = recordSavedSettings();
+        const saved = recordSavedUserSettings(server);
         render(<TestComponent />);
 
         screen.getByRole('button').click();
@@ -114,7 +101,7 @@ describe('useUserSettingState', () => {
 
     it('also saves a set value on the server when the userSettings flag is on', async () => {
         enableUserSettings(true);
-        const saved = recordSavedSettings();
+        const saved = recordSavedUserSettings(server);
         render(<TestComponent />);
         await screen.findByText('userSettings on');
 
@@ -131,7 +118,7 @@ describe('useUserSettingState', () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
         enableUserSettings(true);
-        const saved = recordSavedSettings();
+        const saved = recordSavedUserSettings(server);
         render(<TestComponent timeToLive={60_000} />);
         await screen.findByText('userSettings on');
 

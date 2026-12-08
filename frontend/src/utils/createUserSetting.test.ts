@@ -1,8 +1,6 @@
-import { HttpResponse, http } from 'msw';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { waitFor } from '@testing-library/react';
-import { testServerSetup } from 'utils/testServer';
-import type { UserSettings } from 'component/userSettings/userSettingsClient';
+import { recordSavedUserSettings, testServerSetup } from 'utils/testServer';
 import { createUserSetting } from './createUserSetting.ts';
 import { toLocalStorageName } from './localStorageName.ts';
 import { getLocalStorageItem, setLocalStorageItem } from './storage.ts';
@@ -11,23 +9,8 @@ const server = testServerSetup();
 
 const KEY = 'testKey';
 const SERVER_BACKED_KEY = 'serverBackedKey';
-const SETTINGS_PATH = '/api/admin/user/settings';
 
 const storedValue = () => getLocalStorageItem(toLocalStorageName(KEY));
-
-const recordSavedSettings = () => {
-    const saved: UserSettings[] = [];
-    server.use(
-        http.put(SETTINGS_PATH, async ({ request }) => {
-            const { settings } = (await request.json()) as {
-                settings: UserSettings;
-            };
-            saved.push(settings);
-            return new HttpResponse(null, { status: 204 });
-        }),
-    );
-    return saved;
-};
 
 describe('createUserSetting', () => {
     beforeEach(() => {
@@ -58,7 +41,7 @@ describe('createUserSetting', () => {
     });
 
     it('stores a set value only in local storage when not server backed', async () => {
-        const saved = recordSavedSettings();
+        const saved = recordSavedUserSettings(server);
         const { setValue } = createUserSetting<string>(KEY, 'defaultValue', {
             isServerBacked: false,
         });
@@ -82,7 +65,7 @@ describe('createUserSetting', () => {
     });
 
     it('also saves a set value on the server when server backed', async () => {
-        const saved = recordSavedSettings();
+        const saved = recordSavedUserSettings(server);
         const { setValue } = createUserSetting<string>(KEY, 'defaultValue', {
             isServerBacked: true,
         });
@@ -98,7 +81,7 @@ describe('createUserSetting', () => {
     it('sends the expiry time to the server when the setting has a time to live', async () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
-        const saved = recordSavedSettings();
+        const saved = recordSavedUserSettings(server);
         const { setValue } = createUserSetting<string>(KEY, 'defaultValue', {
             isServerBacked: true,
             timeToLive: 60_000,

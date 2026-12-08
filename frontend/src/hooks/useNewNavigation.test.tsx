@@ -1,9 +1,12 @@
-import { HttpResponse, http } from 'msw';
 import { beforeEach, describe, expect, it } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { render } from 'utils/testRenderer';
-import { testServerRoute, testServerSetup } from 'utils/testServer';
+import {
+    recordSavedUserSettings,
+    testServerRoute,
+    testServerSetup,
+} from 'utils/testServer';
 import { getLocalStorageItem, setLocalStorageItem } from 'utils/storage';
 import { toLocalStorageName } from 'utils/localStorageName';
 import { SIGNED_IN_USER_ID, sessionRoutes } from 'utils/testSession';
@@ -32,20 +35,6 @@ const setFlags = (flags: { userSettings: boolean } = { userSettings: false }) =>
     testServerRoute(server, '/api/admin/ui-config', {
         flags: { improvedSidebarNavigation: true, ...flags },
     });
-
-const recordSavedSettings = () => {
-    const saved: UserSettings[] = [];
-    server.use(
-        http.put(SETTINGS_PATH, async ({ request }) => {
-            const { settings } = (await request.json()) as {
-                settings: UserSettings;
-            };
-            saved.push(settings);
-            return new HttpResponse(null, { status: 204 });
-        }),
-    );
-    return saved;
-};
 
 const NewNavigationControls = () => {
     const {
@@ -93,7 +82,7 @@ describe('useNewNavigation', () => {
 
     it('saves the opt-in to user settings, dismissing the opt-in popup', async () => {
         setFlags({ userSettings: true });
-        const saved = recordSavedSettings();
+        const saved = recordSavedUserSettings(server);
         render(<NewNavigationControls />);
 
         await screen.findByText('navigation: classic');
@@ -112,7 +101,7 @@ describe('useNewNavigation', () => {
 
     it('saves the dismissed opt-in popup to user settings', async () => {
         setFlags({ userSettings: true });
-        const saved = recordSavedSettings();
+        const saved = recordSavedUserSettings(server);
         render(<NewNavigationControls />);
 
         await screen.findByText('opt-in popup: shown');
@@ -131,7 +120,7 @@ describe('useNewNavigation', () => {
     it('saves the dismissed switch-back popup to user settings', async () => {
         setFlags({ userSettings: true });
         setLocalStorageItem(toLocalStorageName(newNavigation.optIn.key), true);
-        const saved = recordSavedSettings();
+        const saved = recordSavedUserSettings(server);
         render(<NewNavigationControls />);
 
         await screen.findByText('switch-back popup: shown');
@@ -153,7 +142,7 @@ describe('useNewNavigation', () => {
 
     it('keeps the opt-in only in local storage when user settings are off', async () => {
         setFlags({ userSettings: false });
-        const saved = recordSavedSettings();
+        const saved = recordSavedUserSettings(server);
         render(<NewNavigationControls />);
 
         await screen.findByText('navigation: classic');

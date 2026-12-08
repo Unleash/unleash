@@ -2,13 +2,11 @@ import { useSyncExternalStore } from 'react';
 import { useUiFlag } from 'hooks/useUiFlag';
 import {
     createUserSetting,
-    type UserSettingOptions,
+    type ServerBackedOption,
 } from 'utils/createUserSetting';
 import { toLocalStorageName } from 'utils/localStorageName';
 import { getLocalStorageItem } from 'utils/storage';
 import { serverBackedSettings } from 'component/userSettings/serverBackedKeys';
-
-type ServerBackedOption = Pick<UserSettingOptions, 'isServerBacked'>;
 
 const listeners = new Set<() => void>();
 

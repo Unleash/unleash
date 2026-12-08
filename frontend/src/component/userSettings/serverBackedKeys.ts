@@ -35,6 +35,24 @@ export const serverBackedSettings = {
             defaultValue: false,
         },
     },
+    feedbackSurveys: {
+        interactions: {
+            key: 'feedback-module-survey-interactions:v1',
+            defaultValue: [],
+        },
+        gracePeriod: {
+            key: 'feedback-module-survey-grace:v1',
+            defaultValue: '',
+        },
+        impressions: {
+            key: 'feedback-module-survey-impressions:v1',
+            defaultValue: {},
+        },
+        occurrences: {
+            key: 'feedback-module-survey-occurrences:v1',
+            defaultValue: {},
+        },
+    },
 } as const satisfies Record<string, Record<string, ServerBackedKey>>;
 
 export const serverBackedKeys: ServerBackedKey[] = Object.values(

@@ -9,6 +9,8 @@ export type UserSettingOptions = {
     timeToLive?: number;
 };
 
+export type ServerBackedOption = Pick<UserSettingOptions, 'isServerBacked'>;
+
 export const createUserSetting = <T extends object | string | boolean>(
     key: string,
     defaultValue: T,

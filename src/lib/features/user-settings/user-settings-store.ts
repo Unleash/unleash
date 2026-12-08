@@ -1,4 +1,7 @@
+import type EventEmitter from 'events';
 import type { Db } from '../../db/db.js';
+import { DB_TIME } from '../../metric-events.js';
+import metricsHelper from '../../util/metrics-helper.js';
 import type {
     IUserSettingsStore,
     UserSettingRow,
@@ -11,15 +14,23 @@ export class UserSettingsStore implements IUserSettingsStore {
 
     private now: () => Date;
 
-    constructor(db: Db, now: () => Date) {
+    private timer: (action: string) => (data?: unknown) => unknown;
+
+    constructor(db: Db, eventBus: EventEmitter, now: () => Date) {
         this.db = db;
         this.now = now;
+        this.timer = (action) =>
+            metricsHelper.wrapTimer(eventBus, DB_TIME, {
+                store: 'user-settings',
+                action,
+            });
     }
 
     async upsert(userId: number, rows: UserSettingRow[]): Promise<void> {
         if (rows.length === 0) {
             return;
         }
+        const stopTimer = this.timer('upsert');
         const now = this.now();
         await this.db(TABLE)
             .insert(
@@ -35,6 +46,7 @@ export class UserSettingsStore implements IUserSettingsStore {
             )
             .onConflict(['user_id', 'key'])
             .merge(['value', 'expires_at', 'updated_at']);
+        stopTimer();
     }
 
     private activeRowsOf(userId: number) {
@@ -48,11 +60,13 @@ export class UserSettingsStore implements IUserSettingsStore {
     }
 
     async getActiveSettingsForUser(userId: number): Promise<UserSettingRow[]> {
+        const stopTimer = this.timer('getActiveSettingsForUser');
         const rows = await this.activeRowsOf(userId).select(
             'key',
             'value',
             'expires_at',
         );
+        stopTimer();
         return rows.map(({ key, value, expires_at }) => ({
             key,
             value,
@@ -64,9 +78,11 @@ export class UserSettingsStore implements IUserSettingsStore {
         userId: number,
         keys: string[],
     ): Promise<number> {
-        return this.activeRowsOf(userId)
+        const stopTimer = this.timer('countActiveRowsWithKeysOtherThan');
+        const [{ count }] = await this.activeRowsOf(userId)
             .whereNotIn('key', keys)
-            .count('*')
-            .then((res) => Number(res[0].count));
+            .count('*');
+        stopTimer();
+        return Number(count);
     }
 }

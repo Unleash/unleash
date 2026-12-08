@@ -1,3 +1,4 @@
+import EventEmitter from 'events';
 import dbInit, {
     type ITestDb,
 } from '../../../test/e2e/helpers/database-init.js';
@@ -14,7 +15,11 @@ const secondSaveTime = new Date('2026-11-02T10:00:00.000Z');
 
 beforeAll(async () => {
     db = await dbInit('user_settings_store', getLogger);
-    store = new UserSettingsStore(db.rawDatabase, () => currentTime);
+    store = new UserSettingsStore(
+        db.rawDatabase,
+        new EventEmitter(),
+        () => currentTime,
+    );
 });
 
 beforeEach(async () => {

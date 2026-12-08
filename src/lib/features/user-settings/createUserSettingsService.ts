@@ -9,7 +9,8 @@ const now = () => new Date();
 export const createUserSettingsService = (
     db: Db,
     { eventBus }: Pick<IUnleashConfig, 'eventBus'>,
-) => new UserSettingsService(new UserSettingsStore(db, now), eventBus);
+) =>
+    new UserSettingsService(new UserSettingsStore(db, eventBus, now), eventBus);
 
 export const createFakeUserSettingsService = ({
     eventBus,

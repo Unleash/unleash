@@ -2,6 +2,7 @@ import { beforeEach, describe, expect, it } from 'vitest';
 import { formatUpdateStrategyApiCode } from 'component/feature/FeatureStrategy/FeatureStrategyEdit/FeatureStrategyEdit';
 import type { IFeatureStrategy, IStrategy } from 'interfaces/strategy';
 import { screen, waitFor, within, fireEvent } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { render } from 'utils/testRenderer';
 import { Route, Routes } from 'react-router';
 import { SWRConfig, type Middleware } from 'swr';
@@ -180,6 +181,33 @@ describe('NewFeatureStrategyEdit', () => {
         const variantNameInput = await screen.findByLabelText(/Variant name/);
         expect(variantNameInput).toHaveValue(variantName);
         expect(variantNameInput).toBeDisabled();
+    });
+
+    it('a loaded strategy has no unsaved changes until it is edited, incomplete constraints aside', async () => {
+        setupUiConfigEndpoint({ singlePageStrategyForm: true });
+        setupFeaturesEndpointWithBrokenStrategy(featureName);
+        setupComponent();
+        const leaveTab = () =>
+            window.dispatchEvent(
+                new Event('beforeunload', { cancelable: true }),
+            );
+
+        const slider = await screen.findByRole('slider', { name: /rollout/i });
+        expect(leaveTab()).toBe(true);
+
+        fireEvent.click(
+            screen.getByRole('radio', { name: /A subset of users/ }),
+        );
+        await userEvent.click(
+            await screen.findByRole('button', { name: 'Add constraint' }),
+        );
+        await userEvent.click(
+            await screen.findByRole('option', { name: /appName/ }),
+        );
+        expect(leaveTab()).toBe(true);
+
+        fireEvent.change(slider, { target: { value: '75' } });
+        await waitFor(() => expect(leaveTab()).toBe(false));
     });
 
     describe('singlePageStrategyForm off (legacy tabbed form)', () => {

@@ -8,7 +8,10 @@ import { useNavigate } from 'react-router';
 import useToast from 'hooks/useToast';
 import type { IStrategy, StrategyFormState } from 'interfaces/strategy';
 import { formatFeaturePath } from '../FeatureStrategyEdit/FeatureStrategyEdit.tsx';
-import { createStrategyPayload } from '../featureStrategy.utils';
+import {
+    createStrategyPayload,
+    hasStrategyPayloadChanged,
+} from '../featureStrategy.utils';
 import { CREATE_FEATURE_STRATEGY } from 'component/providers/AccessProvider/permissions';
 import { useFormErrors } from 'hooks/useFormErrors';
 import { createFeatureStrategy } from 'utils/createFeatureStrategy';
@@ -32,6 +35,7 @@ import {
 import { useUiFlag } from 'hooks/useUiFlag';
 import { withIncompleteConstraintsDiscarded } from 'hooks/api/getters/useConstraintsValidation/useConstraintsValidation';
 import { StrategyFormTemplate } from '../FeatureStrategyForm/StrategyFormTemplate.tsx';
+import { useUnsavedChangesGuard } from 'component/common/SidebarModal/ModalCloseGuard';
 
 const useStrategyLimit = (strategyCount: number) => {
     const { uiConfig } = useUiConfig();
@@ -100,7 +104,7 @@ const FeatureStrategyCreateForm: FC<FeatureStrategyCreateFormProps> = ({
 
     const { strategy: defaultStrategy, defaultStrategyFallback } =
         useDefaultStrategy(projectId, environmentId);
-    const [strategy, setStrategy] = useState<StrategyFormState>(() => {
+    const [initialStrategy] = useState<StrategyFormState>(() => {
         if (shouldUseDefaultStrategy) {
             const strategyTemplate = defaultStrategy || defaultStrategyFallback;
             if (strategyTemplate.parameters?.groupId === '') {
@@ -123,6 +127,7 @@ const FeatureStrategyCreateForm: FC<FeatureStrategyCreateFormProps> = ({
         }
         return { name: strategyName };
     });
+    const [strategy, setStrategy] = useState(initialStrategy);
 
     const errors = useFormErrors();
 
@@ -180,6 +185,11 @@ const FeatureStrategyCreateForm: FC<FeatureStrategyCreateFormProps> = ({
         singlePageStrategyForm
             ? withIncompleteConstraintsDiscarded(strategy)
             : strategy,
+    );
+    useUnsavedChangesGuard(
+        singlePageStrategyForm &&
+            !loading &&
+            hasStrategyPayloadChanged(initialStrategy, payload),
     );
 
     const onSubmit = async () => {

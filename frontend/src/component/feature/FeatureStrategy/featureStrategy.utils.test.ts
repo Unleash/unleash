@@ -1,7 +1,16 @@
 import { expect, test } from 'vitest';
 import type { IFeatureToggle } from 'interfaces/featureToggle';
-import type { IFeatureStrategy } from 'interfaces/strategy';
-import { strategyComparisonModerator } from './featureStrategy.utils';
+import type {
+    IConstraint,
+    IFeatureStrategy,
+    StrategyFormState,
+} from 'interfaces/strategy';
+import { constraintId } from 'constants/constraintId';
+import {
+    createStrategyPayload,
+    hasStrategyPayloadChanged,
+    strategyComparisonModerator,
+} from './featureStrategy.utils';
 
 const strategy = (id: string, rollout = '50'): IFeatureStrategy => ({
     id,
@@ -66,4 +75,89 @@ test('the staleness comparison only sees the strategy being edited, including mi
         editingMilestone(before),
     );
     expect(editingStrategy(milestoneChanged)).toEqual(editingStrategy(before));
+});
+
+const rollout = (
+    overrides: Partial<StrategyFormState> = {},
+): StrategyFormState => ({
+    name: 'flexibleRollout',
+    parameters: { rollout: '50', stickiness: 'default', groupId: 'flag' },
+    ...overrides,
+});
+
+test('an edited parameter changes the strategy payload until it is reverted', () => {
+    const initial = rollout();
+
+    expect(
+        hasStrategyPayloadChanged(
+            initial,
+            createStrategyPayload(
+                rollout({
+                    parameters: {
+                        rollout: '75',
+                        stickiness: 'default',
+                        groupId: 'flag',
+                    },
+                }),
+            ),
+        ),
+    ).toBe(true);
+    expect(
+        hasStrategyPayloadChanged(initial, createStrategyPayload(rollout())),
+    ).toBe(false);
+});
+
+test('constraint ids and field order do not count as strategy payload changes', () => {
+    const saved: IConstraint = {
+        contextName: 'userId',
+        operator: 'IN',
+        values: ['a'],
+        inverted: false,
+    };
+    const inForm = {
+        inverted: false,
+        values: ['a'],
+        operator: 'IN',
+        contextName: 'userId',
+        [constraintId]: 'form-generated-id',
+    } as IConstraint;
+
+    expect(
+        hasStrategyPayloadChanged(
+            rollout({ constraints: [saved] }),
+            createStrategyPayload(rollout({ constraints: [inForm] })),
+        ),
+    ).toBe(false);
+});
+
+test('edited variants are changes, their stickiness following the strategy and an unset payload are not', () => {
+    const variant = {
+        name: 'blue',
+        weight: 1000,
+        weightType: 'variable' as const,
+        stickiness: 'default',
+    };
+
+    expect(
+        hasStrategyPayloadChanged(
+            rollout({ variants: [{ ...variant, stickiness: 'userId' }] }),
+            createStrategyPayload(rollout({ variants: [variant] })),
+        ),
+    ).toBe(false);
+    expect(
+        hasStrategyPayloadChanged(
+            rollout({ variants: [variant] }),
+            createStrategyPayload(
+                rollout({ variants: [{ ...variant, payload: undefined }] }),
+            ),
+        ),
+    ).toBe(false);
+    expect(
+        hasStrategyPayloadChanged(
+            rollout({ variants: [variant] }),
+            createStrategyPayload(
+                rollout({ variants: [{ ...variant, name: 'green' }] }),
+            ),
+        ),
+    ).toBe(true);
 });

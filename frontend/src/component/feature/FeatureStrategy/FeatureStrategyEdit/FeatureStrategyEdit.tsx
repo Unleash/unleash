@@ -29,6 +29,7 @@ import type {
 import {
     strategyComparisonModerator,
     createStrategyPayload,
+    hasStrategyPayloadChanged,
 } from '../featureStrategy.utils';
 import { useChangeRequestsEnabled } from 'hooks/useChangeRequestsEnabled';
 import { useChangeRequestApi } from 'hooks/api/actions/useChangeRequestApi/useChangeRequestApi';
@@ -51,6 +52,7 @@ import { refreshFeatureChangeRequests } from 'utils/refreshAllPendingChangeReque
 import type { UpdateFeatureStrategySchema } from 'openapi/index.ts';
 import { useUiFlag } from 'hooks/useUiFlag';
 import { withIncompleteConstraintsDiscarded } from 'hooks/api/getters/useConstraintsValidation/useConstraintsValidation';
+import { useUnsavedChangesGuard } from 'component/common/SidebarModal/ModalCloseGuard';
 
 const addIdSymbolToConstraints = (strategy: IFeatureStrategy) => {
     return strategy.constraints.map((constraint) => {
@@ -178,7 +180,7 @@ const FeatureStrategyEditForm: FC<FeatureStrategyEditFormProps> = ({
     const singlePageStrategyForm = useUiFlag('singlePageStrategyForm');
 
     const { defaultStickiness } = useDefaultProjectSettings(projectId);
-    const [strategy, setStrategy] = useState<StrategyFormState>(() => ({
+    const [initialStrategy] = useState<StrategyFormState>(() => ({
         ...previousStrategy,
         parameters: {
             ...(strategyDefinition &&
@@ -190,6 +192,7 @@ const FeatureStrategyEditForm: FC<FeatureStrategyEditFormProps> = ({
             ...previousStrategy.parameters,
         },
     }));
+    const [strategy, setStrategy] = useState(initialStrategy);
     const {
         updateStrategyOnFeature,
         updateMilestoneStrategyOnFeature,
@@ -225,6 +228,11 @@ const FeatureStrategyEditForm: FC<FeatureStrategyEditFormProps> = ({
         singlePageStrategyForm
             ? withIncompleteConstraintsDiscarded(strategy)
             : strategy,
+    );
+    useUnsavedChangesGuard(
+        singlePageStrategyForm &&
+            !loading &&
+            hasStrategyPayloadChanged(initialStrategy, payload),
     );
 
     const onStrategyEdit = async (payload: UpdateFeatureStrategySchema) => {

@@ -1,12 +1,12 @@
-import { useContext, useState } from 'react';
+import { useContext } from 'react';
 import { Alert, Button } from '@mui/material';
 import { useNavigate } from 'react-router';
-import { Dialogue } from 'component/common/Dialogue/Dialogue';
 import AccessContext from 'contexts/AccessContext';
 import { UPDATE_FEATURE } from 'component/providers/AccessProvider/permissions';
 import { useUiFlag } from 'hooks/useUiFlag';
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
 import type { StrategyVariantSchema } from 'openapi';
+import { useRequestModalClose } from 'component/common/SidebarModal/ModalCloseGuard';
 
 interface ISuggestPayloadSchemaProps {
     projectId: string;
@@ -23,7 +23,7 @@ export const SuggestPayloadSchema = ({
     const payloadSchemasEnabled = useUiFlag('payloadSchemas') && isEnterprise();
     const { hasAccess } = useContext(AccessContext);
     const navigate = useNavigate();
-    const [confirmOpen, setConfirmOpen] = useState(false);
+    const requestClose = useRequestModalClose();
     const jsonVariantNames = variants
         .filter((variant) => variant.payload?.type === 'json' && variant.name)
         .map((variant) => variant.name);
@@ -45,7 +45,9 @@ export const SuggestPayloadSchema = ({
                 sx={{ mb: 2, alignItems: 'center' }}
                 action={
                     <Button
-                        onClick={() => setConfirmOpen(true)}
+                        onClick={() =>
+                            requestClose(() => navigate(createSchemaPath))
+                        }
                         variant='outlined'
                         color='inherit'
                         size='small'
@@ -63,15 +65,6 @@ export const SuggestPayloadSchema = ({
                 Create a schema from {singular ? 'it' : 'them'} to catch errors
                 and edit variant payloads with a form.
             </Alert>
-
-            <Dialogue
-                open={confirmOpen}
-                title='Leave the strategy form?'
-                onClick={() => navigate(createSchemaPath)}
-                onClose={() => setConfirmOpen(false)}
-            >
-                Unsaved changes to this strategy will be lost.
-            </Dialogue>
         </>
     );
 };

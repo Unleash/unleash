@@ -5,6 +5,10 @@ import { testServerRoute, testServerSetup } from 'utils/testServer';
 import { UPDATE_FEATURE } from 'component/providers/AccessProvider/permissions';
 import type { StrategyVariantSchema } from 'openapi';
 import { SuggestPayloadSchema } from './SuggestPayloadSchema.tsx';
+import {
+    ModalCloseGuardProvider,
+    useUnsavedChangesGuard,
+} from 'component/common/SidebarModal/ModalCloseGuard';
 
 const server = testServerSetup();
 
@@ -21,13 +25,19 @@ const variant = (
 
 const jsonPayload = { type: 'json', value: '{}' } as const;
 
-test('JSON payload variants are suggested a schema built from them, only to users who can update the flag, confirming before leaving the form', async () => {
+const EditedForm = () => {
+    useUnsavedChangesGuard(true);
+    return null;
+};
+
+test('JSON payload variants are suggested a schema built from them, only to users who can update the flag, asking before unsaved changes are discarded', async () => {
     testServerRoute(server, '/api/admin/ui-config', {
         versionInfo: { current: { enterprise: 'version' } },
         flags: { payloadSchemas: true },
     });
     render(
-        <>
+        <ModalCloseGuardProvider>
+            <EditedForm />
             <SuggestPayloadSchema
                 projectId='default'
                 variants={[
@@ -42,7 +52,7 @@ test('JSON payload variants are suggested a schema built from them, only to user
                 variants={[variant('red', jsonPayload)]}
                 createSchemaPath='/other-schema'
             />
-        </>,
+        </ModalCloseGuardProvider>,
         { permissions: [{ permission: UPDATE_FEATURE, project: 'default' }] },
     );
 
@@ -56,7 +66,7 @@ test('JSON payload variants are suggested a schema built from them, only to user
     fireEvent.click(screen.getByRole('button', { name: 'Create schema' }));
     fireEvent.click(
         within(await screen.findByRole('dialog')).getByRole('button', {
-            name: "Yes, I'm sure",
+            name: 'Discard changes',
         }),
     );
 

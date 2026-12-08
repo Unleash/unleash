@@ -13,6 +13,7 @@ import {
     UPDATE_FEATURE_STRATEGY,
 } from 'component/providers/AccessProvider/permissions';
 import { FeatureStrategyEdit } from './FeatureStrategyEdit.tsx';
+import { ModalCloseGuardProvider } from 'component/common/SidebarModal/ModalCloseGuard';
 import { FLEXIBLE_STRATEGY_STICKINESS_ID } from 'utils/testIds';
 import {
     changeProjectSettingsInBackground,
@@ -45,7 +46,11 @@ const setupComponent = () => {
                         path={
                             '/projects/:projectId/features/:featureId/strategies/edit'
                         }
-                        element={<FeatureStrategyEdit />}
+                        element={
+                            <ModalCloseGuardProvider>
+                                <FeatureStrategyEdit />
+                            </ModalCloseGuardProvider>
+                        }
                     />
                 </Routes>
             </SWRConfig>,

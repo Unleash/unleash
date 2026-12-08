@@ -121,7 +121,8 @@ export class UserService {
 
     private flagResolver: IFlagResolver;
 
-    private passwordResetTimeouts: { [key: string]: NodeJS.Timeout } = {};
+    private passwordResetTimeouts: { [key: string]: NodeJS.Timeout } =
+        Object.create(null);
 
     private baseUriPath: string;
 

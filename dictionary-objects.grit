@@ -1,0 +1,28 @@
+language js
+
+// Flags the common shapes only: an empty reduce accumulator and `{}` typed as
+// a string-keyed dictionary.
+
+pattern string_keyed_type() {
+    r"(?s)^(?:Record<\s*string\b|\{[^{}]*\[\s*\w+\s*:\s*string\s*\]).*"
+}
+
+or {
+    `$_.reduce($_, {})`,
+    `$_.reduce<$_>($_, {})`,
+    `$_.reduce($_, {} as $_)`,
+    JsVariableDeclarator(variable_annotation=TsTypeAnnotation(ty=$t), initializer=JsInitializerClause(expression=`{}`)) where {
+        $t <: string_keyed_type()
+    },
+    JsVariableDeclarator(initializer=JsInitializerClause(expression=`{} as $t`)) where {
+        $t <: string_keyed_type()
+    },
+    JsPropertyClassMember(property_annotation=TsTypeAnnotation(ty=$t), value=JsInitializerClause(expression=`{}`)) where {
+        $t <: string_keyed_type()
+    },
+    JsFormalParameter(type_annotation=TsTypeAnnotation(ty=$t), initializer=JsInitializerClause(expression=`{}`)) where {
+        $t <: string_keyed_type()
+    }
+} as $match where {
+    register_diagnostic(span=$match, message="Plain object used as a dictionary: keys like '__proto__' or 'constructor' hit Object.prototype. Use Object.create(null) with a type, or a Map.")
+}

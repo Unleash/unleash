@@ -143,10 +143,9 @@ export default class AddonService {
                 ?.filter((p) => p.sensitive)
                 .map((p) => p.name);
 
-            const o = { ...obj };
-            o[definition.name] = sensitiveParams;
-            return o;
-        }, {});
+            obj[definition.name] = sensitiveParams;
+            return obj;
+        }, Object.create<Record<string, any>>(null));
     }
 
     registerProvider(provider: Addon): void {
@@ -236,15 +235,14 @@ export default class AddonService {
         const { sensitiveParams } = this;
         const a = { ...addonConfig };
         a.parameters = Object.keys(a.parameters).reduce((obj, paramKey) => {
-            const o = { ...obj };
             if (sensitiveParams[a.provider].includes(paramKey)) {
-                o[paramKey] = MASKED_VALUE;
+                obj[paramKey] = MASKED_VALUE;
             } else {
-                o[paramKey] = a.parameters[paramKey];
+                obj[paramKey] = a.parameters[paramKey];
             }
 
-            return o;
-        }, {});
+            return obj;
+        }, Object.create<Record<string, unknown>>(null));
         return a;
     }
 
@@ -368,15 +366,14 @@ export default class AddonService {
         if (this.sensitiveParams[addonConfig.provider].length > 0) {
             addonConfig.parameters = Object.keys(addonConfig.parameters).reduce(
                 (params, key) => {
-                    const o = { ...params };
                     if (addonConfig.parameters[key] === MASKED_VALUE) {
-                        o[key] = existingConfig.parameters[key];
+                        params[key] = existingConfig.parameters[key];
                     } else {
-                        o[key] = addonConfig.parameters[key];
+                        params[key] = addonConfig.parameters[key];
                     }
-                    return o;
+                    return params;
                 },
-                {},
+                Object.create<Record<string, unknown>>(null),
             );
         }
         const result = await this.addonStore.update(id, addonConfig);

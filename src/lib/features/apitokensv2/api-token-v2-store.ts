@@ -29,7 +29,10 @@ const toToken = (row: any): Omit<ApiTokenV2, 'projects'> => ({
 });
 
 const toTokens = (rows: any[]): ApiTokenV2WithVerifier[] => {
-    const tokens = rows.reduce(tokenRowReducer, {});
+    const tokens = rows.reduce<Record<string, ApiTokenV2WithVerifier>>(
+        tokenRowReducer,
+        Object.create(null),
+    );
     return Object.values(tokens);
 };
 

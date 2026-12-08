@@ -2,7 +2,10 @@ import type { Logger } from '../../../logger.js';
 import { isValidApplicationName } from '../../../util/application-name.js';
 import type { IFlagResolver, IUnleashConfig } from '../../../types/index.js';
 import type { ISdkHeartbeat, IUnleashStores } from '../../../types/index.js';
-import type { ToggleMetricsSummary } from '../../../types/models/metrics.js';
+import type {
+    GroupedClientMetrics,
+    ToggleMetricsSummary,
+} from '../../../types/models/metrics.js';
 import type {
     IApplicationEvaluations,
     IClientMetricsEnv,
@@ -399,7 +402,7 @@ export default class ClientMetricsServiceV2 {
                 };
             }
             return prev;
-        }, {});
+        }, Object.create<Record<string, GroupedClientMetrics>>(null));
 
         return {
             featureName,

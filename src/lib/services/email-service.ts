@@ -723,7 +723,7 @@ export class EmailService {
                 context,
             );
 
-            const headers: Record<string, string> = {};
+            const headers: Record<string, string> = Object.create(null);
             Object.entries(this.config.email.optionalHeaders || {}).forEach(
                 ([key, value]) => {
                     if (typeof value === 'string') {

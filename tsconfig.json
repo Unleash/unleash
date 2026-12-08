@@ -37,6 +37,7 @@
     "website",
     "scripts",
     "frontend",
-    "vitest.config.ts"
+    "vitest.config.ts",
+    "dictionary-objects.test.ts"
   ]
 }

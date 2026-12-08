@@ -26,7 +26,10 @@ export function createContext(contextData: any): Context {
     // Clean undefined properties on the context
     const cleanContext = Object.keys(context)
         .filter((k) => context[k])
-        .reduce((a, k) => ({ ...a, [k]: context[k] }), {});
+        .reduce(
+            (a, k) => ({ ...a, [k]: context[k] }),
+            Object.create<Context>(null),
+        );
 
     return cleanContext;
 }

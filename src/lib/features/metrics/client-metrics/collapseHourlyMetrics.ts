@@ -17,7 +17,7 @@ const mergeRecords = (
     firstRecord: Record<string, number>,
     secondRecord: Record<string, number>,
 ): Record<string, number> => {
-    const result: Record<string, number> = {};
+    const result: Record<string, number> = Object.create(null);
 
     // Variant names are client-supplied, so only look at own properties;
     // names like "toString" would otherwise resolve to inherited functions.

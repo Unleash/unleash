@@ -455,7 +455,7 @@ const removeUndefinedKeys = (o: object): object =>
             return a;
         }
         return a;
-    }, {});
+    }, Object.create<Record<string, unknown>>(null));
 
 const formatServerOptions = (
     serverOptions?: Partial<IServerOption>,

@@ -175,11 +175,17 @@ const metricWithVariants = (
 test.each<{ when: string; variants: Record<string, number>[] }>([
     {
         when: 'only the later metric has them',
-        variants: [{ red: 1 }, { toString: 1, constructor: 2 }],
+        variants: [
+            { red: 1 },
+            { toString: 1, constructor: 2, ['__proto__']: 3 },
+        ],
     },
     {
         when: 'only the earlier metric has them',
-        variants: [{ toString: 1, constructor: 2 }, { red: 1 }],
+        variants: [
+            { toString: 1, constructor: 2, ['__proto__']: 3 },
+            { red: 1 },
+        ],
     },
 ])('counts variants named after built-in object properties when $when', ({
     variants,
@@ -189,6 +195,13 @@ test.each<{ when: string; variants: Record<string, number>[] }>([
     );
 
     expect(collapsed).toMatchObject([
-        { variants: { red: 1, toString: 1, constructor: 2 } },
+        {
+            variants: {
+                red: 1,
+                toString: 1,
+                constructor: 2,
+                ['__proto__']: 3,
+            },
+        },
     ]);
 });

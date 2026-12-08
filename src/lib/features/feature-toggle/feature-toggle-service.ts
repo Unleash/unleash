@@ -2303,7 +2303,7 @@ export class FeatureToggleService {
         const fixedVariants = this.fixVariantWeights(newVariants);
         const oldVariants: {
             [env: string]: IVariant[];
-        } = {};
+        } = Object.create(null);
         for (const env of environments) {
             const featureEnv = await this.featureEnvironmentStore.get({
                 featureName,

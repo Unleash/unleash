@@ -82,7 +82,10 @@ const toRow = (newToken: IApiTokenCreate, createdByUserId: number) => ({
 });
 
 const toTokens = (rows: any[]): IApiToken[] => {
-    const tokens = rows.reduce(tokenRowReducer, {});
+    const tokens = rows.reduce<Record<string, IApiToken>>(
+        tokenRowReducer,
+        Object.create(null),
+    );
     return Object.values(tokens);
 };
 

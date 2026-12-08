@@ -32,4 +32,13 @@ describe('flattenPayload', () => {
             'a.b': 2,
         });
     });
+
+    it('treats keys named after built-in object properties as plain keys', () => {
+        const payload = JSON.parse('{"__proto__": "x"}');
+
+        const flattened = flattenPayload(payload);
+
+        expect(Object.entries(flattened)).toEqual([['__proto__', 'x']]);
+        expect(flattened.constructor).toBeUndefined();
+    });
 });

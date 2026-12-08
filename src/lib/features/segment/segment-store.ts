@@ -247,7 +247,7 @@ export default class SegmentStore implements ISegmentStore {
                 acc[id] = project;
                 return acc;
             },
-            {},
+            Object.create<Record<string, string>>(null),
         );
 
         const combinedUsageData = crFeatures.reduce((acc, segmentEvent) => {
@@ -269,7 +269,9 @@ export default class SegmentStore implements ISegmentStore {
                 }
             }
             return acc;
-        }, {});
+        }, Object.create<
+            Record<string, { features: Set<string>; projects: Set<string> }>
+        >(null));
         return combinedUsageData;
     };
 

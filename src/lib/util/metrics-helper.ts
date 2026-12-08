@@ -22,7 +22,7 @@ import timer from './timer.js';
 const wrapTimer = (
     eventBus: EventEmitter,
     event: string,
-    args: Record<string, unknown> = {},
+    args: Record<string, unknown> = Object.create(null),
 ) => {
     const t = timer.new();
     return (data: unknown) => {

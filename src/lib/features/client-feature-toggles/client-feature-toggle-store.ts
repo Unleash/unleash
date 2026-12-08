@@ -236,7 +236,9 @@ export default class FeatureToggleClientStore
 
             acc[r.name] = feature;
             return acc;
-        }, {});
+        }, Object.create<Record<string, PartialDeep<IFeatureToggleClient>>>(
+            null,
+        ));
 
         const features: IFeatureToggleClient[] = Object.values(featureToggles);
 

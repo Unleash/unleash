@@ -23,6 +23,6 @@
     },
     "types": ["cypress", "node"]
   },
-  "include": ["./src", "cypress.d.ts"],
+  "include": ["./src", "cypress.d.ts", "../src/lib/types/object-create.d.ts"],
   "references": [{ "path": "./tsconfig.node.json" }]
 }

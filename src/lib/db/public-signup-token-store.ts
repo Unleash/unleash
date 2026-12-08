@@ -82,7 +82,10 @@ const toRow = (newToken: IPublicSignupTokenCreate) => {
 };
 
 const toTokens = (rows: any[]): PublicSignupTokenSchema[] => {
-    const tokens = rows.reduce(tokenRowReducer, {});
+    const tokens = rows.reduce<Record<string, PublicSignupTokenSchema>>(
+        tokenRowReducer,
+        Object.create(null),
+    );
     return Object.values(tokens);
 };
 

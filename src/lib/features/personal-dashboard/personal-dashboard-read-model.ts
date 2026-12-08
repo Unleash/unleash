@@ -93,7 +93,7 @@ export class PersonalDashboardReadModel implements IPersonalDashboardReadModel {
                 };
             }
             return acc;
-        }, {});
+        }, Object.create<Record<string, IntermediateProjectResult>>(null));
 
         const projectList: PersonalProject[] = Object.values(dict).map(
             (project: IntermediateProjectResult) => {

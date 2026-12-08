@@ -15,7 +15,7 @@ export const snakeCase = (input: string): string => {
 export const snakeCaseKeys = (obj: {
     [index: string]: any;
 }): { [index: string]: any } => {
-    const objResult: { [index: string]: any } = {};
+    const objResult: Record<string, unknown> = Object.create(null);
 
     Object.keys(obj).forEach((key) => {
         const snakeCaseKey = snakeCase(key);

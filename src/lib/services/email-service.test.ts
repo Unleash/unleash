@@ -356,7 +356,7 @@ test('Should add optional headers to productivity email', async () => {
 
     expect(passwordResetMail.headers).toBeFalsy();
 
-    expect(productivityMail.headers).toStrictEqual({
+    expect(productivityMail.headers).toEqual({
         'x-header-name': 'value',
     });
 });

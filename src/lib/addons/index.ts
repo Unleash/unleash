@@ -27,5 +27,5 @@ export const getAddons: (args: IAddonConfig) => IAddonProviders = (args) => {
         // eslint-disable-next-line no-param-reassign
         map[addon.name] = addon;
         return map;
-    }, {});
+    }, Object.create<IAddonProviders>(null));
 };

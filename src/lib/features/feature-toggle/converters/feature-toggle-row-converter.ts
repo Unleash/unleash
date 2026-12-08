@@ -191,7 +191,9 @@ export class FeatureToggleRowConverter {
 
             acc[r.name] = feature;
             return acc;
-        }, {});
+        }, Object.create<Record<string, PartialDeep<IFeatureToggleListItem>>>(
+            null,
+        ));
 
         return this.formatToggles(result);
     };
@@ -220,7 +222,9 @@ export class FeatureToggleRowConverter {
 
             acc[r.name] = feature;
             return acc;
-        }, {});
+        }, Object.create<Record<string, PartialDeep<IFeatureToggleClient>>>(
+            null,
+        ));
 
         return this.formatToggles(result);
     };

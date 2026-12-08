@@ -227,5 +227,5 @@ export const getStandardResponses = (
             ...acc,
             [statusCode]: standardResponses[statusCode],
         }),
-        {} as Partial<StandardResponses>,
+        Object.create<Partial<StandardResponses>>(null),
     );

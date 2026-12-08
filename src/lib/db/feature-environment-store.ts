@@ -372,7 +372,7 @@ export class FeatureEnvironmentStore implements IFeatureEnvironmentStore {
     async connectFeatureToEnvironmentsForProject(
         featureName: string,
         projectId: string,
-        enabledIn: { [environment: string]: boolean } = {},
+        enabledIn: { [environment: string]: boolean } = Object.create(null),
     ): Promise<void> {
         const stopTimer = this.timer('connectFeatureToEnvironmentsForProject');
         const environmentsToEnable = await this.db('project_environments')

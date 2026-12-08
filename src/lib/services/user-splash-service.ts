@@ -32,7 +32,7 @@ export default class UserSplashService {
                     ...splashObject,
                     [splash.splashId]: splash.seen,
                 }),
-                {},
+                Object.create<Record<string, boolean>>(null),
             );
         } catch (err) {
             this.logger.error(err);

@@ -167,7 +167,9 @@ export default class ClientFeatureToggleDeltaReadModel
 
             acc[r.name] = feature;
             return acc;
-        }, {});
+        }, Object.create<
+            Record<string, PartialDeep<FeatureConfigurationDeltaClient>>
+        >(null));
 
         const features: FeatureConfigurationDeltaClient[] =
             Object.values(featureToggles);

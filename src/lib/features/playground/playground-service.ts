@@ -228,7 +228,9 @@ export class PlaygroundService {
             const variantsMap = features.reduce((acc, feature) => {
                 acc[feature.name] = feature.variants;
                 return acc;
-            }, {});
+            }, Object.create<
+                Record<string, FeatureConfigurationClient['variants']>
+            >(null));
 
             const clientContext = {
                 ...context,
@@ -301,7 +303,7 @@ export class PlaygroundService {
                 obj[feature.name] = feature.project;
                 return obj;
             },
-            {},
+            Object.create<Record<string, string>>(null),
         );
         return { features, featureProject, environment };
     }

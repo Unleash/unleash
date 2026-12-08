@@ -46,7 +46,7 @@ export default class ClientInstanceService {
 
     logger: Logger;
 
-    seenClients: Record<string, IClientApp> = {};
+    seenClients: Record<string, IClientApp> = Object.create(null);
 
     private clientMetricsStoreV2: IClientMetricsStoreV2;
 
@@ -256,7 +256,7 @@ export default class ClientInstanceService {
             this.clientInstanceStore
         ) {
             const pendingClients = this.seenClients;
-            this.seenClients = {};
+            this.seenClients = Object.create(null);
             const uniqueRegistrations = Object.values(pendingClients).filter(
                 (client) => Boolean(client.appName),
             );
@@ -276,7 +276,7 @@ export default class ClientInstanceService {
                         ],
                     };
                     return soFar;
-                }, {}),
+                }, Object.create<Record<string, any>>(null)),
             );
             try {
                 if (uniqueRegistrations.length > 0) {

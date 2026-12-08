@@ -229,7 +229,7 @@ export default class ClientApplicationsStore
                     }
                     return acc;
                 },
-                {},
+                Object.create(null),
             ),
         ).sort(
             (a, b) =>

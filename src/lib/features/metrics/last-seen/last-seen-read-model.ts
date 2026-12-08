@@ -30,7 +30,7 @@ export class LastSeenAtReadModel implements ILastSeenReadModel {
             }
 
             return acc;
-        }, {});
+        }, Object.create<IFeatureLastSeenResults>(null));
 
         return result;
     }

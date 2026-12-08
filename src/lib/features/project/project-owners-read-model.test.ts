@@ -135,7 +135,7 @@ describe('integration tests', () => {
     test('returns an empty object if there are no projects', async () => {
         const owners = await readModel.getProjectOwnersDictionary();
 
-        expect(owners).toStrictEqual({});
+        expect(owners).toEqual({});
     });
 
     test('name takes precedence over username', async () => {

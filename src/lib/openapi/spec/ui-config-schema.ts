@@ -99,7 +99,7 @@ export const uiConfigSchema = {
                         ...acc,
                         [prop]: example,
                     }),
-                    {},
+                    Object.create<Record<string, unknown>>(null),
                 ),
             },
         },

@@ -31,7 +31,7 @@ export function calculateStageDurations(
         const duration = differenceInMinutes(endTime, curr.enteredStageAt);
         acc[key].push(duration);
         return acc;
-    }, {});
+    }, Object.create(null));
 
     return calculateMedians(groupedByProjectAndStage);
 }

@@ -396,7 +396,7 @@ export default class FeatureToggleStore implements IFeatureToggleStore {
 
                 return acc;
             },
-            {},
+            Object.create<EnvironmentFeatureNames>(null),
         );
     }
 

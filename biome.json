@@ -117,6 +117,15 @@
     },
     {
       "includes": [
+        "src/lib/**",
+        "!**/*.test.ts",
+        "!**/fake-*.ts",
+        "!**/fakes/**"
+      ],
+      "plugins": ["./dictionary-objects.grit"]
+    },
+    {
+      "includes": [
         "frontend/src/**",
         "!frontend/src/component/common/GeneralSelect/**",
         "!frontend/src/component/feature/FeatureStrategy/FeatureStrategyConstraints/EditableConstraint/LegacyConstraintOperatorSelect.tsx"

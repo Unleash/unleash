@@ -283,7 +283,10 @@ export class ClientMetricsStoreV2 implements IClientMetricsStoreV2 {
                 `${HOURLY_TABLE}.timestamp >= NOW() - INTERVAL '${hoursBack} hours'`,
             );
 
-        const tokens = rows.reduce(variantRowReducer, {});
+        const tokens = rows.reduce<Record<string, IClientMetricsEnv>>(
+            variantRowReducer,
+            Object.create(null),
+        );
         return Object.values(tokens);
     }
 
@@ -318,7 +321,10 @@ export class ClientMetricsStoreV2 implements IClientMetricsStoreV2 {
                 `${mainTable}.${dateTime} >= NOW() - INTERVAL '${hoursBack} hours'`,
             );
 
-        const tokens = rows.reduce(variantRowReducerV2, {});
+        const tokens = rows.reduce<Record<string, IClientMetricsEnv>>(
+            variantRowReducerV2,
+            Object.create(null),
+        );
         return Object.values(tokens);
     }
 

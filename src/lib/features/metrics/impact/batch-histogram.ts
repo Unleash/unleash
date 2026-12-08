@@ -95,7 +95,7 @@ export class BatchHistogram {
         const values: any[] = [];
 
         for (const [labelKey, data] of this.store) {
-            const labels: Record<string, string | number> = {};
+            const labels: Record<string, string | number> = Object.create(null);
             if (labelKey) {
                 const parsedLabels = JSON.parse(labelKey);
                 parsedLabels.forEach(

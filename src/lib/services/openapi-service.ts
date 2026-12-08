@@ -174,7 +174,7 @@ export class OpenApiService {
         res: Response<T>,
         schema: SchemaId,
         data: T,
-        headers: { [header: string]: string } = {},
+        headers: { [header: string]: string } = Object.create(null),
     ): void {
         this.validateResponse<T, S>(schema, data, res.req?.originalUrl || '');
 

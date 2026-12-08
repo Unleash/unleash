@@ -14,6 +14,7 @@ export default defineConfig({
             '**/src/{test,tests,fixtures,migrations,mailtemplates}/**',
             '**/src/**/*.json',
             '**/*{setup,config}*.{ts,json}',
+            '**/*.grit',
         ],
         globals: true,
         globalSetup: ['./src/test-setup.ts'],

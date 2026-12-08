@@ -52,7 +52,8 @@ export class ProjectOwnersReadModel implements IProjectOwnersReadModel {
             .join(`${T.ROLES} as r`, 'ru.role_id', 'r.id')
             .where('r.id', roleId)
             .join(`${T.USERS} as user`, 'ru.user_id', 'user.id');
-        const usersDict: Record<string, UserProjectOwner[]> = {};
+        const usersDict: Record<string, UserProjectOwner[]> =
+            Object.create(null);
 
         usersResult.forEach((user) => {
             const project = user.project as string;
@@ -85,7 +86,8 @@ export class ProjectOwnersReadModel implements IProjectOwnersReadModel {
             .where('r.id', roleId)
             .join('groups', 'gr.group_id', 'groups.id');
 
-        const groupsDict: Record<string, GroupProjectOwner[]> = {};
+        const groupsDict: Record<string, GroupProjectOwner[]> =
+            Object.create(null);
 
         groupsResult.forEach((group) => {
             const project = group.project as string;
@@ -139,15 +141,12 @@ export class ProjectOwnersReadModel implements IProjectOwnersReadModel {
                   .map(([_, owners]) => owners)
             : Object.values(allOwners);
 
-        const ownersDict = owners.flat().reduce(
-            (acc, owner) => {
-                if (owner.ownerType === 'user') {
-                    acc[owner.email || owner.name] = owner;
-                }
-                return acc;
-            },
-            {} as Record<string, UserProjectOwner>,
-        );
+        const ownersDict = owners.flat().reduce((acc, owner) => {
+            if (owner.ownerType === 'user') {
+                acc[owner.email || owner.name] = owner;
+            }
+            return acc;
+        }, Object.create<Record<string, UserProjectOwner>>(null));
         return Object.values(ownersDict);
     }
 

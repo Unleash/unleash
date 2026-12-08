@@ -62,7 +62,7 @@ export default class ResetTokenService {
                 acc[token.userId] = inviteLink;
 
                 return acc;
-            }, {});
+            }, Object.create<IInviteLinks>(null));
 
             return links;
         } catch (_e) {

@@ -7,6 +7,7 @@ import NotFoundError from '../../error/notfound-error.js';
 import type {
     FeatureToggleWithEnvironment,
     IConstraint,
+    IEnvironmentDetail,
     IEnvironmentOverview,
     IFeatureOverview,
     IFeatureStrategiesStore,
@@ -399,75 +400,77 @@ class FeatureStrategiesStore implements IFeatureStrategiesStore {
         stopTimer();
 
         if (rows.length > 0) {
-            const featureToggle = rows.reduce((acc, r) => {
-                if (acc.environments === undefined) {
-                    acc.environments = {};
-                }
+            const featureToggle = rows.reduce(
+                (acc, r) => {
+                    acc.name = r.name;
+                    acc.favorite = r.favorite;
+                    acc.impressionData = r.impression_data;
+                    acc.description = r.description;
+                    acc.project = r.project;
+                    acc.stale = r.stale;
 
-                acc.name = r.name;
-                acc.favorite = r.favorite;
-                acc.impressionData = r.impression_data;
-                acc.description = r.description;
-                acc.project = r.project;
-                acc.stale = r.stale;
-
-                acc.createdAt = r.created_at;
-                if (r.user_id) {
-                    const name =
-                        r.user_name ||
-                        r.user_username ||
-                        r.user_email ||
-                        'unknown';
-                    acc.createdBy = {
-                        id: r.user_id,
-                        name,
-                        imageUrl: generateImageUrl({
+                    acc.createdAt = r.created_at;
+                    if (r.user_id) {
+                        const name =
+                            r.user_name ||
+                            r.user_username ||
+                            r.user_email ||
+                            'unknown';
+                        acc.createdBy = {
                             id: r.user_id,
-                            email: r.user_email,
-                            username: name,
-                        }),
-                    };
-                }
-                acc.type = r.type;
-                if (!acc.environments[r.environment]) {
-                    acc.environments[r.environment] = {
-                        name: r.environment,
-                        lastSeenAt: r.env_last_seen_at,
-                    };
-                }
-
-                const env = acc.environments[r.environment];
-
-                const variants = r.variants || [];
-                variants.sort((a, b) => a.name.localeCompare(b.name));
-                if (withEnvironmentVariants) {
-                    env.variants = variants;
-                }
-
-                env.enabled = r.enabled;
-                env.yes = Number(r.yes) || 0;
-                env.no = Number(r.no) || 0;
-                env.type = r.environment_type;
-                env.sortOrder = r.environment_sort_order;
-                if (!env.strategies) {
-                    env.strategies = [];
-                }
-                if (r.strategy_id) {
-                    const found = env.strategies.find(
-                        (strategy) => strategy.id === r.strategy_id,
-                    );
-                    if (!found) {
-                        env.strategies.push(
-                            FeatureStrategiesStore.getAdminStrategy(r),
-                        );
+                            name,
+                            imageUrl: generateImageUrl({
+                                id: r.user_id,
+                                email: r.user_email,
+                                username: name,
+                            }),
+                        };
                     }
-                }
-                if (r.segments) {
-                    this.addSegmentIdsToStrategy(env, r);
-                }
-                acc.environments[r.environment] = env;
-                return acc;
-            }, {});
+                    acc.type = r.type;
+                    if (!acc.environments[r.environment]) {
+                        acc.environments[r.environment] = {
+                            name: r.environment,
+                            lastSeenAt: r.env_last_seen_at,
+                        };
+                    }
+
+                    const env = acc.environments[r.environment];
+
+                    const variants = r.variants || [];
+                    variants.sort((a, b) => a.name.localeCompare(b.name));
+                    if (withEnvironmentVariants) {
+                        env.variants = variants;
+                    }
+
+                    env.enabled = r.enabled;
+                    env.yes = Number(r.yes) || 0;
+                    env.no = Number(r.no) || 0;
+                    env.type = r.environment_type;
+                    env.sortOrder = r.environment_sort_order;
+                    if (!env.strategies) {
+                        env.strategies = [];
+                    }
+                    if (r.strategy_id) {
+                        const found = env.strategies.find(
+                            (strategy) => strategy.id === r.strategy_id,
+                        );
+                        if (!found) {
+                            env.strategies.push(
+                                FeatureStrategiesStore.getAdminStrategy(r),
+                            );
+                        }
+                    }
+                    if (r.segments) {
+                        this.addSegmentIdsToStrategy(env, r);
+                    }
+                    acc.environments[r.environment] = env;
+                    return acc;
+                },
+                {
+                    environments:
+                        Object.create<Record<string, IEnvironmentDetail>>(null),
+                },
+            );
             featureToggle.environments = Object.values(
                 featureToggle.environments,
             ).sort((a, b) => {
@@ -710,7 +713,7 @@ class FeatureStrategiesStore implements IFeatureStrategiesStore {
                 featureRow.lastSeenAt = row.env_last_seen_at;
             }
             return acc;
-        }, {});
+        }, Object.create<Record<string, IFeatureOverview>>(null));
     }
 
     getFeatureOverviewData(rows): Record<string, IFeatureOverview> {
@@ -757,7 +760,7 @@ class FeatureStrategiesStore implements IFeatureStrategiesStore {
                 featureRow.lastSeenAt = row.env_last_seen_at;
             }
             return acc;
-        }, {});
+        }, Object.create<Record<string, IFeatureOverview>>(null));
     }
 
     async getStrategyById(id: string): Promise<IFeatureStrategy> {

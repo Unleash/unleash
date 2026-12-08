@@ -158,7 +158,7 @@ export class AccessService {
         this.eventService = eventService;
     }
 
-    private meetsAllPermissions(
+    private meetsAtLeastOnePermission(
         userP: IUserPermission[],
         permissionsArray: string[],
         projectId?: string,
@@ -212,7 +212,7 @@ export class AccessService {
 
         try {
             const userP = await this.getPermissionsForUser(user);
-            return this.meetsAllPermissions(
+            return this.meetsAtLeastOnePermission(
                 userP,
                 permissionsArray,
                 projectId,
@@ -256,11 +256,11 @@ export class AccessService {
         const overview: AccessOverview = {
             root: permissions.root.map((p) => ({
                 ...p,
-                hasPermission: this.meetsAllPermissions(userP, [p.name]),
+                hasPermission: this.meetsAtLeastOnePermission(userP, [p.name]),
             })),
             project: permissions.project.map((p) => ({
                 ...p,
-                hasPermission: this.meetsAllPermissions(
+                hasPermission: this.meetsAtLeastOnePermission(
                     userP,
                     [p.name],
                     projectId,
@@ -283,7 +283,7 @@ export class AccessService {
                     .find((ep) => ep.name === environment)
                     ?.permissions.map((p) => ({
                         ...p,
-                        hasPermission: this.meetsAllPermissions(
+                        hasPermission: this.meetsAtLeastOnePermission(
                             userP,
                             [p.name],
                             projectId,

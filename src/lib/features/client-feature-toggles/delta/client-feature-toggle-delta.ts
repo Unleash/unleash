@@ -166,10 +166,10 @@ export class ClientFeatureToggleDelta extends EventEmitter {
 
     private clientFeatureToggleDeltaReadModel: IClientFeatureToggleDeltaReadModel;
 
-    private delta: EnvironmentRevisions = {};
+    private delta: EnvironmentRevisions = Object.create(null);
 
     private visibleRevisions: Record<string, EnvironmentVisibleRevisionState> =
-        {};
+        Object.create(null);
 
     private eventStore: IEventStore;
 
@@ -201,7 +201,7 @@ export class ClientFeatureToggleDelta extends EventEmitter {
         this.segmentReadModel = segmentReadModel;
         this.logger = config.getLogger('delta/client-feature-toggle-delta.js');
         this.onUpdateRevisionEvent = this.onUpdateRevisionEvent.bind(this);
-        this.delta = {};
+        this.delta = Object.create(null);
 
         // just subscribe to revision update events that are scheduled every second
         configurationRevisionService.on(
@@ -335,8 +335,8 @@ export class ClientFeatureToggleDelta extends EventEmitter {
      * This is used in client-feature-delta-api.e2e.test.ts, do not remove
      */
     public resetDelta() {
-        this.delta = {};
-        this.visibleRevisions = {};
+        this.delta = Object.create(null);
+        this.visibleRevisions = Object.create(null);
     }
 
     private processChangeEvents(changeEvents: IEvent[]) {

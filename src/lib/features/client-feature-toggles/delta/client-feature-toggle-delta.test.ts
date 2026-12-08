@@ -1742,4 +1742,38 @@ describe('ClientFeatureToggleDelta bootstrap behavior', () => {
             ],
         });
     });
+
+    test('hydrates an environment named after a built-in object property', async () => {
+        const delta = createDeltaWithTestSnapshot(
+            {
+                getAll: async () => [
+                    { name: 'first', project: 'default', enabled: true },
+                ],
+            } as any,
+            { getAllForClientIds: async () => [] } as any,
+            {
+                getDeltaRevisionState: async () => ({
+                    projectRevisions: new Map([['default', 1]]),
+                    maxReferencedSegmentRevision: 0,
+                    segmentRevisions: new Map(),
+                }),
+            } as any,
+            { on: () => undefined } as any,
+            { isEnabled: () => true } as any,
+            createDeltaConfig(),
+        );
+
+        const result = await delta.getDelta(undefined, {
+            environment: 'constructor',
+        } as any);
+
+        expect(result).toMatchObject({
+            events: [
+                {
+                    type: 'hydration',
+                    features: [{ name: 'first' }],
+                },
+            ],
+        });
+    });
 });

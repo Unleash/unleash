@@ -45,8 +45,8 @@ const StyledNav = styled('nav')(({ theme }) => ({
     backgroundColor: theme.palette.appShell.sidebar,
 }));
 
-// The footer sits outside this area so it sticks to the viewport, even when a
-// non-sticky banner pushes the sidebar down.
+// Only the links scroll and the footer sits below them, so the footer never
+// covers a link and the scroll area needs no bottom scroll padding.
 const StyledScrollArea = styled('div', {
     shouldForwardProp: (prop) => prop !== 'withHeader',
 })<{ withHeader: boolean }>(({ withHeader }) => ({
@@ -87,9 +87,6 @@ const StyledPanel = styled('div', {
 const StyledFooter = styled('div', {
     shouldForwardProp: (prop) => prop !== 'divided',
 })<{ divided: boolean }>(({ theme, divided }) => ({
-    position: 'sticky',
-    bottom: 0,
-    zIndex: 1,
     flex: 'none',
     padding: theme.spacing(1, 1.5, 1.5),
     backgroundColor: theme.palette.appShell.sidebar,

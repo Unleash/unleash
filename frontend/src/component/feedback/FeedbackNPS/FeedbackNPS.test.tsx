@@ -1,10 +1,14 @@
 import { useContext } from 'react';
-import { beforeEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import FlagProvider, { type IToggle } from '@unleash/proxy-client-react';
 import { render } from 'utils/testRenderer';
-import { testServerRoute, testServerSetup } from 'utils/testServer';
+import {
+    recordSavedUserSettings,
+    testServerRoute,
+    testServerSetup,
+} from 'utils/testServer';
 import { testUnleashClient } from 'utils/testUnleashClient';
 import UIContext from 'contexts/UIContext';
 import { FeedbackProvider } from 'component/feedbackModule/delivery/FeedbackProvider';
@@ -72,6 +76,10 @@ describe('FeedbackNPS', () => {
         });
     });
 
+    afterEach(() => {
+        vi.useRealTimers();
+    });
+
     it('keeps feedback module surveys away once PNPS is shown', async () => {
         const { unmount } = renderSurveys([]);
         await triggerPNPS();
@@ -95,6 +103,37 @@ describe('FeedbackNPS', () => {
 
         await triggerPNPS();
         expect(await screen.findByText(PNPS_PROMPT)).toBeInTheDocument();
+    });
+
+    it('saves the survey grace period to user settings when they are on', async () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+        testServerRoute(server, '/api/admin/ui-config', {
+            flags: { feedbackModuleDisplaySurvey: true, userSettings: true },
+        });
+        const saved = recordSavedUserSettings(server);
+        renderSurveys([]);
+
+        await triggerPNPS();
+
+        await waitFor(() =>
+            expect(saved).toContainEqual({
+                'feedback-module-survey-grace:v1': {
+                    value: 'active',
+                    expiresAt: '2026-01-08T00:00:00.000Z',
+                },
+            }),
+        );
+    });
+
+    it('keeps the survey grace period only in local storage when user settings are off', async () => {
+        const saved = recordSavedUserSettings(server);
+        renderSurveys([]);
+
+        await triggerPNPS();
+
+        await waitFor(() => expect(isInSurveyGracePeriod()).toBe(true));
+        expect(saved).toEqual([]);
     });
 
     it('keeps feedback module surveys away after PNPS was held back', async () => {

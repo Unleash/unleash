@@ -7,11 +7,11 @@ import {
     useMemo,
 } from 'react';
 import type { Survey, SurveyAnswers } from '../survey.ts';
-import * as surveyStorage from './surveyStorage.ts';
 import type { IdentifyUser } from './identifyUser.ts';
 import { useSurveys } from './useSurveys.ts';
 import { useSurveyActions } from './useSurveyActions.ts';
 import { useSurveyScheduler } from './useSurveyScheduler.ts';
+import { useSurveyStorage } from './useSurveyStorage.ts';
 import type { TriggerEvent } from '../triggers/triggerEvent.ts';
 import {
     observeBrowserTriggers,
@@ -38,11 +38,12 @@ export const FeedbackProvider = ({
     observeTriggers = observeBrowserTriggers,
 }: FeedbackProviderProps) => {
     const surveys = useSurveys();
+    const storage = useSurveyStorage();
     const {
         shown,
         process,
         dismiss: closeSurvey,
-    } = useSurveyScheduler(surveys, surveyStorage);
+    } = useSurveyScheduler(surveys, storage);
 
     const triggers = useMemo(
         () => surveys.map((survey) => survey.trigger),
@@ -59,14 +60,15 @@ export const FeedbackProvider = ({
     const shownFlagName = shown?.flagName;
     useEffect(() => {
         if (shownFlagName) {
-            surveyStorage.recordSurveyImpression(shownFlagName);
+            storage.recordSurveyImpression(shownFlagName);
         }
-    }, [shownFlagName]);
+    }, [shownFlagName, storage]);
 
     const { submit, dismiss } = useSurveyActions({
         shownSurvey: shown,
         identifyUser,
         closeSurvey,
+        recordSurveyInteraction: storage.recordSurveyInteraction,
     });
 
     return (

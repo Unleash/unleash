@@ -50,6 +50,7 @@ export const FeedbackNPS = ({ openUrl }: IFeedbackNPSProps) => {
     const feedbackId = PNPS_FEEDBACK_ID;
     const isSmallScreen = useMediaQuery(theme.breakpoints.down('sm'));
     const surveyCardEnabled = useUiFlag('feedbackModuleDisplaySurvey');
+    const isServerBacked = Boolean(useUiFlag('userSettings'));
     const npsDue = showFeedback && showNPSFeedback(feedback);
 
     // PNPS takes priority over feedback module surveys, but never interrupts
@@ -58,11 +59,17 @@ export const FeedbackNPS = ({ openUrl }: IFeedbackNPSProps) => {
         if (!surveyCardEnabled || !npsDue) {
             return;
         }
-        startSurveyGracePeriod();
+        startSurveyGracePeriod({ isServerBacked });
         if (surveyVisible) {
             setShowFeedback(false);
         }
-    }, [surveyCardEnabled, npsDue, surveyVisible, setShowFeedback]);
+    }, [
+        surveyCardEnabled,
+        npsDue,
+        surveyVisible,
+        setShowFeedback,
+        isServerBacked,
+    ]);
 
     const open = showFeedback && !surveyVisible;
 

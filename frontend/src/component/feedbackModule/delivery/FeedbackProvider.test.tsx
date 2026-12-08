@@ -4,7 +4,11 @@ import userEvent from '@testing-library/user-event';
 import FlagProvider from '@unleash/proxy-client-react';
 import type { UnleashClient } from 'unleash-proxy-client';
 import { http, HttpResponse } from 'msw';
-import { testServerRoute, testServerSetup } from 'utils/testServer';
+import {
+    recordSavedUserSettings,
+    testServerRoute,
+    testServerSetup,
+} from 'utils/testServer';
 import { testUnleashClient } from 'utils/testUnleashClient';
 import { SURVEY_VERSION } from '../survey.ts';
 import type { SurveyTrigger } from '../triggers/surveyTrigger.ts';
@@ -12,6 +16,7 @@ import type { TriggerEvent } from '../triggers/triggerEvent.ts';
 import type { TriggerObserver } from '../observers/observeTriggers.ts';
 import type { IdentifyUser } from './identifyUser.ts';
 import { SURVEY_SUBMIT_BASE, surveyFlag } from './testSurveyFlag.ts';
+import { hasInteractedWithSurvey } from './surveyStorage.ts';
 
 const server = testServerSetup();
 
@@ -295,6 +300,59 @@ describe('FeedbackProvider', () => {
         expect(screen.queryByText('Survey A')).not.toBeInTheDocument();
     });
 
+    it('saves the dismissed survey to user settings when they are on', async () => {
+        testServerRoute(server, '/api/admin/ui-config', {
+            flags: { userSettings: true },
+        });
+        const saved = recordSavedUserSettings(server);
+        renderSurvey(testUnleashClient([surveyFlag('survey-a', 'Survey A')]));
+
+        await userEvent.click(
+            await screen.findByRole('button', { name: 'Close' }),
+        );
+
+        await waitFor(() =>
+            expect(saved).toContainEqual({
+                'feedback-module-survey-interactions:v1': {
+                    value: ['survey-a'],
+                },
+            }),
+        );
+    });
+
+    it('keeps the dismissed survey only in local storage when user settings are off', async () => {
+        const saved = recordSavedUserSettings(server);
+        renderSurvey(testUnleashClient([surveyFlag('survey-a', 'Survey A')]));
+
+        await userEvent.click(
+            await screen.findByRole('button', { name: 'Close' }),
+        );
+
+        await waitFor(() =>
+            expect(hasInteractedWithSurvey('survey-a')).toBe(true),
+        );
+        expect(saved).toEqual([]);
+    });
+
+    it('saves the submitted survey to user settings when they are on', async () => {
+        testServerRoute(server, '/api/admin/ui-config', {
+            flags: { userSettings: true },
+        });
+        surveyResponsesRoute();
+        const saved = recordSavedUserSettings(server);
+        renderSurvey(testUnleashClient([surveyFlag('survey-a', 'Survey A')]));
+
+        await submitComment('Nice');
+
+        await waitFor(() =>
+            expect(saved).toContainEqual({
+                'feedback-module-survey-interactions:v1': {
+                    value: ['survey-a'],
+                },
+            }),
+        );
+    });
+
     it('stops observing triggers on unmount', () => {
         const { unmount } = renderSurvey(testUnleashClient([]));
         expect(triggerObserver.isInstalled()).toBe(true);
@@ -570,6 +628,53 @@ describe('FeedbackProvider', () => {
         triggerObserver.dispatch('flag-archived');
 
         expect(await screen.findByText('Survey B')).toBeInTheDocument();
+    });
+
+    it('saves survey impressions to user settings when they are on', async () => {
+        testServerRoute(server, '/api/admin/ui-config', {
+            flags: { userSettings: true },
+        });
+        const saved = recordSavedUserSettings(server);
+        renderSurvey(
+            testUnleashClient([
+                surveyFlag('survey-a', 'Survey A', { on: 'page' }),
+            ]),
+        );
+
+        await waitFor(() =>
+            expect(saved).toContainEqual({
+                'feedback-module-survey-impressions:v1': {
+                    value: { 'survey-a': 1 },
+                },
+            }),
+        );
+    });
+
+    it('saves trigger occurrences to user settings when they are on', async () => {
+        testServerRoute(server, '/api/admin/ui-config', {
+            flags: { userSettings: true },
+        });
+        const saved = recordSavedUserSettings(server);
+        renderSurvey(
+            testUnleashClient([
+                surveyFlag('survey-a', 'Survey A', { on: 'page' }),
+                surveyFlag('survey-b', 'Survey B', {
+                    ...EVENT_FLAG_CREATED,
+                    onOccurrence: 2,
+                }),
+            ]),
+        );
+        await screen.findByText('Survey A');
+
+        triggerObserver.dispatch('flag-created');
+
+        await waitFor(() =>
+            expect(saved).toContainEqual({
+                'feedback-module-survey-occurrences:v1': {
+                    value: { 'survey-b': 1 },
+                },
+            }),
+        );
     });
 
     it('shows a survey on the defined occurrence of its trigger', async () => {

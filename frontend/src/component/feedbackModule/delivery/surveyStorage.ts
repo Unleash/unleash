@@ -9,26 +9,55 @@
  * - Occurrences: how many times the scheduler counted the trigger of a
  *   survey.
  */
-import { createLocalStorage } from 'utils/createLocalStorage';
+import {
+    createUserSetting,
+    type ServerBackedOption,
+} from 'utils/createUserSetting';
+import { toLocalStorageName } from 'utils/localStorageName';
 import { isPlainObject } from 'utils/plainObject';
+import { getLocalStorageItem } from 'utils/storage';
+import { serverBackedSettings } from 'component/userSettings/serverBackedKeys';
 
-const INTERACTIONS_KEY = 'feedback-module-survey-interactions:v1';
-const GRACE_KEY = 'feedback-module-survey-grace:v1';
-const IMPRESSIONS_KEY = 'feedback-module-survey-impressions:v1';
-const OCCURRENCES_KEY = 'feedback-module-survey-occurrences:v1';
 const MAX_INTERACTIONS = 50;
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
 type Counts = Record<string, number>;
 
-const interactions = () => createLocalStorage<string[]>(INTERACTIONS_KEY, []);
+const { feedbackSurveys } = serverBackedSettings;
 
-const gracePeriod = () =>
-    createLocalStorage<string>(GRACE_KEY, '', SEVEN_DAYS_MS);
+const interactions = (options: ServerBackedOption) =>
+    createUserSetting<string[]>(
+        feedbackSurveys.interactions.key,
+        [...feedbackSurveys.interactions.defaultValue],
+        options,
+    );
 
-const impressions = () => createLocalStorage<Counts>(IMPRESSIONS_KEY, {});
+const gracePeriod = (options: ServerBackedOption) =>
+    createUserSetting<string>(
+        feedbackSurveys.gracePeriod.key,
+        feedbackSurveys.gracePeriod.defaultValue,
+        {
+            ...options,
+            timeToLive: SEVEN_DAYS_MS,
+        },
+    );
 
-const occurrences = () => createLocalStorage<Counts>(OCCURRENCES_KEY, {});
+const impressions = (options: ServerBackedOption) =>
+    createUserSetting<Counts>(
+        feedbackSurveys.impressions.key,
+        { ...feedbackSurveys.impressions.defaultValue },
+        options,
+    );
+
+const occurrences = (options: ServerBackedOption) =>
+    createUserSetting<Counts>(
+        feedbackSurveys.occurrences.key,
+        { ...feedbackSurveys.occurrences.defaultValue },
+        options,
+    );
+
+const storedValue = (key: string): unknown =>
+    getLocalStorageItem(toLocalStorageName(key));
 
 const toFlagNames = (value: unknown): string[] =>
     Array.isArray(value)
@@ -51,41 +80,52 @@ const increment = (value: unknown, flagName: string): Counts => {
 };
 
 export const hasInteractedWithSurvey = (flagName: string): boolean =>
-    toFlagNames(interactions().value).includes(flagName);
+    toFlagNames(storedValue(feedbackSurveys.interactions.key)).includes(
+        flagName,
+    );
 
 export const isInSurveyGracePeriod = (): boolean =>
-    gracePeriod().value === 'active';
+    storedValue(feedbackSurveys.gracePeriod.key) === 'active';
 
 export const surveyImpressionCount = (flagName: string): number =>
-    toCounts(impressions().value)[flagName] ?? 0;
+    toCounts(storedValue(feedbackSurveys.impressions.key))[flagName] ?? 0;
 
-export const startSurveyGracePeriod = (): void => {
-    gracePeriod().setValue('active');
+export const startSurveyGracePeriod = (options: ServerBackedOption): void => {
+    gracePeriod(options).setValue('active');
 };
 
-export const recordSurveyInteraction = (flagName: string): void => {
-    interactions().setValue((current) =>
+export const recordSurveyInteraction = (
+    flagName: string,
+    options: ServerBackedOption,
+): void => {
+    interactions(options).setValue((current) =>
         [...toFlagNames(current).filter((name) => name !== flagName), flagName]
             // Only the newest names are kept so the list can't grow forever.
             .slice(-MAX_INTERACTIONS),
     );
-    startSurveyGracePeriod();
+    startSurveyGracePeriod(options);
 };
 
 // Re-renders and route changes must not count as new impressions.
 const recordedThisPageLoad = new Set<string>();
 
-export const recordSurveyImpression = (flagName: string): void => {
+export const recordSurveyImpression = (
+    flagName: string,
+    options: ServerBackedOption,
+): void => {
     if (recordedThisPageLoad.has(flagName)) {
         return;
     }
     recordedThisPageLoad.add(flagName);
-    impressions().setValue((current) => increment(current, flagName));
+    impressions(options).setValue((current) => increment(current, flagName));
 };
 
 export const surveyOccurrenceCount = (flagName: string): number =>
-    toCounts(occurrences().value)[flagName] ?? 0;
+    toCounts(storedValue(feedbackSurveys.occurrences.key))[flagName] ?? 0;
 
-export const recordSurveyOccurrence = (flagName: string): void => {
-    occurrences().setValue((current) => increment(current, flagName));
+export const recordSurveyOccurrence = (
+    flagName: string,
+    options: ServerBackedOption,
+): void => {
+    occurrences(options).setValue((current) => increment(current, flagName));
 };

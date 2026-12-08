@@ -1,13 +1,13 @@
 import { useUnleashClient } from '@unleash/proxy-client-react';
 import type { Survey, SurveyAnswers } from '../survey.ts';
 import type { IdentifyUser } from './identifyUser.ts';
-import { recordSurveyInteraction } from './surveyStorage.ts';
 import { submitSurveyResponse } from './submitSurveyResponse.ts';
 
 interface SurveyActionsOptions {
     shownSurvey: Survey | null;
     identifyUser: IdentifyUser;
     closeSurvey: () => void;
+    recordSurveyInteraction: (flagName: string) => void;
 }
 
 interface SurveyActions {
@@ -19,6 +19,7 @@ export const useSurveyActions = ({
     shownSurvey,
     identifyUser,
     closeSurvey,
+    recordSurveyInteraction,
 }: SurveyActionsOptions): SurveyActions => {
     const client = useUnleashClient();
 

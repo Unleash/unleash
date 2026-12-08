@@ -113,6 +113,7 @@ export type UiFlags = {
     improvedSidebarNavigation?: boolean;
     paygCredits?: boolean;
     subscriptionCancellation?: boolean;
+    mcpConsentStep?: boolean;
     userSettings?: boolean;
     userSettingsCopyLocalValues?: boolean;
     sectionedIntegrationForm?: boolean;

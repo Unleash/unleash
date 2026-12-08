@@ -37,6 +37,17 @@ export const addonDefinitionSchema = joi.object().keys({
         .optional(),
     fixedEvents: joi.boolean().optional(),
     environmentIndependent: joi.boolean().optional(),
+    sections: joi
+        .array()
+        .optional()
+        .items(
+            joi.object().keys({
+                id: joi.string().required(),
+                title: joi.string().required(),
+                fields: joi.array().items(joi.string()).min(1).required(),
+            }),
+        )
+        .min(1),
     alerts: joi
         .array()
         .optional()

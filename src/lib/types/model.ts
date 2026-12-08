@@ -467,6 +467,7 @@ export interface IAddonDefinition {
     serverInstallation?: IAddonServerInstallation;
     fixedEvents?: boolean;
     environmentIndependent?: boolean;
+    sections?: IAddonSection[];
     alerts?: IAddonAlert[];
     howTo?: string;
 }
@@ -487,6 +488,13 @@ export interface IAddonServerInstallation {
     path: string;
     title?: string;
     helpText?: string;
+}
+
+// Experimental: may change or be removed.
+export interface IAddonSection {
+    id: string;
+    title: string;
+    fields: string[];
 }
 
 export interface IAddonAlert {

@@ -134,6 +134,23 @@ const webhookDefinition: IAddonDefinition = {
         RELEASE_PLAN_PROGRESSIONS_PAUSED,
         RELEASE_PLAN_PROGRESSIONS_RESUMED,
     ],
+    sections: [
+        {
+            id: 'connection',
+            title: 'Connection',
+            fields: ['url', 'authorization', 'customHeaders'],
+        },
+        {
+            id: 'message',
+            title: 'Message',
+            fields: ['contentType', 'bodyTemplate'],
+        },
+        {
+            id: 'events',
+            title: 'Events',
+            fields: ['events', 'projects', 'environments'],
+        },
+    ],
 };
 
 export default webhookDefinition;

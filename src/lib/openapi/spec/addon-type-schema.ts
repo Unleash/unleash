@@ -192,6 +192,35 @@ export const addonTypeSchema = {
                 "This is an experimental property. It may change or be removed as we work on it. Please don't depend on it yet. Whether the events of this addon type are independent of environments, so that no environment filter is offered.",
             example: true,
         },
+        sections: {
+            type: 'array',
+            description:
+                "This is an experimental property. It may change or be removed as we work on it. Please don't depend on it yet. Splits the configuration form of this addon type into sections, which the admin UI shows as steps.",
+            items: {
+                type: 'object',
+                additionalProperties: false,
+                required: ['id', 'title', 'fields'],
+                properties: {
+                    id: {
+                        type: 'string',
+                        description: 'Identifies the section.',
+                        example: 'connection',
+                    },
+                    title: {
+                        type: 'string',
+                        description: 'The title of the section.',
+                        example: 'Connection',
+                    },
+                    fields: {
+                        type: 'array',
+                        description:
+                            'The fields in the section, in order: parameter names, and the built-in fields `events`, `projects` and `environments`.',
+                        items: { type: 'string' },
+                        example: ['url', 'authorization'],
+                    },
+                },
+            },
+        },
         alerts: {
             type: 'array',
             description:

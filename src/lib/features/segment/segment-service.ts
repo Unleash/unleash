@@ -340,7 +340,8 @@ export class SegmentService implements ISegmentService {
 
     // Used by unleash-enterprise.
     async addToStrategy(id: number, strategyId: string): Promise<void> {
-        await this.validateStrategySegmentLimit(strategyId);
+        const segments = await this.getByStrategy(strategyId);
+        await this.validateStrategySegmentCount(segments.length + 1);
         await this.segmentStore.addToStrategy(id, strategyId);
     }
 
@@ -348,11 +349,7 @@ export class SegmentService implements ISegmentService {
         strategyId: string,
         segmentIds: number[],
     ): Promise<void> {
-        if (segmentIds.length > this.config.strategySegmentsLimit) {
-            throw new BadDataError(
-                `Strategies may not have more than ${this.config.strategySegmentsLimit} segments`,
-            );
-        }
+        await this.validateStrategySegmentCount(segmentIds.length);
 
         const segments = await this.getByStrategy(strategyId);
         const currentSegmentIds = segments.map((segment) => segment.id);
@@ -383,6 +380,7 @@ export class SegmentService implements ISegmentService {
         segmentIds?: number[],
     ): Promise<void> {
         if (segmentIds && segmentIds.length > 0) {
+            await this.validateStrategySegmentCount(segmentIds.length);
             const segments = await Promise.all(
                 segmentIds.map((segmentId) => this.get(segmentId)),
             );
@@ -432,17 +430,12 @@ export class SegmentService implements ISegmentService {
         }
     }
 
-    private async validateStrategySegmentLimit(
-        strategyId: string,
-    ): Promise<void> {
-        const { strategySegmentsLimit } = this.config;
-
-        if (
-            (await this.getByStrategy(strategyId)).length >=
-            strategySegmentsLimit
-        ) {
+    private async validateStrategySegmentCount(count: number): Promise<void> {
+        const { strategySegments: limit } =
+            await this.resourceLimitsService.getResourceLimits();
+        if (count > limit) {
             throw new BadDataError(
-                `Strategies may not have more than ${strategySegmentsLimit} segments`,
+                `Strategies may not have more than ${limit} segments`,
             );
         }
     }

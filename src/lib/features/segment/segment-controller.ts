@@ -41,7 +41,6 @@ import {
 } from '../../openapi/spec/segments-schema.js';
 
 import { anonymiseKeys, extractUserIdFromUser } from '../../util/index.js';
-import { BadDataError } from '../../error/index.js';
 
 type IUpdateFeatureStrategySegmentsRequest = IAuthRequest<
     {},
@@ -389,12 +388,6 @@ export class SegmentsController extends Controller {
             projectId,
             segmentIds,
         );
-
-        if (segmentIds.length > this.config.strategySegmentsLimit) {
-            throw new BadDataError(
-                `Strategies may not have more than ${this.config.strategySegmentsLimit} segments`,
-            );
-        }
 
         await this.transactionalFeatureToggleService.transactional((service) =>
             service.setStrategySegments(

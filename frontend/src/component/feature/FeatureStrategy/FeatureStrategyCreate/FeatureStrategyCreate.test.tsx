@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from 'vitest';
 import { formatAddStrategyApiCode } from 'component/feature/FeatureStrategy/FeatureStrategyCreate/FeatureStrategyCreate';
-import { screen, fireEvent, waitFor } from '@testing-library/react';
+import { screen, fireEvent, waitFor, within } from '@testing-library/react';
 import { render } from 'utils/testRenderer';
 import { Route, Routes } from 'react-router';
 
@@ -10,7 +10,9 @@ import {
     UPDATE_FEATURE_STRATEGY,
 } from 'component/providers/AccessProvider/permissions';
 import { FeatureStrategyCreate } from './FeatureStrategyCreate.tsx';
+import { FLEXIBLE_STRATEGY_STICKINESS_ID } from 'utils/testIds';
 import {
+    changeProjectSettingsInBackground,
     setupProjectEndpoint,
     setupSegmentsEndpoint,
     setupStrategyEndpoint,
@@ -93,7 +95,11 @@ describe('NewFeatureStrategyCreate', () => {
         `);
     });
 
-    test('starts a new gradual rollout at 100%', async () => {
+    test("starts a new gradual rollout at 100% with the project's default stickiness", async () => {
+        setupProjectEndpoint({
+            defaultStickiness: 'userId',
+            slow: true,
+        });
         setupUiConfigEndpoint();
         setupComponent({ defaultStrategy: false });
 
@@ -101,6 +107,23 @@ describe('NewFeatureStrategyCreate', () => {
             name: /rollout/i,
         });
         expect(slider).toHaveValue('100');
+        expect(
+            within(
+                screen.getByTestId(FLEXIBLE_STRATEGY_STICKINESS_ID),
+            ).getByText('userId'),
+        ).toBeInTheDocument();
+    });
+
+    test('keeps what the user typed when the project settings change in the background', async () => {
+        setupUiConfigEndpoint();
+        setupComponent({ defaultStrategy: false });
+        fireEvent.change(await screen.findByLabelText('groupId'), {
+            target: { value: 'typed-group' },
+        });
+
+        await changeProjectSettingsInBackground();
+
+        expect(screen.getByLabelText('groupId')).toHaveValue('typed-group');
     });
 
     test('each failed save selects the next unnamed variant and shows the error on its name field, until every name is filled in', async () => {

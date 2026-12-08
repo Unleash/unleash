@@ -1,6 +1,6 @@
 // todo clean up unused exports in this file when removing the `singlePageStrategyForm` flag
 import { createUuid } from 'utils/createUuid';
-import { useEffect, useRef, useState } from 'react';
+import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
 import { useRequiredQueryParam } from 'hooks/useRequiredQueryParam';
 import { useRequiredPathParam } from 'hooks/useRequiredPathParam';
@@ -48,51 +48,21 @@ import { summarizeStrategy } from '../summarizeStrategy.ts';
 import { useDefaultProjectSettings } from 'hooks/useDefaultProjectSettings';
 import { createFeatureStrategy } from 'utils/createFeatureStrategy.ts';
 import { refreshFeatureChangeRequests } from 'utils/refreshAllPendingChangeRequests.ts';
-import { useOptionalPathParam } from 'hooks/useOptionalPathParam.ts';
 import type { UpdateFeatureStrategySchema } from 'openapi/index.ts';
 import { useUiFlag } from 'hooks/useUiFlag';
 import { withIncompleteConstraintsDiscarded } from 'hooks/api/getters/useConstraintsValidation/useConstraintsValidation';
 
-const addIdSymbolToConstraints = (strategy?: IFeatureStrategy) => {
-    if (!strategy) return;
-
-    return strategy?.constraints.map((constraint) => {
+const addIdSymbolToConstraints = (strategy: IFeatureStrategy) => {
+    return strategy.constraints.map((constraint) => {
         return { ...constraint, [constraintId]: createUuid() };
     });
 };
 
 export const FeatureStrategyEdit = () => {
-    const singlePageStrategyForm = useUiFlag('singlePageStrategyForm');
     const projectId = useRequiredPathParam('projectId');
     const featureId = useRequiredPathParam('featureId');
     const environmentId = useRequiredQueryParam('environmentId');
     const strategyId = useRequiredQueryParam('strategyId');
-    const [previousStrategyState, setPreviousStrategyState] =
-        useState<StrategyFormState | null>(null);
-
-    const [strategy, setStrategy] = useState<StrategyFormState>({
-        name: '', // populated in the effect
-    });
-    const [strategyScope, setStrategyScope] =
-        useState<FeatureEnvironmentStrategyScope>('default');
-    const {
-        updateStrategyOnFeature,
-        updateMilestoneStrategyOnFeature,
-        loading,
-    } = useFeatureStrategyApi();
-    const { strategyDefinition } = useStrategy(strategy.name);
-    const { defaultStickiness } = useDefaultProjectSettings(projectId);
-    const { setToastData, setToastApiError } = useToast();
-    const errors = useFormErrors();
-    const { uiConfig } = useUiConfig();
-    const { unleashUrl } = uiConfig;
-    const navigate = useNavigate();
-    const { addChange, loading: changeRequestLoading } = useChangeRequestApi();
-    const { isChangeRequestConfigured } = useChangeRequestsEnabled(projectId);
-    const { refetch: refetchChangeRequests, data: pendingChangeRequests } =
-        usePendingChangeRequests(projectId);
-    const featureName = useOptionalPathParam('featureId');
-
     const { feature, refetchFeature } = useFeature(projectId, featureId);
 
     const ref = useRef<IFeatureToggle>(feature);
@@ -120,6 +90,121 @@ export const FeatureStrategyEdit = () => {
         }
     }, [feature]);
 
+    const environmentConfig: IFeatureEnvironment | undefined =
+        data?.environments.find((env) => env.name === environmentId);
+
+    const foundStrategy = environmentConfig?.strategies.find(
+        (strategy) => strategy.id === strategyId,
+    );
+
+    const savedStrategy =
+        foundStrategy ??
+        environmentConfig?.releasePlans
+            ?.flatMap((plan) =>
+                plan.milestones.flatMap((milestone) => milestone.strategies),
+            )
+            .find((strategy) => strategy.id === strategyId);
+
+    const strategyName = savedStrategy?.name || savedStrategy?.strategyName;
+
+    const { strategyDefinition, loading: strategyDefinitionLoading } =
+        useStrategy(strategyName);
+    const { loading: projectLoading } = useDefaultProjectSettings(projectId);
+
+    const loading =
+        projectLoading || Boolean(savedStrategy && strategyDefinitionLoading);
+
+    if (!loading && (!savedStrategy || !strategyDefinition)) {
+        return null;
+    }
+
+    const previousStrategy: StrategyFormState = savedStrategy
+        ? {
+              ...savedStrategy,
+              constraints: addIdSymbolToConstraints(savedStrategy),
+              name: strategyName || '',
+          }
+        : { name: '' };
+
+    return (
+        <FeatureStrategyEditForm
+            key={loading ? 'loading' : JSON.stringify(savedStrategy)}
+            loading={loading}
+            projectId={projectId}
+            featureId={featureId}
+            environmentId={environmentId}
+            strategyId={strategyId}
+            feature={data ?? feature}
+            refetchFeature={refetchFeature}
+            previousStrategy={previousStrategy}
+            strategyScope={
+                savedStrategy && 'milestoneId' in savedStrategy
+                    ? 'milestone'
+                    : 'default'
+            }
+            strategyDefinition={strategyDefinition}
+            staleDataNotification={staleDataNotification}
+        />
+    );
+};
+
+type FeatureStrategyEditFormProps = {
+    loading: boolean;
+    projectId: string;
+    featureId: string;
+    environmentId: string;
+    strategyId: string;
+    feature: IFeatureToggle;
+    refetchFeature: () => void;
+    previousStrategy: StrategyFormState;
+    strategyScope: FeatureEnvironmentStrategyScope;
+    strategyDefinition?: IStrategy;
+    staleDataNotification: ReactNode;
+};
+
+const FeatureStrategyEditForm: FC<FeatureStrategyEditFormProps> = ({
+    loading,
+    projectId,
+    featureId,
+    environmentId,
+    strategyId,
+    feature,
+    refetchFeature,
+    previousStrategy,
+    strategyScope,
+    strategyDefinition,
+    staleDataNotification,
+}) => {
+    const singlePageStrategyForm = useUiFlag('singlePageStrategyForm');
+
+    const { defaultStickiness } = useDefaultProjectSettings(projectId);
+    const [strategy, setStrategy] = useState<StrategyFormState>(() => ({
+        ...previousStrategy,
+        parameters: {
+            ...(strategyDefinition &&
+                createFeatureStrategy(
+                    featureId,
+                    strategyDefinition,
+                    defaultStickiness,
+                ).parameters),
+            ...previousStrategy.parameters,
+        },
+    }));
+    const {
+        updateStrategyOnFeature,
+        updateMilestoneStrategyOnFeature,
+        loading: saving,
+    } = useFeatureStrategyApi();
+    const { setToastData, setToastApiError } = useToast();
+    const errors = useFormErrors();
+    const { uiConfig } = useUiConfig();
+    const { unleashUrl } = uiConfig;
+    const navigate = useNavigate();
+    const { addChange, loading: changeRequestLoading } = useChangeRequestApi();
+    const { isChangeRequestConfigured } = useChangeRequestsEnabled(projectId);
+    const { refetch: refetchChangeRequests, data: pendingChangeRequests } =
+        usePendingChangeRequests(projectId);
+
     const viaChangeRequest = isChangeRequestConfigured(environmentId);
     const editStrategyTracking = createEditStrategyTracking({
         strategyScope,
@@ -135,66 +220,6 @@ export const FeatureStrategyEdit = () => {
             featureId,
             strategyId,
         ).length + (scheduledChangeRequestsThatUseStrategy?.length ?? 0);
-
-    useEffect(() => {
-        const environmentConfig: IFeatureEnvironment | undefined =
-            data?.environments.find((env) => env.name === environmentId);
-
-        if (!environmentConfig) {
-            return;
-        }
-
-        const foundStrategy = environmentConfig.strategies.find(
-            (strategy) => strategy.id === strategyId,
-        );
-
-        const savedStrategy =
-            foundStrategy ??
-            environmentConfig.releasePlans
-                ?.flatMap((plan) =>
-                    plan.milestones.flatMap(
-                        (milestone) => milestone.strategies,
-                    ),
-                )
-                .find((strategy) => strategy.id === strategyId);
-
-        if (savedStrategy && 'milestoneId' in savedStrategy) {
-            setStrategyScope('milestone');
-        }
-
-        const constraintsWithId = addIdSymbolToConstraints(savedStrategy);
-
-        const formattedStrategy: StrategyFormState = {
-            ...savedStrategy,
-            constraints: constraintsWithId,
-            name: savedStrategy?.name || savedStrategy?.strategyName || '',
-        };
-
-        setStrategy((prev) => ({ ...prev, ...formattedStrategy }));
-        setPreviousStrategyState(formattedStrategy);
-    }, [strategyId, data]);
-
-    useEffect(() => {
-        if (!strategyDefinition) {
-            return;
-        }
-
-        const defaultParameters = createFeatureStrategy(
-            featureId,
-            strategyDefinition,
-            defaultStickiness,
-        ).parameters;
-
-        setStrategy((prev) => {
-            return {
-                ...prev,
-                parameters: {
-                    ...defaultParameters,
-                    ...prev.parameters,
-                },
-            };
-        });
-    }, [defaultStickiness, strategyDefinition?.name]);
 
     const payload = createStrategyPayload(
         singlePageStrategyForm
@@ -240,9 +265,7 @@ export const FeatureStrategyEdit = () => {
         refetchChangeRequests();
         await Promise.all([
             refetchChangeRequests(),
-            featureName
-                ? refreshFeatureChangeRequests(projectId, featureName)
-                : Promise.resolve(),
+            refreshFeatureChangeRequests(projectId, featureId),
         ]);
     };
 
@@ -254,7 +277,7 @@ export const FeatureStrategyEdit = () => {
                         ? onStrategyRequestEdit(payload)
                         : onStrategyEdit(payload),
                 {
-                    previous: summarizeStrategy(previousStrategyState),
+                    previous: summarizeStrategy(previousStrategy),
                     current: summarizeStrategy(strategy),
                     conflictingChangeRequestCount,
                 },
@@ -266,43 +289,39 @@ export const FeatureStrategyEdit = () => {
         }
     };
 
-    if (!strategy.id || !strategyDefinition) {
-        return null;
-    }
-
-    if (!data) return null;
-
-    const variantsNotice =
-        previousStrategyState && !data.payloadSchema ? (
-            <SuggestPayloadSchema
-                projectId={projectId}
-                variants={previousStrategyState.variants ?? []}
-                createSchemaPath={formatPayloadSchemaPath(projectId, featureId)}
-            />
-        ) : undefined;
+    const variantsNotice = !feature.payloadSchema ? (
+        <SuggestPayloadSchema
+            projectId={projectId}
+            variants={previousStrategy.variants ?? []}
+            createSchemaPath={formatPayloadSchemaPath(projectId, featureId)}
+        />
+    ) : undefined;
 
     return (
         <StrategyFormTemplate
-            formatApiCode={() =>
-                formatUpdateStrategyApiCode({
-                    strategyScope,
-                    projectId,
-                    featureId,
-                    environmentId,
-                    strategyId,
-                    strategy: payload,
-                    strategyDefinition,
-                    unleashUrl,
-                })
+            loading={loading}
+            formatApiCode={
+                strategyDefinition &&
+                (() =>
+                    formatUpdateStrategyApiCode({
+                        strategyScope,
+                        projectId,
+                        featureId,
+                        environmentId,
+                        strategyId,
+                        strategy: payload,
+                        strategyDefinition,
+                        unleashUrl,
+                    }))
             }
         >
             <FeatureStrategyForm
-                feature={data}
+                feature={feature}
                 strategy={strategy}
                 setStrategy={setStrategy}
                 environmentId={environmentId}
                 onSubmit={onSubmit}
-                loading={loading || changeRequestLoading}
+                loading={saving || changeRequestLoading}
                 permission={UPDATE_FEATURE_STRATEGY}
                 errors={errors}
                 changeRequestsEnabled={viaChangeRequest}

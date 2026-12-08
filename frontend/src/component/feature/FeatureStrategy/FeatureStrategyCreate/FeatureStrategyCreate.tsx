@@ -1,4 +1,4 @@
-import { useEffect, useState } from 'react';
+import { type FC, useState } from 'react';
 import { useRequiredPathParam } from 'hooks/useRequiredPathParam';
 import { useRequiredQueryParam } from 'hooks/useRequiredQueryParam';
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
@@ -6,7 +6,7 @@ import useFeatureStrategyApi from 'hooks/api/actions/useFeatureStrategyApi/useFe
 import { formatUnknownError } from 'utils/formatUnknownError';
 import { useNavigate } from 'react-router';
 import useToast from 'hooks/useToast';
-import type { StrategyFormState } from 'interfaces/strategy';
+import type { IStrategy, StrategyFormState } from 'interfaces/strategy';
 import { formatFeaturePath } from '../FeatureStrategyEdit/FeatureStrategyEdit.tsx';
 import { createStrategyPayload } from '../featureStrategy.utils';
 import { CREATE_FEATURE_STRATEGY } from 'component/providers/AccessProvider/permissions';
@@ -46,25 +46,87 @@ const useStrategyLimit = (strategyCount: number) => {
 };
 
 export const FeatureStrategyCreate = () => {
-    const singlePageStrategyForm = useUiFlag('singlePageStrategyForm');
     const projectId = useRequiredPathParam('projectId');
     const featureId = useRequiredPathParam('featureId');
     const environmentId = useRequiredQueryParam('environmentId');
     const strategyName = useRequiredQueryParam('strategyName');
-    const { strategy: defaultStrategy, defaultStrategyFallback } =
-        useDefaultStrategy(projectId, environmentId);
+    const { loading: defaultStrategyLoading } = useDefaultStrategy(
+        projectId,
+        environmentId,
+    );
     const shouldUseDefaultStrategy: boolean = JSON.parse(
         useQueryParams().get('defaultStrategy') || 'false',
     );
 
-    const [strategy, setStrategy] = useState<StrategyFormState>({
-        name: strategyName,
+    const { strategyDefinition, loading: strategyDefinitionLoading } =
+        useStrategy(strategyName);
+
+    const loading = defaultStrategyLoading || strategyDefinitionLoading;
+
+    return (
+        <FeatureStrategyCreateForm
+            key={loading ? 'loading' : 'loaded'}
+            loading={loading}
+            projectId={projectId}
+            featureId={featureId}
+            environmentId={environmentId}
+            strategyName={strategyName}
+            shouldUseDefaultStrategy={shouldUseDefaultStrategy}
+            strategyDefinition={strategyDefinition}
+        />
+    );
+};
+
+type FeatureStrategyCreateFormProps = {
+    loading: boolean;
+    projectId: string;
+    featureId: string;
+    environmentId: string;
+    strategyName: string;
+    shouldUseDefaultStrategy: boolean;
+    strategyDefinition?: IStrategy;
+};
+
+const FeatureStrategyCreateForm: FC<FeatureStrategyCreateFormProps> = ({
+    loading,
+    projectId,
+    featureId,
+    environmentId,
+    strategyName,
+    shouldUseDefaultStrategy,
+    strategyDefinition,
+}) => {
+    const singlePageStrategyForm = useUiFlag('singlePageStrategyForm');
+
+    const { strategy: defaultStrategy, defaultStrategyFallback } =
+        useDefaultStrategy(projectId, environmentId);
+    const [strategy, setStrategy] = useState<StrategyFormState>(() => {
+        if (shouldUseDefaultStrategy) {
+            const strategyTemplate = defaultStrategy || defaultStrategyFallback;
+            if (strategyTemplate.parameters?.groupId === '') {
+                return {
+                    ...strategyTemplate,
+                    parameters: {
+                        ...strategyTemplate.parameters,
+                        groupId: featureId,
+                    },
+                };
+            }
+            return strategyTemplate;
+        }
+        if (strategyDefinition) {
+            return createFeatureStrategy(
+                featureId,
+                strategyDefinition,
+                defaultStrategyFallback.parameters?.stickiness,
+            );
+        }
+        return { name: strategyName };
     });
 
-    const { strategyDefinition } = useStrategy(strategyName);
     const errors = useFormErrors();
 
-    const { addStrategyToFeature, loading } = useFeatureStrategyApi();
+    const { addStrategyToFeature, loading: saving } = useFeatureStrategyApi();
     const { addChange, loading: changeRequestLoading } = useChangeRequestApi();
     const { setToastData, setToastApiError } = useToast();
     const { uiConfig } = useUiConfig();
@@ -84,36 +146,6 @@ export const FeatureStrategyCreate = () => {
         strategyFormVersionProps(singlePageStrategyForm),
     );
     const trackCreateStrategy = useTracking(tracking);
-
-    useEffect(() => {
-        if (shouldUseDefaultStrategy) {
-            const strategyTemplate = defaultStrategy || defaultStrategyFallback;
-            if (strategyTemplate.parameters?.groupId === '' && featureId) {
-                setStrategy({
-                    ...strategyTemplate,
-                    parameters: {
-                        ...strategyTemplate.parameters,
-                        groupId: featureId,
-                    },
-                });
-            } else {
-                setStrategy(strategyTemplate);
-            }
-        } else if (strategyDefinition) {
-            setStrategy(
-                createFeatureStrategy(
-                    featureId,
-                    strategyDefinition,
-                    defaultStrategyFallback.parameters?.stickiness,
-                ),
-            );
-        }
-    }, [
-        featureId,
-        JSON.stringify(strategyDefinition),
-        JSON.stringify(defaultStrategy),
-        shouldUseDefaultStrategy,
-    ]);
 
     const onAddStrategy = async (payload: CreateFeatureStrategySchema) => {
         await addStrategyToFeature(
@@ -174,6 +206,7 @@ export const FeatureStrategyCreate = () => {
 
     return (
         <StrategyFormTemplate
+            loading={loading}
             formatApiCode={() =>
                 formatAddStrategyApiCode(
                     projectId,
@@ -191,7 +224,7 @@ export const FeatureStrategyCreate = () => {
                 environmentId={environmentId}
                 onSubmit={onSubmit}
                 tracking={tracking}
-                loading={loading || changeRequestLoading}
+                loading={saving || changeRequestLoading}
                 permission={CREATE_FEATURE_STRATEGY}
                 errors={errors}
                 changeRequestsEnabled={isChangeRequestConfigured(environmentId)}

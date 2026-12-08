@@ -14,6 +14,7 @@ import {
 import { FeatureStrategyEdit } from './FeatureStrategyEdit.tsx';
 import { FLEXIBLE_STRATEGY_STICKINESS_ID } from 'utils/testIds';
 import {
+    changeProjectSettingsInBackground,
     setupFeaturesEndpointWithBrokenStrategy,
     setupContextEndpoint,
     setupFeaturesEndpoint,
@@ -238,7 +239,11 @@ describe('NewFeatureStrategyEdit', () => {
             );
         });
 
-        it('should auto-correct missing strategy params without overwriting existing params', async () => {
+        it("should auto-correct missing strategy params with the project's defaults without overwriting existing params", async () => {
+            setupProjectEndpoint({
+                defaultStickiness: 'userId',
+                slow: true,
+            });
             setupFeaturesEndpointWithBrokenStrategy(featureName);
 
             render(
@@ -278,8 +283,20 @@ describe('NewFeatureStrategyEdit', () => {
                 FLEXIBLE_STRATEGY_STICKINESS_ID,
             );
             expect(
-                within(stickinessSelect).getByText('Default'),
+                within(stickinessSelect).getByText('userId'),
             ).toBeInTheDocument();
+        });
+
+        it('keeps what the user typed when the project settings change in the background', async () => {
+            setupFeaturesEndpointWithBrokenStrategy(featureName);
+            setupComponent();
+            fireEvent.change(await screen.findByLabelText('groupId'), {
+                target: { value: 'typed-group' },
+            });
+
+            await changeProjectSettingsInBackground();
+
+            expect(screen.getByLabelText('groupId')).toHaveValue('typed-group');
         });
 
         it('should not change variant names', async () => {

@@ -1,8 +1,49 @@
+import { act } from '@testing-library/react';
+import { delay, HttpResponse, http } from 'msw';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
 
 const server = testServerSetup();
 
-export const setupProjectEndpoint = () => {
+const serveProjectOverview = ({
+    defaultStickiness,
+    slow,
+}: {
+    defaultStickiness: string;
+    slow: boolean;
+}) => {
+    let markServed: () => void;
+    const served = new Promise<void>((resolve) => {
+        markServed = resolve;
+    });
+    server.use(
+        http.get('/api/admin/projects/default/overview', async () => {
+            if (slow) {
+                await delay();
+            }
+            markServed();
+            return HttpResponse.json({
+                environments: [
+                    {
+                        environment: 'development',
+                        enabled: true,
+                        type: 'development',
+                    },
+                ],
+                defaultStickiness,
+                name: 'default',
+            });
+        }),
+    );
+    return served;
+};
+
+export const setupProjectEndpoint = ({
+    defaultStickiness = 'default',
+    slow = false,
+}: {
+    defaultStickiness?: string;
+    slow?: boolean;
+} = {}) => {
     testServerRoute(server, '/api/admin/projects/default', {
         environments: [
             {
@@ -12,17 +53,16 @@ export const setupProjectEndpoint = () => {
             },
         ],
     });
-    testServerRoute(server, '/api/admin/projects/default/overview', {
-        environments: [
-            {
-                environment: 'development',
-                enabled: true,
-                type: 'development',
-            },
-        ],
-        defaultStickiness: 'default',
-        name: 'default',
+    serveProjectOverview({ defaultStickiness, slow });
+};
+
+export const changeProjectSettingsInBackground = async () => {
+    const served = serveProjectOverview({
+        defaultStickiness: 'userId',
+        slow: false,
     });
+    window.dispatchEvent(new Event('online'));
+    await act(() => served);
 };
 
 export const setupSegmentsEndpoint = () => {

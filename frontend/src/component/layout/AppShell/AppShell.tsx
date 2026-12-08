@@ -10,6 +10,7 @@ import { CommandBarDialog } from 'component/commandBar/CommandBarDialog';
 import { searchDocsTracking } from 'component/menu/Header/SearchDocs/searchDocsTracking';
 import { useUiFlag } from 'hooks/useUiFlag';
 import { DraftBanner } from 'component/changeRequest/DraftBanner/DraftBanner.tsx';
+import { useStickyHeightAbove } from 'component/common/Sticky/useStickyHeightAbove';
 import { SidebarContent } from './sidebar/SidebarContent.tsx';
 import { PageHeaderRow } from './header/PageHeaderRow.tsx';
 import { SwitchBackPopup } from './SwitchBackPopup.tsx';
@@ -29,13 +30,15 @@ const StyledRoot = styled('div')(({ theme }) => ({
     backgroundColor: theme.palette.appShell.background,
 }));
 
-const StyledDesktopSidebar = styled('div')({
+const StyledDesktopSidebar = styled('div', {
+    shouldForwardProp: (prop) => prop !== 'top',
+})<{ top: number }>(({ top }) => ({
     position: 'sticky',
-    top: 0,
-    height: '100vh',
+    top,
+    height: `calc(100vh - ${top}px)`,
     width: SIDEBAR_WIDTH,
     flex: 'none',
-});
+}));
 
 const StyledMainColumn = styled('div')({
     flex: 1,
@@ -72,6 +75,10 @@ export const AppShell: FC<{ children: ReactNode }> = ({ children }) => {
     const { key: locationKey } = useLocation();
     const [drawerOpenAt, setDrawerOpenAt] = useState<string | null>(null);
     const drawerOpen = drawerOpenAt === locationKey;
+    const [desktopSidebar, setDesktopSidebar] = useState<HTMLElement | null>(
+        null,
+    );
+    const stickyHeightAbove = useStickyHeightAbove(desktopSidebar);
 
     const sidebar = (
         <SidebarContent
@@ -107,7 +114,10 @@ export const AppShell: FC<{ children: ReactNode }> = ({ children }) => {
                                 {sidebar}
                             </Drawer>
                         ) : (
-                            <StyledDesktopSidebar>
+                            <StyledDesktopSidebar
+                                ref={setDesktopSidebar}
+                                top={stickyHeightAbove}
+                            >
                                 {sidebar}
                             </StyledDesktopSidebar>
                         )}

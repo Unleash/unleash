@@ -160,4 +160,52 @@ describe('StickyProvider component', () => {
         const topOffset = contextValues?.getTopOffset(refMockB);
         expect(topOffset).toBe(100);
     });
+
+    it('sums the heights of the sticky items that come before an element', () => {
+        let contextValues: IStickyContext | undefined;
+        const refFirst = { current: document.createElement('div') };
+        const refSecond = { current: document.createElement('div') };
+        const element = document.createElement('div');
+        const refAfter = { current: document.createElement('div') };
+        document
+            .createElement('div')
+            .append(
+                refFirst.current,
+                refSecond.current,
+                element,
+                refAfter.current,
+            );
+
+        refFirst.current.getBoundingClientRect = () => ({
+            ...defaultGetBoundingClientRect,
+            height: 100,
+        });
+        refSecond.current.getBoundingClientRect = () => ({
+            ...defaultGetBoundingClientRect,
+            height: 50,
+        });
+        refAfter.current.getBoundingClientRect = () => ({
+            ...defaultGetBoundingClientRect,
+            height: 200,
+        });
+
+        render(
+            <StickyProvider>
+                <StickyContext.Consumer>
+                    {(context) => {
+                        contextValues = context;
+                        return null;
+                    }}
+                </StickyContext.Consumer>
+            </StickyProvider>,
+        );
+
+        act(() => {
+            contextValues?.registerStickyItem(refFirst);
+            contextValues?.registerStickyItem(refSecond);
+            contextValues?.registerStickyItem(refAfter);
+        });
+
+        expect(contextValues?.getHeightAbove(element)).toBe(150);
+    });
 });

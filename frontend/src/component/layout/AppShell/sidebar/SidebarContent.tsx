@@ -38,28 +38,30 @@ import { sidebarSectionLabels } from './sidebarSectionLabels.ts';
 import { MyProjectsSection } from '../projects/MyProjectsSection.tsx';
 import { OpenedProjectSection } from '../projects/OpenedProjectSection.tsx';
 
-const StyledNav = styled('nav', {
-    shouldForwardProp: (prop) => prop !== 'withHeader',
-})<{ withHeader: boolean }>(({ theme, withHeader }) => ({
+const StyledNav = styled('nav')(({ theme }) => ({
     height: '100%',
+    display: 'flex',
+    flexDirection: 'column',
+    backgroundColor: theme.palette.appShell.sidebar,
+}));
+
+// The footer sits outside this area so it sticks to the viewport, even when a
+// non-sticky banner pushes the sidebar down.
+const StyledScrollArea = styled('div', {
+    shouldForwardProp: (prop) => prop !== 'withHeader',
+})<{ withHeader: boolean }>(({ withHeader }) => ({
+    flex: 1,
+    minHeight: 0,
     overflowY: 'auto',
     overscrollBehavior: 'none',
     scrollbarWidth: 'thin',
-    backgroundColor: theme.palette.appShell.sidebar,
-    // Keeps items focused with Tab from scrolling under the sticky logo and
-    // footer, so each value must exceed the height of what it clears.
+    // Keeps items focused with Tab from scrolling under the sticky logo, so
+    // the value must exceed the logo row's height.
     scrollPaddingTop: withHeader ? TOP_ROW_HEIGHT + 8 : 0,
-    scrollPaddingBottom: theme.spacing(10),
 }));
 
 const dividerColor = (theme: Theme, shown: boolean) =>
     shown ? theme.palette.divider : 'transparent';
-
-const StyledColumn = styled('div')({
-    minHeight: '100%',
-    display: 'flex',
-    flexDirection: 'column',
-});
 
 const StyledHeader = styled('div', {
     shouldForwardProp: (prop) => prop !== 'divided',
@@ -78,7 +80,6 @@ const StyledHeader = styled('div', {
 const StyledPanel = styled('div', {
     shouldForwardProp: (prop) => prop !== 'withHeader',
 })<{ withHeader: boolean }>(({ theme, withHeader }) => ({
-    flex: 1,
     padding: theme.spacing(1.5),
     paddingTop: withHeader ? 0 : theme.spacing(1.5),
 }));
@@ -89,6 +90,7 @@ const StyledFooter = styled('div', {
     position: 'sticky',
     bottom: 0,
     zIndex: 1,
+    flex: 'none',
     padding: theme.spacing(1, 1.5, 1.5),
     backgroundColor: theme.palette.appShell.sidebar,
     borderTop: `1px solid ${dividerColor(theme, divided)}`,
@@ -139,8 +141,9 @@ export const SidebarContent: FC<{
     const mode = choice ? choice.mode : getPageMode(pathname);
     const setMode = (next: SidebarMode) => setChoice({ mode: next, pathname });
     const navRef = useRef<HTMLElement>(null);
+    const scrollAreaRef = useRef<HTMLDivElement>(null);
     const showHeader = hasHeader(mode);
-    const contentHidden = useHiddenScrollContent(navRef);
+    const contentHidden = useHiddenScrollContent(scrollAreaRef);
 
     // Only manual switches move focus, not navigation. This runs after the
     // Settings menu returns focus to its button, so it wins.
@@ -150,8 +153,8 @@ export const SidebarContent: FC<{
     }, [choice]);
 
     return (
-        <StyledNav aria-label='Main' ref={navRef} withHeader={showHeader}>
-            <StyledColumn>
+        <StyledNav aria-label='Main' ref={navRef}>
+            <StyledScrollArea ref={scrollAreaRef} withHeader={showHeader}>
                 {showHeader ? (
                     <SidebarHeader divided={contentHidden.above} />
                 ) : null}
@@ -161,14 +164,14 @@ export const SidebarContent: FC<{
                     onSearch={onSearch}
                     onBack={() => setMode('app')}
                 />
-                <SidebarFooter
-                    divided={contentHidden.below}
-                    layout={layout}
-                    onSearchDocs={onSearchDocs}
-                    onConfigureWorkspace={() => setMode('workspace')}
-                    onAdminSettings={() => setMode('admin')}
-                />
-            </StyledColumn>
+            </StyledScrollArea>
+            <SidebarFooter
+                divided={contentHidden.below}
+                layout={layout}
+                onSearchDocs={onSearchDocs}
+                onConfigureWorkspace={() => setMode('workspace')}
+                onAdminSettings={() => setMode('admin')}
+            />
         </StyledNav>
     );
 };

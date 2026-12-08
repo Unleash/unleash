@@ -22,6 +22,7 @@ describe('Sticky component', () => {
             registerStickyItem: mockRegisterStickyItem,
             unregisterStickyItem: mockUnregisterStickyItem,
             getTopOffset: mockGetTopOffset,
+            getHeightAbove: () => 0,
             stickyItems: [],
         };
     });

@@ -100,6 +100,23 @@ export const StickyProvider = ({ children }: IStickyProviderProps) => {
         [stickyItems],
     );
 
+    // Lets an element sit below the sticky items without being added to them.
+    // Added items are stacked, so each one would push the items after it down
+    // by its height, which is wrong for something beside them, like a sidebar.
+    const getHeightAbove = useCallback(
+        (element: HTMLElement) =>
+            stickyItems.reduce((acc, { current }) => {
+                const isBefore =
+                    current &&
+                    current.compareDocumentPosition(element) &
+                        Node.DOCUMENT_POSITION_FOLLOWING;
+                return isBefore
+                    ? acc + current.getBoundingClientRect().height
+                    : acc;
+            }, 0),
+        [stickyItems],
+    );
+
     useEffect(() => {
         const resizeObserver = new ResizeObserver(() => {
             // We should recalculate top offsets whenever there's a resize
@@ -131,6 +148,7 @@ export const StickyProvider = ({ children }: IStickyProviderProps) => {
                 registerStickyItem,
                 unregisterStickyItem,
                 getTopOffset,
+                getHeightAbove,
             }}
         >
             {children}

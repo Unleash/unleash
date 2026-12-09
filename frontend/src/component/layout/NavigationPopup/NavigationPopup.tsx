@@ -55,8 +55,10 @@ const StyledActions = styled(Box)(({ theme }) => ({
 }));
 
 const StyledCloseButton = styled(IconButton)({
-    color: 'inherit',
     opacity: 0.8,
+    '&:hover': {
+        opacity: 1,
+    },
 });
 
 export const NavigationPopup: FC<{
@@ -89,6 +91,10 @@ export const NavigationPopup: FC<{
                 <StyledActions>{actions}</StyledActions>
             </StyledContent>
             <StyledCloseButton
+                // Must stay a prop. On hover the theme paints icon buttons in the
+                // same color as this popup's background, which hides the icon.
+                // Only the color prop opts out of that; color in styled() doesn't.
+                color='inherit'
                 size='small'
                 aria-label={dismissLabel}
                 onClick={onDismiss}

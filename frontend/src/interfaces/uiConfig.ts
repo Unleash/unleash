@@ -101,7 +101,6 @@ export type UiFlags = {
     helpMenuRelocationHint?: boolean;
     githubIntegration?: boolean;
     integrationParamKvpEditor?: boolean;
-    perFlagLifetime?: boolean;
     sessionTimeouts?: boolean;
     payloadSchemas?: boolean;
     singlePageStrategyForm?: boolean;

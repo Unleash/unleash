@@ -1007,10 +1007,6 @@ export class FeatureToggleService {
     }
 
     private async expectedLifetime(feature: FeatureToggleWithEnvironment) {
-        if (!this.flagResolver.isEnabled('perFlagLifetime')) {
-            return undefined;
-        }
-
         const lifetime = await this.featureToggleStore.getLifetime(
             feature.name,
         );

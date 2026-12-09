@@ -73,6 +73,7 @@ test('the modal posts the correct payload shape', async () => {
 
     const nameInput = await getNameInput();
     fireEvent.change(nameInput, { target: { value: 'my-flag' } });
+    fireEvent.click(await screen.findByRole('button', { name: 'Standard' }));
 
     const submit = await screen.findByRole('button', { name: 'Create flag' });
     fireEvent.click(submit);
@@ -84,6 +85,7 @@ test('the modal posts the correct payload shape', async () => {
         name: 'my-flag',
         description: '',
         impressionData: false,
+        lifetimeDays: 30,
     });
 });
 
@@ -119,11 +121,6 @@ test("the name field suggests the project's naming example", async () => {
 
 const setupNewFormApi = () => {
     setupBaseApi();
-    testServerRoute(server, '/api/admin/ui-config', {
-        resourceLimits: { featureFlags: 999 },
-        versionInfo: { current: { oss: 'version' } },
-        flags: { perFlagLifetime: true },
-    });
     testServerRoute(server, '/api/admin/feature-types', {
         types: [
             { id: 'release', name: 'Release', description: '' },

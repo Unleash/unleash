@@ -65,7 +65,6 @@ process.nextTick(async () => {
                         feedbackModuleDisplaySurvey: true,
                         feedbackModuleSubmitResponses: true,
                         playgroundFeatureEvaluation: true,
-                        perFlagLifetime: true,
                         slackAppAuthV2: true,
                         redactFeatureLabelInMetrics: true,
                         redactProjectLabelInMetrics: true,

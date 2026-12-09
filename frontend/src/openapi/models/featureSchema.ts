@@ -46,7 +46,7 @@ export interface FeatureSchema {
     /** The list of environments where the feature can be used */
     environments?: FeatureEnvironmentSchema[];
     /**
-     * The date the flag is expected to reach the end of its lifetime. `null` if the flag is permanent. This is an experimental field and may change.
+     * The date the flag is expected to reach the end of its lifetime. `null` if the flag is permanent.
      * @nullable
      */
     expectedLifetimeEndsAt?: string | null;
@@ -57,7 +57,7 @@ export interface FeatureSchema {
     /** Current lifecycle stage of the feature */
     lifecycle?: FeatureSchemaLifecycle;
     /**
-     * The lifetime of this flag in days. If the value is `0`, the flag is expected to be permanent. Absent when the flag uses the lifetime of its feature type. This is an experimental field and may change.
+     * The lifetime of this flag in days. If the value is `0`, the flag is expected to be permanent. Absent when the flag uses the lifetime of its feature type.
      * @minimum 0
      */
     lifetimeDays?: number;

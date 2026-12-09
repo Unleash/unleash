@@ -93,7 +93,6 @@ beforeAll(async () => {
             experimental: {
                 flags: {
                     strictSchemaValidation: true,
-                    perFlagLifetime: true,
                 },
             },
         },

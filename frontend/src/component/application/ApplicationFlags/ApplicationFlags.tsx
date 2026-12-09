@@ -1,17 +1,42 @@
 import { useMemo } from 'react';
 import { Alert, LinearProgress, styled, Typography } from '@mui/material';
+import { createColumnHelper, useReactTable } from '@tanstack/react-table';
+import { NumberParam, StringParam, withDefault } from 'use-query-params';
+import { Badge } from 'component/common/Badge/Badge';
+import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
 import { PageContent } from 'component/common/PageContent/PageContent';
 import { prettifyLargeNumber } from 'component/common/PrettifyLargeNumber/formatLargeNumber';
-import { TablePlaceholder } from 'component/common/Table';
+import { PaginatedTable, TablePlaceholder } from 'component/common/Table';
+import { LinkCell } from 'component/common/Table/cells/LinkCell/LinkCell';
+import { TextCell } from 'component/common/Table/cells/TextCell/TextCell';
 import { useApplicationEvaluations } from 'hooks/api/getters/useApplicationEvaluations/useApplicationEvaluations';
+import { useApplicationFlags } from 'hooks/api/getters/useApplicationFlags/useApplicationFlags';
 import { useEnvironments } from 'hooks/api/getters/useEnvironments/useEnvironments';
+import useLoading from 'hooks/useLoading';
+import { usePersistentTableState } from 'hooks/usePersistentTableState';
 import { useRequiredPathParam } from 'hooks/useRequiredPathParam';
+import { useTableState } from 'hooks/useTableState';
 import type { IEnvironment } from 'interfaces/environments';
 import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { formatUnknownError } from 'utils/formatUnknownError';
-import type { ApplicationEvaluationsSchema } from 'openapi';
+import { DEFAULT_PAGE_LIMIT } from 'utils/paginationConfig';
+import type {
+    ApplicationEvaluationsSchema,
+    ApplicationFlagsSchema,
+} from 'openapi';
+
+type Flag = ApplicationFlagsSchema['flags'][number];
+
+const HOUR = 60 * 60 * 1000;
 
 const formatCount = prettifyLargeNumber(1000, 1);
+
+const stateConfig = {
+    offset: withDefault(NumberParam, 0),
+    limit: withDefault(NumberParam, DEFAULT_PAGE_LIMIT),
+    sortBy: withDefault(StringParam, 'total'),
+    sortOrder: withDefault(StringParam, 'desc'),
+};
 
 const StyledHeader = styled('div')(({ theme }) => ({
     display: 'flex',
@@ -31,6 +56,58 @@ const StyledHeaderText = styled('div')(({ theme }) => ({
 
 const StyledMessage = styled('div')(({ theme }) => ({
     padding: theme.spacing(2, 4, 4),
+}));
+
+const StyledFlag = styled('div')(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    columnGap: theme.spacing(1),
+    paddingRight: theme.spacing(2),
+}));
+
+const StyledHeaderCell = styled('span')(({ theme }) => ({
+    display: 'inline-flex',
+    alignItems: 'center',
+    gap: theme.spacing(0.5),
+}));
+
+const StyledEvaluations = styled('div')(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(1.5),
+    color: theme.palette.text.secondary,
+    '& strong': {
+        color: theme.palette.text.primary,
+    },
+}));
+
+const StyledBar = styled(LinearProgress)(({ theme }) => ({
+    flexShrink: 0,
+    width: theme.spacing(12),
+    borderRadius: theme.shape.borderRadius,
+}));
+
+const StyledMuted = styled('span')(({ theme }) => ({
+    fontWeight: theme.typography.fontWeightRegular,
+    color: theme.palette.text.secondary,
+}));
+
+// starts the first column under the page content's title
+const StyledTable = styled('div')(({ theme }) => ({
+    [theme.breakpoints.up('md')]: {
+        '& th:first-of-type, & td:first-of-type': {
+            paddingLeft: theme.spacing(2),
+        },
+    },
+}));
+
+const StyledFootnote = styled(Typography)(({ theme }) => ({
+    padding: theme.spacing(2, 4),
+    borderTop: `1px solid ${theme.palette.divider}`,
+    [theme.breakpoints.down('md')]: {
+        padding: theme.spacing(2),
+    },
 }));
 
 // the environments the application reported evaluations in, in their usual
@@ -56,11 +133,139 @@ const evaluatedEnvironments = (
         );
 };
 
+// the data says in which hour, not when in that hour
+const lastReported = (lastSeenAt: string) => {
+    const hours = Math.floor((Date.now() - Date.parse(lastSeenAt)) / HOUR);
+    return hours < 1
+        ? 'Within the last hour'
+        : `Within the last ${hours + 1} hours`;
+};
+
+const columnHelper = createColumnHelper<Flag>();
+
+interface IFlagsTableProps {
+    appName: string;
+    environment: string;
+    tableState: {
+        offset: number;
+        limit: number;
+        sortBy: string;
+        sortOrder: string;
+    };
+    setTableState: (state: Record<string, unknown>) => void;
+}
+
+const FlagsTable = ({
+    appName,
+    environment,
+    tableState,
+    setTableState,
+}: IFlagsTableProps) => {
+    const { flags, total, loading, error } = useApplicationFlags(appName, {
+        ...tableState,
+        environment,
+    });
+    const columns = useMemo(
+        () => [
+            columnHelper.accessor('name', {
+                header: 'Flag',
+                cell: ({ row: { original: flag } }) => (
+                    <StyledFlag>
+                        <LinkCell
+                            title={flag.name}
+                            to={`/projects/${flag.project}/features/${flag.name}`}
+                        />
+                        <Badge>{flag.project}</Badge>
+                        {flag.archived ? <Badge>Archived</Badge> : null}
+                        {flag.stale ? (
+                            <Badge color='warning'>Stale</Badge>
+                        ) : null}
+                    </StyledFlag>
+                ),
+                meta: { width: '40%' },
+            }),
+            columnHelper.accessor(({ yes, no }) => yes + no, {
+                id: 'total',
+                header: () => (
+                    <StyledHeaderCell>
+                        Evaluations
+                        <StyledMuted>· returned enabled</StyledMuted>
+                        <HelpIcon
+                            size='16px'
+                            tooltip={`How often this application evaluated the flag in ${capitalizeFirst(environment)} in the last 24 hours, and how many of those evaluations returned enabled. These are evaluations, not users or requests, and not the flag's rollout percentage.`}
+                        />
+                    </StyledHeaderCell>
+                ),
+                cell: ({ row: { original: flag }, getValue }) => (
+                    <TextCell>
+                        <StyledEvaluations>
+                            <StyledBar
+                                aria-hidden
+                                variant='determinate'
+                                value={(flag.yes / getValue()) * 100}
+                            />
+                            <span>
+                                <strong>{flag.yes.toLocaleString()}</strong> of{' '}
+                                {getValue().toLocaleString()} enabled
+                            </span>
+                        </StyledEvaluations>
+                    </TextCell>
+                ),
+                meta: { width: '35%' },
+            }),
+            columnHelper.accessor('lastSeenAt', {
+                header: 'Last reported',
+                cell: ({ getValue }) => (
+                    <TextCell>{lastReported(getValue())}</TextCell>
+                ),
+            }),
+        ],
+        [environment],
+    );
+    const table = useReactTable(
+        useTableState({
+            tableState,
+            setTableState,
+            options: { columns, data: flags },
+        }),
+    );
+    const bodyLoadingRef = useLoading(loading);
+
+    return (
+        <>
+            <StyledTable ref={bodyLoadingRef}>
+                <PaginatedTable tableInstance={table} totalItems={total} />
+            </StyledTable>
+            {error ? (
+                <StyledMessage>
+                    <Alert severity='error'>
+                        Could not load the flags: {formatUnknownError(error)}
+                    </Alert>
+                </StyledMessage>
+            ) : null}
+            {!loading && !error && flags.length === 0 ? (
+                <StyledMessage>
+                    <TablePlaceholder>No flags to show.</TablePlaceholder>
+                </StyledMessage>
+            ) : null}
+            {!loading && !error ? (
+                <StyledFootnote variant='body2' color='text.secondary'>
+                    Only flags in projects you can access are shown.
+                </StyledFootnote>
+            ) : null}
+        </>
+    );
+};
+
 const environmentLabel = ({ name, count }: { name: string; count: number }) =>
     `${capitalizeFirst(name)} · ${formatCount(count)} ${count === 1 ? 'evaluation' : 'evaluations'}`;
 
 export const ApplicationFlags = () => {
     const appName = useRequiredPathParam('name');
+    const [tableState, setTableState] = usePersistentTableState(
+        `application-flags-table-${appName}`,
+        stateConfig,
+    );
     const {
         evaluations,
         loading: evaluationsLoading,
@@ -108,6 +313,14 @@ export const ApplicationFlags = () => {
                         {formatUnknownError(error)}
                     </Alert>
                 </StyledMessage>
+            ) : null}
+            {environment ? (
+                <FlagsTable
+                    appName={appName}
+                    environment={environment.name}
+                    tableState={tableState}
+                    setTableState={setTableState}
+                />
             ) : null}
             {!loading && !error && !environment ? (
                 <StyledMessage>

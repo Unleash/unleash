@@ -84,10 +84,10 @@ test('cancels with the picked reason and the optional details', async () => {
     );
     const dialog = await screen.findByRole('dialog');
     expect(
-        within(dialog).getByText(/Your subscription ends on December 5, 2026/),
+        within(dialog).getByText(/Your subscription ends on 12\/05\/2026/),
     ).toBeInTheDocument();
     expect(
-        within(dialog).getByText(/deleted after December 19, 2026/),
+        within(dialog).getByText(/deleted after 12\/19\/2026/),
     ).toBeInTheDocument();
     const confirm = within(dialog).getByRole('button', {
         name: 'Cancel subscription',
@@ -151,7 +151,7 @@ test('offers to resume a cancelled subscription', async () => {
     ).toBeInTheDocument();
     expect(
         screen.getByText(
-            /ends on December 5, 2026. The instance will be deleted after December 19, 2026/,
+            /ends on 12\/05\/2026. The instance will be deleted after 12\/19\/2026/,
         ),
     ).toBeInTheDocument();
     expect(

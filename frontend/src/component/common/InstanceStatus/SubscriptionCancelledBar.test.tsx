@@ -38,7 +38,7 @@ test('shows a cancelled subscription to every user, with Resume for admins', asy
     render(<InstanceStatus />, { permissions: [{ permission: ADMIN }] });
 
     expect(
-        await screen.findByText(/Access ends on December 5, 2026/),
+        await screen.findByText(/Access ends on 12\/05\/2026/),
     ).toBeInTheDocument();
     expect(
         screen.getByRole('button', { name: 'Resume subscription' }),
@@ -54,11 +54,9 @@ test('shows when an ended subscription will be deleted, instead of the trial pop
     render(<InstanceStatus />, { permissions: [{ permission: ADMIN }] });
 
     expect(
-        await screen.findByText(/ended on December 5, 2026/),
+        await screen.findByText(/ended on 12\/05\/2026/),
     ).toBeInTheDocument();
-    expect(
-        screen.getByText(/deleted after December 19, 2026/),
-    ).toBeInTheDocument();
+    expect(screen.getByText(/deleted after 12\/19\/2026/)).toBeInTheDocument();
     expect(
         screen.queryByText('Upgrade to continue using Unleash'),
     ).not.toBeInTheDocument();
@@ -91,5 +89,5 @@ test('keeps the trial popup for churned instances while the flag is off', async 
             screen.getByText('Upgrade to continue using Unleash'),
         ).toBeInTheDocument(),
     );
-    expect(screen.queryByText(/ended on December 5/)).not.toBeInTheDocument();
+    expect(screen.queryByText(/ended on 12\/05\/2026/)).not.toBeInTheDocument();
 });

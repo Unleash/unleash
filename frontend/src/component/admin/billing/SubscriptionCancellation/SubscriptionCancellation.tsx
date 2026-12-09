@@ -9,6 +9,7 @@ import { useDetailedInvoices } from 'hooks/api/getters/useDetailedInvoices/useDe
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
 import { useUiFlag } from 'hooks/useUiFlag';
 import { useLocationSettings } from 'hooks/useLocationSettings';
+import { formatDateYMD } from 'utils/formatDate';
 import useToast from 'hooks/useToast';
 import { InstanceState } from 'interfaces/instance';
 import { formatUnknownError } from 'utils/formatUnknownError';
@@ -57,11 +58,7 @@ const useSubscriptionCancellation = () => {
         onError: (error: unknown) =>
             setToastApiError(formatUnknownError(error)),
         formatDate: (date: Date | string) =>
-            new Date(date).toLocaleDateString(locationSettings.locale, {
-                day: 'numeric',
-                month: 'long',
-                year: 'numeric',
-            }),
+            formatDateYMD(date, locationSettings.locale),
     };
 };
 

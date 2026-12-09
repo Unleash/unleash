@@ -6,6 +6,7 @@ import { useNavigate } from 'react-router';
 import AccessContext from 'contexts/AccessContext';
 import { ADMIN } from 'component/providers/AccessProvider/permissions';
 import { useLocationSettings } from 'hooks/useLocationSettings';
+import { formatDateYMD } from 'utils/formatDate';
 import { type IInstanceStatus, InstanceState } from 'interfaces/instance';
 import { formatApiPath } from 'utils/formatPath';
 import { DELETION_DAYS_AFTER_ACCESS_ENDS } from 'component/admin/billing/SubscriptionCancellation/SubscriptionCancellation';
@@ -52,11 +53,7 @@ export const SubscriptionCancelledBar: FC<{
     const { state, subscriptionAccessEndsAt } = instanceStatus;
 
     const formatDate = (date: Date | string) =>
-        new Date(date).toLocaleDateString(locationSettings.locale, {
-            day: 'numeric',
-            month: 'long',
-            year: 'numeric',
-        });
+        formatDateYMD(date, locationSettings.locale);
 
     if (state === InstanceState.ACTIVE && subscriptionAccessEndsAt) {
         return (

@@ -1,12 +1,19 @@
-import { expect, test } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { beforeEach, expect, test } from 'vitest';
+import { screen, waitFor, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
 import { render } from 'utils/testRenderer';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
+import { ADMIN } from '@server/types/permissions';
 import { ApplicationFlags } from './ApplicationFlags.tsx';
 
 const server = testServerSetup();
+
+// the picked environment is remembered per application
+beforeEach(() => {
+    window.localStorage.clear();
+});
 
 const flag = (name: string, extra: object = {}) => ({
     name,
@@ -25,6 +32,17 @@ const evaluation = (environment: string, count: number) => ({
     count,
 });
 
+const token = (extra: object = {}) => ({
+    tokenName: 'checkout-production',
+    type: 'backend',
+    environment: 'production',
+    projects: ['dx'],
+    createdAt: '2026-11-17T10:00:00.000Z',
+    ...extra,
+});
+
+let tokensLoaded = false;
+
 const setup = ({
     evaluations = [
         evaluation('development', 44_000),
@@ -32,6 +50,7 @@ const setup = ({
         evaluation('production', 500_000),
     ],
     flags = { production: [flag('checkout')] } as Record<string, object[]>,
+    tokens = [] as object[],
 } = {}) => {
     testServerRoute(server, '/api/admin/ui-config', {});
     testServerRoute(server, '/api/admin/environments', {
@@ -43,7 +62,12 @@ const setup = ({
     testServerRoute(server, '/api/admin/client-metrics/applications/checkout', {
         evaluations,
     });
+    tokensLoaded = false;
     server.use(
+        http.get('/api/admin/api-tokens', () => {
+            tokensLoaded = true;
+            return HttpResponse.json({ tokens });
+        }),
         http.get(
             '/api/admin/metrics/applications/checkout/flags',
             ({ request }) => {
@@ -69,7 +93,10 @@ const renderTab = () =>
                 element={<ApplicationFlags />}
             />
         </Routes>,
-        { route: '/applications/checkout/flags' },
+        {
+            route: '/applications/checkout/flags',
+            permissions: [{ permission: ADMIN }],
+        },
     );
 
 const flagRow = async (name: string) =>
@@ -112,10 +139,31 @@ test('starts on production, with all its evaluations added up', async () => {
     renderTab();
 
     await flagRow('checkout');
-    screen.getByText('Production · 1.2M evaluations');
+    expect(
+        screen.getByRole('button', { name: 'Environment' }),
+    ).toHaveTextContent('Production · 1.2M evaluations');
 });
 
-test('starts on the first environment when none is production', async () => {
+test('shows another environment when it is picked', async () => {
+    setup({
+        flags: {
+            production: [flag('checkout')],
+            development: [flag('new-search')],
+        },
+    });
+    renderTab();
+
+    await flagRow('checkout');
+    await userEvent.click(screen.getByRole('button', { name: 'Environment' }));
+    await userEvent.click(
+        screen.getByRole('option', { name: 'Development · 44K evaluations' }),
+    );
+
+    await flagRow('new-search');
+    expect(screen.queryByText('checkout')).toBeNull();
+});
+
+test('names the environment without a switch when there is only one', async () => {
     setup({
         evaluations: [evaluation('development', 700)],
         flags: { development: [flag('new-search')] },
@@ -124,6 +172,7 @@ test('starts on the first environment when none is production', async () => {
 
     await flagRow('new-search');
     screen.getByText('Development · 700 evaluations');
+    expect(screen.queryByRole('button', { name: 'Environment' })).toBeNull();
 });
 
 test('says when nothing was evaluated', async () => {
@@ -131,7 +180,7 @@ test('says when nothing was evaluated', async () => {
     renderTab();
 
     await screen.findByText(/No flag evaluations in the last 24 hours/);
-    expect(screen.queryByText(/evaluations$/)).toBeNull();
+    expect(screen.queryByRole('button', { name: 'Environment' })).toBeNull();
 });
 
 test('says when the evaluations could not be loaded', async () => {
@@ -170,4 +219,53 @@ test('says when the flags could not be loaded', async () => {
 
     await screen.findByText(/Could not load the flags/);
     expect(screen.queryByText(/No flags to show/)).toBeNull();
+});
+
+test('points out a flag the linked tokens of the environment do not cover', async () => {
+    setup({
+        flags: {
+            production: [flag('checkout'), flag('audit', { project: 'sa' })],
+        },
+        tokens: [token()],
+    });
+    renderTab();
+
+    const audit = await flagRow('audit');
+    expect(
+        await within(audit).findByRole('link', {
+            name: 'Not covered by linked tokens',
+        }),
+    ).toHaveAttribute('href', '/applications/checkout/tokens');
+    expect(
+        within(await flagRow('checkout')).queryByText(
+            'Not covered by linked tokens',
+        ),
+    ).toBeNull();
+});
+
+test.each([
+    ['is for another environment', token({ environment: 'development' })],
+    ['has expired', token({ expiresAt: '2026-11-18T10:00:00.000Z' })],
+])('says nothing about coverage when the only linked token %s', async (_, linked) => {
+    setup({
+        flags: { production: [flag('audit', { project: 'sa' })] },
+        tokens: [linked],
+    });
+    renderTab();
+
+    await flagRow('audit');
+    await waitFor(() => expect(tokensLoaded).toBe(true));
+    expect(screen.queryByText('Not covered by linked tokens')).toBeNull();
+});
+
+test('counts every flag as covered by a linked token for all projects', async () => {
+    setup({
+        flags: { production: [flag('audit', { project: 'sa' })] },
+        tokens: [token(), token({ projects: ['*'] })],
+    });
+    renderTab();
+
+    await flagRow('audit');
+    await waitFor(() => expect(tokensLoaded).toBe(true));
+    expect(screen.queryByText('Not covered by linked tokens')).toBeNull();
 });

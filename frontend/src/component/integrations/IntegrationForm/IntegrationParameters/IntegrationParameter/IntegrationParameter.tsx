@@ -1,7 +1,7 @@
 import type { ChangeEventHandler, FC } from 'react';
 import { StyledAddonParameterContainer } from '../../IntegrationForm.styles';
 import type { AddonParameterSchema, AddonSchema } from 'openapi';
-import { IntegrationParameterTextField } from './IntegrationParameterTextField.tsx';
+import { IntegrationParameterTextField } from 'component/integrations/IntegrationFields/IntegrationParameterTextField';
 import { IntegrationParameterKeyValuePairs } from './IntegrationParameterKeyValuePairs.tsx';
 import { isKvpParam } from './KvpParameterUtils.ts';
 import { GithubAppNameRepoMap } from './GithubAppNameRepoMap.tsx';

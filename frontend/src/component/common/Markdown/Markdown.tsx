@@ -1,5 +1,5 @@
 import { Link } from '@mui/material';
-import type { AnchorHTMLAttributes, ComponentProps } from 'react';
+import type { AnchorHTMLAttributes, ComponentProps, ReactNode } from 'react';
 import ReactMarkdown from 'react-markdown';
 import { useNavigate } from 'react-router';
 
@@ -18,6 +18,24 @@ const LinkRenderer = ({
         </Link>
     );
 };
+
+interface IInlineParagraphProps {
+    children?: ReactNode;
+}
+
+const InlineParagraph = ({ children }: IInlineParagraphProps) => (
+    <>{children}</>
+);
+
+interface IInlineMarkdownProps {
+    children: string;
+}
+
+export const InlineMarkdown = ({ children }: IInlineMarkdownProps) => (
+    <ReactMarkdown components={{ a: LinkRenderer, p: InlineParagraph }}>
+        {children}
+    </ReactMarkdown>
+);
 
 type MarkdownProps = ComponentProps<typeof ReactMarkdown> & {
     className?: string;

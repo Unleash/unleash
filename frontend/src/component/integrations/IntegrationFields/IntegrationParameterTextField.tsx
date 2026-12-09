@@ -1,6 +1,6 @@
 import { Typography } from '@mui/material';
 import type { AddonParameterSchema, AddonSchema } from 'openapi';
-import type { ChangeEventHandler } from 'react';
+import type { ChangeEventHandler, ReactNode } from 'react';
 import { styled } from '@mui/material';
 import { Markdown } from 'component/common/Markdown/Markdown';
 import Input from 'component/common/Input/Input';
@@ -21,7 +21,8 @@ export interface IIntegrationParameterTextFieldProps {
     parametersErrors: Record<string, string>;
     definition: AddonParameterSchema;
     setParameterValue: (param: string) => ChangeEventHandler<HTMLInputElement>;
-    config: AddonSchema;
+    config: Pick<AddonSchema, 'parameters'>;
+    description?: ReactNode;
 }
 
 const StyledInput = styled(Input)({
@@ -33,6 +34,7 @@ export const IntegrationParameterTextField = ({
     config,
     parametersErrors,
     setParameterValue,
+    description,
 }: IIntegrationParameterTextFieldProps) => {
     const value = config.parameters[definition?.name] || '';
     const type = resolveType(
@@ -40,6 +42,9 @@ export const IntegrationParameterTextField = ({
         typeof value === 'string' ? value : '',
     );
     const error = parametersErrors[definition.name];
+    const parameterHelp = definition.description ? (
+        <Markdown>{definition.description}</Markdown>
+    ) : undefined;
 
     return (
         <StyledInput
@@ -68,11 +73,8 @@ export const IntegrationParameterTextField = ({
             value={typeof value === 'string' ? value : ''}
             error={Boolean(error)}
             onChange={setParameterValue(definition.name)}
-            helperText={
-                definition.description ? (
-                    <Markdown>{definition.description}</Markdown>
-                ) : undefined
-            }
+            description={description}
+            helperText={description ? error : parameterHelp}
         />
     );
 };

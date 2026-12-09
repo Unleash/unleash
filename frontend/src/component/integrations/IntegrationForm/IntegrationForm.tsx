@@ -28,7 +28,7 @@ import useToast from 'hooks/useToast';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import useProjects from 'hooks/api/getters/useProjects/useProjects';
 import { useEnvironments } from 'hooks/api/getters/useEnvironments/useEnvironments';
-import { IntegrationMultiSelector } from './IntegrationMultiSelector/IntegrationMultiSelector.tsx';
+import { IntegrationMultiSelector } from '../IntegrationFields/IntegrationMultiSelector/IntegrationMultiSelector.tsx';
 import FormTemplate, {
     type FormTemplateLayout,
 } from 'component/common/FormTemplate/FormTemplate';

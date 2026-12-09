@@ -82,7 +82,14 @@ const checkPermission =
                 )
                 .end();
         }
-        if (req.checkRbac && (await req.checkRbac(permissions))) {
+        let allowed: boolean;
+        try {
+            allowed =
+                Boolean(req.checkRbac) && (await req.checkRbac(permissions));
+        } catch (error) {
+            return next(error);
+        }
+        if (allowed) {
             return next();
         }
         return res.status(403).json(new PermissionError(permissions)).end();

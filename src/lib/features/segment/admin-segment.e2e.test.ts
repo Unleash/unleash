@@ -1455,6 +1455,31 @@ describe('updating a project segment', () => {
         });
     });
 
+    test('should authorize a hex segment id against the segment the route updates', async () => {
+        const project = await createProject();
+        const otherProject = await createProject();
+        await loginAsOwnerOf(project);
+        const segment = await createSegmentIn(otherProject);
+
+        await authApp.request
+            .put(`${SEGMENTS_BASE_PATH}/0x${segment.id.toString(16)}`)
+            .send({ name: segment.name, constraints: [], project })
+            .expect(403);
+
+        expect(await db.stores.segmentStore.get(segment.id)).toMatchObject({
+            project: otherProject,
+        });
+    });
+
+    test('should answer a segment id that is not an integer with bad request', async () => {
+        await loginAsOwnerOf(await createProject());
+
+        await authApp.request
+            .put(`${SEGMENTS_BASE_PATH}/not-a-number`)
+            .send({ name: randomId(), constraints: [] })
+            .expect(400);
+    });
+
     test('should not skip change requests when the project is left out', async () => {
         const project = await createProject();
         await db.stores.projectStore.addEnvironmentToProject(

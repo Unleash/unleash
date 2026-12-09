@@ -10,6 +10,9 @@ import type { IUnleashStores } from '../types/stores.js';
 import type User from '../types/user.js';
 import type { Request } from 'express';
 import { extractUserId } from '../util/index.js';
+import NotFoundError from '../error/notfound-error.js';
+import BadDataError from '../error/bad-data-error.js';
+import { parseIntegerParam } from '../util/parse-integer-param.js';
 
 export interface PermissionChecker {
     hasPermission(
@@ -124,12 +127,22 @@ const rbacMiddleware = (
                 permissionsArray.includes(UPDATE_PROJECT_SEGMENT) &&
                 params.id
             ) {
-                const { id } = params;
-                const segment = await segmentStore.get(id);
-                if (segment === undefined) {
-                    return false;
+                const id = parseIntegerParam(params.id);
+                if (id === undefined) {
+                    throw new BadDataError(
+                        'The segment id must be an integer.',
+                    );
                 }
-                projectId = segment.project;
+                try {
+                    const segment = await segmentStore.get(id);
+                    projectId = segment.project;
+                } catch (error) {
+                    // A missing segment is left to the route to answer with
+                    // 404, for users who pass the permission check below.
+                    if (!(error instanceof NotFoundError)) {
+                        throw error;
+                    }
+                }
             }
 
             return accessService.hasPermission(

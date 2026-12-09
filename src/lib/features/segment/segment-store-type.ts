@@ -3,6 +3,8 @@ import type { Store } from '../../types/stores/store.js';
 import type { IAuditUser } from '../../types/user.js';
 
 export interface ISegmentStore extends Store<ISegment, number> {
+    get(id: number): Promise<ISegment>;
+
     getAll(includeChangeRequestUsageData?: boolean): Promise<ISegment[]>;
 
     getByStrategy(strategyId: string): Promise<ISegment[]>;

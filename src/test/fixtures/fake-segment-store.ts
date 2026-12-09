@@ -1,3 +1,4 @@
+import NotFoundError from '../../lib/error/notfound-error.js';
 import type { ISegmentStore } from '../../lib/features/segment/segment-store-type.js';
 import type {
     IFeatureStrategySegment,
@@ -33,8 +34,14 @@ export default class FakeSegmentStore implements ISegmentStore {
         return false;
     }
 
-    async get(id: number): Promise<ISegment | undefined> {
-        return this.segments.find((segment) => segment.id === Number(id));
+    async get(id: number): Promise<ISegment> {
+        const segment = this.segments.find(
+            (segment) => segment.id === Number(id),
+        );
+        if (!segment) {
+            throw new NotFoundError(`No segment exists with ID "${id}"`);
+        }
+        return segment;
     }
 
     async getAll(): Promise<ISegment[]> {

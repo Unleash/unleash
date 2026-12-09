@@ -1,5 +1,6 @@
 import rbacMiddleware, { type PermissionChecker } from './rbac-middleware.js';
 import User from '../types/user.js';
+import BadDataError from '../error/bad-data-error.js';
 import * as perms from '../types/permissions.js';
 import type { IUnleashConfig } from '../types/option.js';
 import { createTestConfig } from '../../test/config/test-config.js';
@@ -506,10 +507,12 @@ const segmentUpdateRequest = async ({
     hasPermission,
     segmentProject,
     body,
+    id,
 }: {
     hasPermission: PermissionChecker['hasPermission'];
     segmentProject: string | undefined;
     body: object;
+    id?: string;
 }) => {
     const segment = await segmentStore.create(
         {
@@ -528,7 +531,7 @@ const segmentUpdateRequest = async ({
     );
     const req: any = {
         user,
-        params: { id: String(segment.id) },
+        params: { id: id ?? String(segment.id) },
         body,
     };
     middleware(req, undefined, () => {});
@@ -582,4 +585,76 @@ test('a user with the instance-wide update-segment permission can update a globa
     ]);
 
     expect(allowed).toBe(true);
+});
+
+test('a segment id that is not a number is rejected as bad data', async () => {
+    const req = await segmentUpdateRequest({
+        hasPermission: async () => true,
+        segmentProject: undefined,
+        body: {},
+        id: 'not-a-number',
+    });
+
+    await expect(
+        req.checkRbac([perms.UPDATE_SEGMENT, perms.UPDATE_PROJECT_SEGMENT]),
+    ).rejects.toThrow(BadDataError);
+});
+
+test('a user with permission is let through to the route for a segment that does not exist', async () => {
+    const req = await segmentUpdateRequest({
+        hasPermission: async (_user, permissions) =>
+            permissions.includes(perms.UPDATE_SEGMENT),
+        segmentProject: undefined,
+        body: {},
+        id: '9999',
+    });
+
+    const allowed = await req.checkRbac([
+        perms.UPDATE_SEGMENT,
+        perms.UPDATE_PROJECT_SEGMENT,
+    ]);
+
+    expect(allowed).toBe(true);
+});
+
+test('a user without permission is denied for a segment that does not exist', async () => {
+    const req = await segmentUpdateRequest({
+        hasPermission: async () => false,
+        segmentProject: undefined,
+        body: {},
+        id: '9999',
+    });
+
+    const allowed = await req.checkRbac([
+        perms.UPDATE_SEGMENT,
+        perms.UPDATE_PROJECT_SEGMENT,
+    ]);
+
+    expect(allowed).toBe(false);
+});
+
+test('a segment id in hex notation is authorized against the segment the route will update', async () => {
+    for (const project of ['allowed-project', 'other-project']) {
+        await segmentStore.create(
+            { name: project, constraints: [], project, createdAt: new Date() },
+            { username: 'creator' },
+        );
+    }
+    const middleware = rbacMiddleware(
+        config,
+        { featureToggleStore, segmentStore },
+        {
+            hasPermission: async (_user, _permissions, projectId) =>
+                projectId === 'allowed-project',
+        },
+    );
+    const req: any = { user, params: { id: '0x1' }, body: {} };
+    middleware(req, undefined, () => {});
+
+    const allowed = await req.checkRbac([
+        perms.UPDATE_SEGMENT,
+        perms.UPDATE_PROJECT_SEGMENT,
+    ]);
+
+    expect(allowed).toBe(false);
 });

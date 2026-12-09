@@ -6,7 +6,6 @@ import { App } from 'component/App';
 import { ScrollTop } from 'component/common/ScrollTop/ScrollTop';
 import { AccessProvider } from 'component/providers/AccessProvider/AccessProvider';
 import { basePath } from 'utils/formatPath';
-import { FeedbackCESProvider } from 'component/feedback/FeedbackCESContext/FeedbackCESProvider';
 import { AnnouncerProvider } from 'component/common/Announcer/AnnouncerProvider/AnnouncerProvider';
 import { InstanceStatus } from 'component/common/InstanceStatus/InstanceStatus';
 import { UIProviderContainer } from 'component/providers/UIProvider/UIProviderContainer';
@@ -67,16 +66,14 @@ export const ApplicationRoot = () => {
                                                             }
                                                         >
                                                             <FeedbackProvider>
-                                                                <FeedbackCESProvider>
-                                                                    <StickyProvider>
-                                                                        <HighlightProvider>
-                                                                            <InstanceStatus>
-                                                                                <ScrollTop />
-                                                                                <App />
-                                                                            </InstanceStatus>
-                                                                        </HighlightProvider>
-                                                                    </StickyProvider>
-                                                                </FeedbackCESProvider>
+                                                                <StickyProvider>
+                                                                    <HighlightProvider>
+                                                                        <InstanceStatus>
+                                                                            <ScrollTop />
+                                                                            <App />
+                                                                        </InstanceStatus>
+                                                                    </HighlightProvider>
+                                                                </StickyProvider>
                                                             </FeedbackProvider>
                                                         </ErrorBoundary>
                                                     </UnleashFlagProvider>

@@ -1,5 +1,4 @@
 import type React from 'react';
-import { useContext } from 'react';
 import { CreateButton } from 'component/common/CreateButton/CreateButton';
 import FormTemplate, {
     type FormTemplateLayout,
@@ -17,7 +16,6 @@ import { useNavigate } from 'react-router';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import { useSegmentForm } from '../hooks/useSegmentForm.ts';
 import { SegmentForm } from '../SegmentForm.tsx';
-import { feedbackCESContext } from 'component/feedback/FeedbackCESContext/FeedbackCESContext';
 import { segmentsDocsLink } from 'component/segments/SegmentDocs';
 import { useSegmentValuesCount } from 'component/segments/hooks/useSegmentValuesCount';
 import { SEGMENT_CREATE_BTN_ID } from 'utils/testIds';
@@ -36,7 +34,6 @@ export const CreateSegment = ({ layout }: ICreateSegmentProps) => {
     const projectId = useOptionalPathParam('projectId');
     const { uiConfig } = useUiConfig();
     const { setToastData, setToastApiError } = useToast();
-    const { showFeedbackCES } = useContext(feedbackCESContext);
     const navigate = useNavigate();
     const { createSegment, loading } = useSegmentsApi();
     const { refetchSegments } = useSegments();
@@ -92,11 +89,6 @@ export const CreateSegment = ({ layout }: ICreateSegmentProps) => {
             setToastData({
                 text: 'Segment created',
                 type: 'success',
-            });
-            showFeedbackCES({
-                title: 'How easy was it to create a segment?',
-                text: 'Please help us understand how we can improve segments',
-                path: '/segments/create',
             });
         } catch (error: unknown) {
             setToastApiError(formatUnknownError(error));

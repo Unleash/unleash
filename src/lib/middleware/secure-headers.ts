@@ -120,7 +120,6 @@ const secureHeaders: (config: IUnleashConfig) => RequestHandler = (config) => {
                         'p6vyurbgg0-3.algolianet.com',
                         'fai.buildwithfern.com',
                         'gravatar.com',
-                        'europe-west3-metrics-304612.cloudfunctions.net',
                         'app.unleash-hosted.com',
                         '*.app.unleash-hosted.com',
                         'hosted.edge.getunleash.io',

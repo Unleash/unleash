@@ -15,6 +15,7 @@ import {
 } from 'component/onboarding/floatingChecklist/onboardingChecklistTestServer.ts';
 import { mockPendingAccessRequest } from 'component/admin/users/AccessRequestsNotifications/accessRequestsTestServer.ts';
 import { mockDraftInDefaultProject } from 'component/changeRequest/DraftBanner/draftBannerTestServer.ts';
+import { enableNewNavigation } from 'utils/testNewNavigation';
 import { AppShell } from './AppShell.tsx';
 
 vi.mock('component/menu/Header/SearchDocs/SearchDocs.tsx', () => ({
@@ -45,6 +46,7 @@ afterEach(() => {
 
 beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
     resizeScreen(DESKTOP);
 });
 
@@ -1103,6 +1105,32 @@ test('keeps the navigation drawer open when switching to the workspace configura
             name: 'Configure workspace',
         }),
     ).toBeVisible();
+});
+
+test('points to the menu button after the switch back popup is dismissed on small screens, until the drawer is opened', async () => {
+    testServerRoute(server, '/api/admin/ui-config', {
+        flags: { improvedSidebarNavigation: true },
+    });
+    enableNewNavigation();
+    resizeScreen(SMALL_SCREEN);
+    render(<AppShell>content</AppShell>);
+    const menuHint = () =>
+        screen.queryByText(
+            'You can switch between the new and the old navigation from the settings menu anytime',
+        );
+
+    await userEvent.click(
+        await screen.findByRole('button', {
+            name: 'Dismiss switch back popup',
+        }),
+    );
+    await waitFor(() => expect(menuHint()).toBeInTheDocument());
+
+    await userEvent.click(
+        screen.getByRole('button', { name: 'Open navigation' }),
+    );
+
+    await waitFor(() => expect(menuHint()).not.toBeInTheDocument());
 });
 
 test('shows the sidebar without a menu button on large screens', () => {

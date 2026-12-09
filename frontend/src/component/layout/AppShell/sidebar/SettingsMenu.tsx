@@ -180,7 +180,10 @@ export const SettingsMenu: FC<{
             <NavigationMenuHint
                 anchorEl={layout === 'docked' ? buttonEl : null}
                 placement='right-end'
-            />
+            >
+                You can switch between the new and the old navigation from here
+                anytime
+            </NavigationMenuHint>
             <Menu
                 id={menuId}
                 anchorEl={anchorEl}

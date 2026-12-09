@@ -51,7 +51,10 @@ export const UserProfile = ({ profile }: IUserProfileProps) => {
                 />
                 {showProfile ? <ExpandLessIcon /> : <ExpandMoreIcon />}
             </Button>
-            <NavigationMenuHint anchorEl={buttonEl} placement='bottom-end' />
+            <NavigationMenuHint anchorEl={buttonEl} placement='bottom-end'>
+                You can switch between the new and the old navigation from here
+                anytime
+            </NavigationMenuHint>
 
             <UserProfileContent
                 id={modalId}

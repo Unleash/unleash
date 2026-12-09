@@ -1,4 +1,4 @@
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import type { PopperPlacementType } from '@mui/material';
 import { MenuHint } from 'component/common/MenuHint/MenuHint';
 import { useNewNavigation } from 'hooks/useNewNavigation';
@@ -6,7 +6,8 @@ import { useNewNavigation } from 'hooks/useNewNavigation';
 export const NavigationMenuHint: FC<{
     anchorEl: HTMLElement | null;
     placement: PopperPlacementType;
-}> = ({ anchorEl, placement }) => {
+    children: ReactNode;
+}> = ({ anchorEl, placement, children }) => {
     const { showMenuHint, dismissMenuHint } = useNewNavigation();
 
     return (
@@ -16,8 +17,7 @@ export const NavigationMenuHint: FC<{
             placement={placement}
             onClose={dismissMenuHint}
         >
-            You can switch between the new and the old navigation from here
-            anytime
+            {children}
         </MenuHint>
     );
 };

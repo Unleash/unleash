@@ -63,7 +63,7 @@ const HintArrow = styled('span', {
     };
 });
 
-interface HelpMenuHintProps {
+interface MenuHintProps {
     open: boolean;
     anchorEl: HTMLElement | null;
     placement: PopperPlacementType;
@@ -71,13 +71,13 @@ interface HelpMenuHintProps {
     children: React.ReactNode;
 }
 
-export const HelpMenuHint = ({
+export const MenuHint = ({
     open,
     anchorEl,
     placement,
     onClose,
     children,
-}: HelpMenuHintProps) => {
+}: MenuHintProps) => {
     const [arrowEl, setArrowEl] = useState<HTMLSpanElement | null>(null);
     const modifiers = useMemo(
         () => [

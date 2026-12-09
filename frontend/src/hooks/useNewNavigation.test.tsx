@@ -45,6 +45,8 @@ const NewNavigationControls = () => {
         dismissOptInPopup,
         showSwitchBackPopup,
         dismissSwitchBackPopup,
+        showMenuHint,
+        dismissMenuHint,
     } = useNewNavigation();
 
     return (
@@ -54,8 +56,12 @@ const NewNavigationControls = () => {
             <span>
                 switch-back popup: {showSwitchBackPopup ? 'shown' : 'hidden'}
             </span>
+            <span>menu hint: {showMenuHint ? 'shown' : 'hidden'}</span>
             <button type='button' onClick={() => setEnabled(true)}>
                 opt in
+            </button>
+            <button type='button' onClick={() => setEnabled(false)}>
+                opt out
             </button>
             <button type='button' onClick={postponeOptInPopup}>
                 postpone opt in
@@ -65,6 +71,9 @@ const NewNavigationControls = () => {
             </button>
             <button type='button' onClick={dismissSwitchBackPopup}>
                 dismiss switch back
+            </button>
+            <button type='button' onClick={dismissMenuHint}>
+                dismiss menu hint
             </button>
         </>
     );
@@ -164,6 +173,53 @@ describe('useNewNavigation', () => {
                 },
             ]),
         );
+    });
+
+    it('hides the menu hint once it is dismissed', async () => {
+        setFlags();
+        render(<NewNavigationControls />);
+
+        await screen.findByText('opt-in popup: shown');
+        await userEvent.click(
+            screen.getByRole('button', { name: 'dismiss opt in' }),
+        );
+        await screen.findByText('menu hint: shown');
+        await userEvent.click(
+            screen.getByRole('button', { name: 'dismiss menu hint' }),
+        );
+
+        await screen.findByText('menu hint: hidden');
+    });
+
+    it('hides the menu hint once the navigation changes', async () => {
+        setFlags();
+        render(<NewNavigationControls />);
+
+        await screen.findByText('opt-in popup: shown');
+        await userEvent.click(
+            screen.getByRole('button', { name: 'dismiss opt in' }),
+        );
+        await screen.findByText('menu hint: shown');
+        await userEvent.click(screen.getByRole('button', { name: 'opt in' }));
+
+        await screen.findByText('navigation: new');
+        expect(screen.getByText('menu hint: hidden')).toBeInTheDocument();
+    });
+
+    it('keeps the switch-back popup hidden after switching back', async () => {
+        setFlags();
+        setLocalStorageItem(toLocalStorageName(newNavigation.optIn.key), true);
+        render(<NewNavigationControls />);
+
+        await screen.findByText('switch-back popup: shown');
+        await userEvent.click(screen.getByRole('button', { name: 'opt out' }));
+        await screen.findByText('navigation: classic');
+        await userEvent.click(screen.getByRole('button', { name: 'opt in' }));
+
+        await screen.findByText('navigation: new');
+        expect(
+            screen.getByText('switch-back popup: hidden'),
+        ).toBeInTheDocument();
     });
 
     it('keeps the opt-in only in local storage when user settings are off', async () => {

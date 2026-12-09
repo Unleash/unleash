@@ -23,7 +23,7 @@ import RocketLaunchOutlinedIcon from '@mui/icons-material/RocketLaunchOutlined';
 import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import LearningLabIcon from 'assets/icons/menu/learning-lab.svg?react';
-import { HelpMenuHint } from './HelpMenuHint.tsx';
+import { MenuHint } from 'component/common/MenuHint/MenuHint';
 import { HelpMenuAnnouncement } from './HelpMenuAnnouncement.tsx';
 import { useHelpButtonHint } from './HelpButtonHintContext.tsx';
 import {
@@ -462,15 +462,15 @@ export const HelpResources = (props: HelpResourcesProps) => {
                 onDismiss={dismissHelpButtonHint}
                 onClose={closeHelpButtonHint}
             />
-            <HelpMenuHint
+            <MenuHint
                 open={activeHint === 'get-started'}
                 anchorEl={buttonEl}
                 placement={placement}
                 onClose={dismissHelpButtonHint}
             >
                 You can reopen the Get started checklist from here anytime
-            </HelpMenuHint>
-            <HelpMenuHint
+            </MenuHint>
+            <MenuHint
                 open={activeHint === 'intro-closed'}
                 anchorEl={buttonEl}
                 placement={placement}
@@ -478,7 +478,7 @@ export const HelpResources = (props: HelpResourcesProps) => {
             >
                 You can restart the <IntroHintIcon /> Unleash Intro from here
                 anytime
-            </HelpMenuHint>
+            </MenuHint>
             <StyledMenu
                 anchorEl={anchorEl}
                 open={open}

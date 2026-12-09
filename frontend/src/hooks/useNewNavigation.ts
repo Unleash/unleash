@@ -44,9 +44,7 @@ const storedFlag = (setting: BooleanSetting) => ({
     },
 });
 
-type StoredFlag = ReturnType<typeof storedFlag>;
-
-const useStoredFlag = (flag: StoredFlag) =>
+const useFlag = (flag: { read: () => boolean }) =>
     useSyncExternalStore(subscribe, flag.read);
 
 const { newNavigation } = serverBackedSettings;
@@ -57,18 +55,21 @@ const storedSwitchBackPopupDismissed = storedFlag(
     newNavigation.switchBackPopupDismissed,
 );
 
-// "Later" hides the opt-in popup only until the browser session ends, so it
-// lives in sessionStorage instead of the local storage or backend settings
-const OPT_IN_POPUP_POSTPONED_KEY = `${basePath}:new-navigation-popup-postponed:sessionStorage`;
-
-const storedOptInPopupPostponed = {
-    read: () =>
-        getSessionStorageItem<boolean>(OPT_IN_POPUP_POSTPONED_KEY) === true,
-    set: () => {
-        setSessionStorageItem(OPT_IN_POPUP_POSTPONED_KEY, true);
-        notify();
-    },
+// These flags only last until the browser session ends, so they live in
+// sessionStorage instead of the local storage or backend settings
+const sessionFlag = (key: string) => {
+    const storageKey = `${basePath}:${key}:sessionStorage`;
+    return {
+        read: () => getSessionStorageItem<boolean>(storageKey) === true,
+        set: (value: boolean) => {
+            setSessionStorageItem(storageKey, value);
+            notify();
+        },
+    };
 };
+
+const storedOptInPopupPostponed = sessionFlag('new-navigation-popup-postponed');
+const storedMenuHintPending = sessionFlag('new-navigation-menu-hint');
 
 export const setNewNavigationEnabled = (
     enabled: boolean,
@@ -76,7 +77,10 @@ export const setNewNavigationEnabled = (
 ) => {
     if (enabled) {
         storedOptInPopupDismissed.set(true, options);
+    } else {
+        storedSwitchBackPopupDismissed.set(true, options);
     }
+    storedMenuHintPending.set(false);
     storedOptIn.set(enabled, options);
 };
 
@@ -85,15 +89,11 @@ type NewNavigationState = 'unavailable' | 'classic' | 'new';
 export const useNewNavigation = () => {
     const available = Boolean(useUiFlag('improvedSidebarNavigation'));
     const isServerBacked = Boolean(useUiFlag('userSettings'));
-    const optedIn = useStoredFlag(storedOptIn);
-    const optInPopupDismissed = useStoredFlag(storedOptInPopupDismissed);
-    const switchBackPopupDismissed = useStoredFlag(
-        storedSwitchBackPopupDismissed,
-    );
-    const optInPopupPostponed = useSyncExternalStore(
-        subscribe,
-        storedOptInPopupPostponed.read,
-    );
+    const optedIn = useFlag(storedOptIn);
+    const optInPopupDismissed = useFlag(storedOptInPopupDismissed);
+    const switchBackPopupDismissed = useFlag(storedSwitchBackPopupDismissed);
+    const optInPopupPostponed = useFlag(storedOptInPopupPostponed);
+    const menuHintPending = useFlag(storedMenuHintPending);
 
     const navigation: NewNavigationState = !available
         ? 'unavailable'
@@ -109,11 +109,17 @@ export const useNewNavigation = () => {
             navigation === 'classic' &&
             !optInPopupDismissed &&
             !optInPopupPostponed,
-        postponeOptInPopup: storedOptInPopupPostponed.set,
-        dismissOptInPopup: () =>
-            storedOptInPopupDismissed.set(true, { isServerBacked }),
+        postponeOptInPopup: () => storedOptInPopupPostponed.set(true),
+        dismissOptInPopup: () => {
+            storedOptInPopupDismissed.set(true, { isServerBacked });
+            storedMenuHintPending.set(true);
+        },
         showSwitchBackPopup: navigation === 'new' && !switchBackPopupDismissed,
-        dismissSwitchBackPopup: () =>
-            storedSwitchBackPopupDismissed.set(true, { isServerBacked }),
+        dismissSwitchBackPopup: () => {
+            storedSwitchBackPopupDismissed.set(true, { isServerBacked });
+            storedMenuHintPending.set(true);
+        },
+        showMenuHint: navigation !== 'unavailable' && menuHintPending,
+        dismissMenuHint: () => storedMenuHintPending.set(false),
     };
 };

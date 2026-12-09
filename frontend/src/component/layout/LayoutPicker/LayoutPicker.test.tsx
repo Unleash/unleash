@@ -197,6 +197,41 @@ test('closes the new navigation popup when postponed', async () => {
     expect(popup).not.toBeInTheDocument();
 });
 
+const menuHint = () =>
+    screen.queryByText(
+        'You can switch between the new and the old navigation from here anytime',
+    );
+
+test('points to the profile menu after the new navigation popup is dismissed, until the menu is opened', async () => {
+    setupNewNavigationAvailable();
+    render(<LayoutPicker>content</LayoutPicker>);
+
+    await userEvent.click(
+        within(await newNavigationPopup()).getByRole('button', {
+            name: 'Dismiss new navigation popup',
+        }),
+    );
+    await waitFor(() => expect(menuHint()).toBeInTheDocument());
+
+    await userEvent.click(screen.getByTestId(HEADER_USER_AVATAR));
+
+    await waitFor(() => expect(menuHint()).not.toBeInTheDocument());
+});
+
+test('points to the settings menu after the switch back popup is dismissed', async () => {
+    setupNewNavigationAvailable();
+    enableNewNavigation();
+    render(<LayoutPicker>content</LayoutPicker>);
+
+    await userEvent.click(
+        within(await switchBackPopup()).getByRole('button', {
+            name: 'Dismiss switch back popup',
+        }),
+    );
+
+    await waitFor(() => expect(menuHint()).toBeInTheDocument());
+});
+
 test('switches back to the classic navigation from the switch back popup', async () => {
     setupNewNavigationAvailable();
     enableNewNavigation();

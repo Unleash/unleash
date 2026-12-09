@@ -6,6 +6,7 @@ import { UserAvatar } from 'component/common/UserAvatar/UserAvatar';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
 import ExpandLessIcon from '@mui/icons-material/ExpandLess';
 import { HEADER_USER_AVATAR } from 'utils/testIds';
+import { NavigationMenuHint } from 'component/layout/NavigationMenuHint/NavigationMenuHint';
 
 const StyledProfileContainer = styled('div')(({ theme }) => ({
     position: 'relative',
@@ -25,12 +26,14 @@ const StyledUserAvatar = styled(UserAvatar)(({ theme }) => ({
 
 export const UserProfile = ({ profile }: IUserProfileProps) => {
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+    const [buttonEl, setButtonEl] = useState<HTMLButtonElement | null>(null);
     const showProfile = Boolean(anchorEl);
     const modalId = useId();
 
     return (
         <StyledProfileContainer>
             <Button
+                ref={setButtonEl}
                 sx={{
                     display: 'flex',
                     alignItems: 'center',
@@ -48,6 +51,7 @@ export const UserProfile = ({ profile }: IUserProfileProps) => {
                 />
                 {showProfile ? <ExpandLessIcon /> : <ExpandMoreIcon />}
             </Button>
+            <NavigationMenuHint anchorEl={buttonEl} placement='bottom-end' />
 
             <UserProfileContent
                 id={modalId}

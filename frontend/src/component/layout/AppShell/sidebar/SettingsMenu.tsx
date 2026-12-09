@@ -34,6 +34,7 @@ import {
 } from './SidebarItem.styles.ts';
 import { SidebarMenuButton } from './SidebarMenuButton.tsx';
 import { sidebarSectionLabels } from './sidebarSectionLabels.ts';
+import { NavigationMenuHint } from 'component/layout/NavigationMenuHint/NavigationMenuHint';
 
 const menuPaperSx = (theme: Theme) => ({
     padding: theme.spacing(0.75),
@@ -158,6 +159,7 @@ export const SettingsMenu: FC<{
     const { user } = useAuthUser();
     const { isAdmin } = useContext(AccessContext);
     const [anchorEl, setAnchorEl] = useState<HTMLElement | null>(null);
+    const [buttonEl, setButtonEl] = useState<HTMLButtonElement | null>(null);
     const menuId = useId();
     const open = Boolean(anchorEl);
     const close = () => setAnchorEl(null);
@@ -167,12 +169,17 @@ export const SettingsMenu: FC<{
     return (
         <>
             <SidebarMenuButton
+                ref={setButtonEl}
                 icon={<SettingsOutlinedIcon />}
                 label='Settings'
                 badge={<SidebarPendingAccessRequestsIndicator />}
                 open={open}
                 menuId={menuId}
                 onClick={(event) => setAnchorEl(event.currentTarget)}
+            />
+            <NavigationMenuHint
+                anchorEl={layout === 'docked' ? buttonEl : null}
+                placement='right-end'
             />
             <Menu
                 id={menuId}

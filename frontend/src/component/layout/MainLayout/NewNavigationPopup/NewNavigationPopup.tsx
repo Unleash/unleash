@@ -4,8 +4,12 @@ import { useNewNavigation } from 'hooks/useNewNavigation';
 import { NavigationPopup } from '../../NavigationPopup/NavigationPopup.tsx';
 
 export const NewNavigationPopup = () => {
-    const { showOptInPopup, dismissOptInPopup, setEnabled } =
-        useNewNavigation();
+    const {
+        showOptInPopup,
+        postponeOptInPopup,
+        dismissOptInPopup,
+        setEnabled,
+    } = useNewNavigation();
 
     if (!showOptInPopup) {
         return null;
@@ -18,9 +22,17 @@ export const NewNavigationPopup = () => {
             title='New navigation available'
             description='Simpler navigation and room for new features. You can switch back any time.'
             actions={
-                <Button variant='contained' onClick={() => setEnabled(true)}>
-                    Try it now
-                </Button>
+                <>
+                    <Button
+                        variant='contained'
+                        onClick={() => setEnabled(true)}
+                    >
+                        Try it now
+                    </Button>
+                    <Button color='inherit' onClick={postponeOptInPopup}>
+                        Later
+                    </Button>
+                </>
             }
             dismissLabel='Dismiss new navigation popup'
             onDismiss={dismissOptInPopup}

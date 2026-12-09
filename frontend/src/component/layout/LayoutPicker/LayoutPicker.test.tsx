@@ -13,6 +13,7 @@ const server = testServerSetup();
 
 beforeEach(() => {
     localStorage.clear();
+    sessionStorage.clear();
 });
 
 test('records visited pages in the new navigation', async () => {
@@ -184,6 +185,16 @@ test('keeps the new navigation popup closed after a reload once dismissed', asyn
             hidden: true,
         }),
     ).not.toBeInTheDocument();
+});
+
+test('closes the new navigation popup when postponed', async () => {
+    setupNewNavigationAvailable();
+    render(<LayoutPicker>content</LayoutPicker>);
+    const popup = await newNavigationPopup();
+
+    await userEvent.click(within(popup).getByRole('button', { name: 'Later' }));
+
+    expect(popup).not.toBeInTheDocument();
 });
 
 test('switches back to the classic navigation from the switch back popup', async () => {

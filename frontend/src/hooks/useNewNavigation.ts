@@ -5,7 +5,12 @@ import {
     type ServerBackedOption,
 } from 'utils/createUserSetting';
 import { toLocalStorageName } from 'utils/localStorageName';
-import { getLocalStorageItem } from 'utils/storage';
+import { basePath } from 'utils/formatPath';
+import {
+    getLocalStorageItem,
+    getSessionStorageItem,
+    setSessionStorageItem,
+} from 'utils/storage';
 import { serverBackedSettings } from 'component/userSettings/serverBackedKeys';
 
 const listeners = new Set<() => void>();
@@ -52,6 +57,19 @@ const storedSwitchBackPopupDismissed = storedFlag(
     newNavigation.switchBackPopupDismissed,
 );
 
+// "Later" hides the opt-in popup only until the browser session ends, so it
+// lives in sessionStorage instead of the local storage or backend settings
+const OPT_IN_POPUP_POSTPONED_KEY = `${basePath}:new-navigation-popup-postponed:sessionStorage`;
+
+const storedOptInPopupPostponed = {
+    read: () =>
+        getSessionStorageItem<boolean>(OPT_IN_POPUP_POSTPONED_KEY) === true,
+    set: () => {
+        setSessionStorageItem(OPT_IN_POPUP_POSTPONED_KEY, true);
+        notify();
+    },
+};
+
 export const setNewNavigationEnabled = (
     enabled: boolean,
     options: ServerBackedOption,
@@ -72,6 +90,10 @@ export const useNewNavigation = () => {
     const switchBackPopupDismissed = useStoredFlag(
         storedSwitchBackPopupDismissed,
     );
+    const optInPopupPostponed = useSyncExternalStore(
+        subscribe,
+        storedOptInPopupPostponed.read,
+    );
 
     const navigation: NewNavigationState = !available
         ? 'unavailable'
@@ -83,7 +105,11 @@ export const useNewNavigation = () => {
         navigation,
         setEnabled: (enabled: boolean) =>
             setNewNavigationEnabled(enabled, { isServerBacked }),
-        showOptInPopup: navigation === 'classic' && !optInPopupDismissed,
+        showOptInPopup:
+            navigation === 'classic' &&
+            !optInPopupDismissed &&
+            !optInPopupPostponed,
+        postponeOptInPopup: storedOptInPopupPostponed.set,
         dismissOptInPopup: () =>
             storedOptInPopupDismissed.set(true, { isServerBacked }),
         showSwitchBackPopup: navigation === 'new' && !switchBackPopupDismissed,

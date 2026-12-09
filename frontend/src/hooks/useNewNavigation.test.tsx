@@ -41,6 +41,7 @@ const NewNavigationControls = () => {
         navigation,
         setEnabled,
         showOptInPopup,
+        postponeOptInPopup,
         dismissOptInPopup,
         showSwitchBackPopup,
         dismissSwitchBackPopup,
@@ -56,6 +57,9 @@ const NewNavigationControls = () => {
             <button type='button' onClick={() => setEnabled(true)}>
                 opt in
             </button>
+            <button type='button' onClick={postponeOptInPopup}>
+                postpone opt in
+            </button>
             <button type='button' onClick={dismissOptInPopup}>
                 dismiss opt in
             </button>
@@ -69,6 +73,7 @@ const NewNavigationControls = () => {
 describe('useNewNavigation', () => {
     beforeEach(() => {
         window.localStorage.clear();
+        window.sessionStorage.clear();
     });
 
     it('uses the new navigation when the opt-in is stored', async () => {
@@ -115,6 +120,27 @@ describe('useNewNavigation', () => {
                 { [newNavigation.optInPopupDismissed.key]: { value: true } },
             ]),
         );
+    });
+
+    it('hides a postponed opt-in popup until the session ends', async () => {
+        setFlags();
+        const { unmount } = render(<NewNavigationControls />);
+        await screen.findByText('opt-in popup: shown');
+        await userEvent.click(
+            screen.getByRole('button', { name: 'postpone opt in' }),
+        );
+        await screen.findByText('opt-in popup: hidden');
+
+        unmount();
+        const { unmount: unmountReloaded } = render(<NewNavigationControls />);
+        await screen.findByText('navigation: classic');
+        expect(screen.getByText('opt-in popup: hidden')).toBeInTheDocument();
+
+        unmountReloaded();
+        window.sessionStorage.clear();
+        render(<NewNavigationControls />);
+
+        await screen.findByText('opt-in popup: shown');
     });
 
     it('saves the dismissed switch-back popup to user settings', async () => {

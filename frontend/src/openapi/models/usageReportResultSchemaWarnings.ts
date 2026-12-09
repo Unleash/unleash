@@ -9,7 +9,7 @@ import type { UsageReportResultSchemaWarningsDroppedIntervalBucketsItem } from '
  * The malformed keys the server dropped from the report before processing the rest of it. Only set when it dropped something.
  */
 export type UsageReportResultSchemaWarnings = {
-    /** Interval buckets whose key is not a non-negative integer, dropped from a token that was kept. */
+    /** Interval buckets whose key is not an integer from 0 to 2147483647, dropped from a token that was kept. */
     droppedIntervalBuckets?: UsageReportResultSchemaWarningsDroppedIntervalBucketsItem[];
     /** Token keys that are not a "v1:" or "v2:" key, dropped with all their counts. */
     droppedTokenKeys?: string[];

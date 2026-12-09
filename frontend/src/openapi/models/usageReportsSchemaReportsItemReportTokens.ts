@@ -12,14 +12,14 @@ import type { UsageReportsSchemaReportsItemReportTokensStreaming } from './usage
  */
 export type UsageReportsSchemaReportsItemReportTokens = {
     [key: string]: {
-        /** 2xx and 304 responses from /api/client/features and /api/client/delta, by interval bucket. Each key is the start of a bucket in milliseconds, written as a non-negative integer (for example "0" or "45000"), taken from the SDK's Unleash-Interval header. Buckets with no requests are left out. A bucket with a malformed key is dropped and listed in the result’s warnings. */
+        /** 2xx and 304 responses from /api/client/features and /api/client/delta, by interval bucket. Each key is the start of a bucket in milliseconds, written as an integer from 0 to 2147483647 (for example "0" or "45000"), taken from the SDK's Unleash-Interval header. Buckets with no requests are left out. A bucket with a malformed key is dropped and listed in the result’s warnings. */
         features?: UsageReportsSchemaReportsItemReportTokensFeatures;
         /**
          * 2xx and 304 responses from /api/frontend/* and /api/proxy/*.
          * @minimum 1
          */
         frontend?: number;
-        /** 2xx responses from /api/client/metrics, by interval bucket. Each key is the start of a bucket in milliseconds, written as a non-negative integer (for example "0" or "45000"), taken from the SDK's Unleash-Interval header. Buckets with no requests are left out. A bucket with a malformed key is dropped and listed in the result’s warnings. */
+        /** 2xx responses from /api/client/metrics, by interval bucket. Each key is the start of a bucket in milliseconds, written as an integer from 0 to 2147483647 (for example "0" or "45000"), taken from the SDK's Unleash-Interval header. Buckets with no requests are left out. A bucket with a malformed key is dropped and listed in the result’s warnings. */
         metrics?: UsageReportsSchemaReportsItemReportTokensMetrics;
         /** Server-sent events streaming. */
         streaming?: UsageReportsSchemaReportsItemReportTokensStreaming;

@@ -7,6 +7,12 @@ import {
     extractUserAgentFromHeaders,
 } from '../util/extract-user.js';
 import { sanitizeUserAgent } from '../util/sanitize-user-agent.js';
+import type { RequestHandler } from 'express';
+
+// Type-only marker: route() can't tell middleware apart by identity, so this is how it knows req.audit gets set.
+declare const addsAudit: unique symbol;
+
+export type AuditMiddleware = RequestHandler & { readonly [addsAudit]: true };
 
 export const extractAuditInfo = (
     req: IAuthRequest | IApiRequest,
@@ -30,9 +36,9 @@ export const extractAuditInfo = (
 export const auditAccessMiddleware = ({
     getLogger,
     flagResolver,
-}: Pick<IUnleashConfig, 'getLogger' | 'flagResolver'>): any => {
+}: Pick<IUnleashConfig, 'getLogger' | 'flagResolver'>): AuditMiddleware => {
     const logger = getLogger('/middleware/audit-middleware.ts');
-    return (req: IAuthRequest | IApiRequest, _res, next) => {
+    const middleware = (req: IAuthRequest | IApiRequest, _res, next) => {
         if (!req.user) {
             logger.info('Could not find user');
         } else {
@@ -58,4 +64,5 @@ export const auditAccessMiddleware = ({
         }
         next();
     };
+    return middleware as AuditMiddleware;
 };

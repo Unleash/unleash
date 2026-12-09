@@ -9,6 +9,8 @@ import type { Logger } from '../logger.js';
 import {
     ADMIN,
     CREATE_PROJECT_API_TOKEN,
+    type IApiUser,
+    type IAuditUser,
     type IFlagResolver,
     type IUnleashConfig,
     type IUser,
@@ -20,6 +22,7 @@ import requireContentType from '../middleware/content_type_checker.js';
 import { ForbiddenError, PermissionError } from '../error/index.js';
 import { fromOpenApiValidationErrors } from '../error/bad-data-error.js';
 import { storeRequestedRoute } from '../middleware/response-time-metrics.js';
+import type { AuditMiddleware } from '../middleware/audit-middleware.js';
 
 type IRequestHandler<P = any, ResBody = any, ReqBody = any, ReqQuery = any> = (
     req: Request<P, ResBody, ReqBody, ReqQuery>,
@@ -28,24 +31,66 @@ type IRequestHandler<P = any, ResBody = any, ReqBody = any, ReqQuery = any> = (
 
 type Permission = string | string[];
 
-interface IRouteOptionsBase {
+type PermissionName<P extends Permission> = P extends string[] ? P[number] : P;
+
+// checkPermission skips NONE. Every other permission reaches req.checkRbac, which refuses a request without a user.
+// Distributes over P, so a permission that may be NONE (`cond ? NONE : ADMIN`) yields boolean, not true.
+type RequiresUser<P extends Permission> = P extends unknown
+    ? string extends PermissionName<P>
+        ? false
+        : [Exclude<PermissionName<P>, typeof NONE>] extends [never]
+          ? false
+          : true
+    : never;
+
+// `0 extends 1 & X` detects an `any` middleware, which would otherwise match AuditMiddleware.
+// Distributes over M, so a list that may lack the audit middleware (`cond ? [audit] : []`) doesn't yield audit.
+type AuditFrom<M extends RequestHandler[]> = M extends unknown
+    ? 0 extends 1 & M[number]
+        ? unknown
+        : [Extract<M[number], AuditMiddleware>] extends [never]
+          ? unknown
+          : { audit: IAuditUser }
+    : never;
+
+// Derived from the same permission and middleware that install the checks at runtime, so a handler can't be typed
+// with more than its route provides (enforced under strictFunctionTypes).
+// The audit middleware skips requests without a user, so audit is only guaranteed alongside one.
+// The global /api/admin audit middleware isn't visible here. Listing it on such a route would run it twice.
+type RouteRequest<P extends Permission, M extends RequestHandler[]> = Request<
+    any,
+    any,
+    any,
+    any
+> &
+    (RequiresUser<P> extends true
+        ? { user: IUser | IApiUser } & AuditFrom<M>
+        : unknown);
+
+type RouteHandler<Req> = (req: Req, res: Response) => Promise<void> | void;
+
+interface IRouteOptionsBase<P extends Permission, M extends RequestHandler[]> {
     path: string;
-    permission: Permission;
-    middleware?: RequestHandler[];
-    handler: IRequestHandler;
+    permission: P;
+    middleware?: M;
+    handler: RouteHandler<RouteRequest<P, M>>;
     acceptedContentTypes?: string[];
 }
 
-interface IRouteOptionsGet extends IRouteOptionsBase {
+interface IRouteOptionsGet<P extends Permission, M extends RequestHandler[]>
+    extends IRouteOptionsBase<P, M> {
     method: 'get';
 }
 
-interface IRouteOptionsNonGet extends IRouteOptionsBase {
+interface IRouteOptionsNonGet<P extends Permission, M extends RequestHandler[]>
+    extends IRouteOptionsBase<P, M> {
     method: 'post' | 'put' | 'patch' | 'delete';
     acceptAnyContentType?: boolean;
 }
 
-type IRouteOptions = IRouteOptionsNonGet | IRouteOptionsGet;
+type IRouteOptions<P extends Permission, M extends RequestHandler[]> =
+    | IRouteOptionsNonGet<P, M>
+    | IRouteOptionsGet<P, M>;
 
 // Routes with these permissions hand out a credential without the MCP type, or act as admin.
 const PERMISSIONS_REFUSED_TO_MCP_TOKENS = [
@@ -138,17 +183,23 @@ export default class Controller {
         this.config = config;
     }
 
-    private useRouteErrorHandler(handler: IRequestHandler): IRequestHandler {
+    private useRouteErrorHandler<Req extends Request>(
+        handler: RouteHandler<Req>,
+    ): RequestHandler {
         return async (req: Request, res: Response) => {
             try {
-                await handler(req, res);
+                // Req describes what the checks installed before this handler guarantee.
+                await handler(req as Req, res);
             } catch (error) {
                 handleErrors(res, this.ownLogger, error);
             }
         };
     }
 
-    private useContentTypeMiddleware(options: IRouteOptions): RequestHandler[] {
+    private useContentTypeMiddleware<
+        P extends Permission,
+        M extends RequestHandler[],
+    >(options: IRouteOptions<P, M>): RequestHandler[] {
         const { middleware = [], acceptedContentTypes = [] } = options;
 
         return options.method === 'get' || options.acceptAnyContentType
@@ -156,7 +207,9 @@ export default class Controller {
             : [requireContentType(...acceptedContentTypes), ...middleware];
     }
 
-    route(options: IRouteOptions): void {
+    route<const P extends Permission, const M extends RequestHandler[] = []>(
+        options: IRouteOptions<P, M>,
+    ): void {
         this.app[options.method](
             options.path,
             storeRequestedRoute,

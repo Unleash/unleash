@@ -94,6 +94,7 @@ export type IFlagKey =
     | 'restrictMcpToken'
     | 'sectionedIntegrationForm'
     | 'billingByProject'
+    | 'dynamicConfiguration'
     | keyof IFlagKeyOverrides;
 
 export type IFlags = Partial<{ [key in IFlagKey]: boolean | Variant }>;
@@ -426,6 +427,10 @@ const flags: IFlags = {
     ),
     billingByProject: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_BILLING_BY_PROJECT,
+        false,
+    ),
+    dynamicConfiguration: parseEnvVarBoolean(
+        process.env.UNLEASH_EXPERIMENTAL_DYNAMIC_CONFIGURATION,
         false,
     ),
 };

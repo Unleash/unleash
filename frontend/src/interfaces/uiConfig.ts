@@ -118,6 +118,7 @@ export type UiFlags = {
     userSettingsCopyLocalValues?: boolean;
     sectionedIntegrationForm?: boolean;
     accountTokenType?: boolean;
+    dynamicConfiguration?: boolean;
 };
 
 export interface IVersionInfo {

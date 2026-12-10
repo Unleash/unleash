@@ -8,7 +8,53 @@ beforeEach(() => {
     delete process.env.INIT_CLIENT_API_TOKENS;
     delete process.env.ENABLED_ENVIRONMENTS;
     delete process.env.EXTERNAL_PROMETHEUS_IMPACT_METRICS_RESPONSE_BYTES_LIMIT;
+    delete process.env.SELF_HOSTED_FONTS;
 });
+
+const selfHostedFontsTestOptions = {
+    db: {
+        host: 'localhost',
+        port: 4242,
+        user: 'unleash',
+        password: 'password',
+        database: 'unleash_db',
+    },
+};
+
+test('should not use self-hosted fonts by default', async () => {
+    const config = createConfig(selfHostedFontsTestOptions);
+
+    expect(config.server.selfHostedFonts).toBe(false);
+});
+
+test('should use self-hosted fonts when SELF_HOSTED_FONTS is true', async () => {
+    process.env.SELF_HOSTED_FONTS = 'true';
+
+    const config = createConfig(selfHostedFontsTestOptions);
+
+    expect(config.server.selfHostedFonts).toBe(true);
+});
+
+test('should use self-hosted fonts when server.selfHostedFonts option is true', async () => {
+    const config = createConfig({
+        ...selfHostedFontsTestOptions,
+        server: { selfHostedFonts: true },
+    });
+
+    expect(config.server.selfHostedFonts).toBe(true);
+});
+
+test('should let server.selfHostedFonts option override SELF_HOSTED_FONTS', async () => {
+    process.env.SELF_HOSTED_FONTS = 'true';
+
+    const config = createConfig({
+        ...selfHostedFontsTestOptions,
+        server: { selfHostedFonts: false },
+    });
+
+    expect(config.server.selfHostedFonts).toBe(false);
+});
+
 test('should create default config', async () => {
     const config = createConfig({
         db: {

@@ -196,7 +196,7 @@ export default class Controller {
         };
     }
 
-    private useContentTypeMiddleware<
+    private useRouteMiddleware<
         P extends Permission,
         M extends RequestHandler[],
     >(options: IRouteOptions<P, M>): RequestHandler[] {
@@ -213,9 +213,9 @@ export default class Controller {
         this.app[options.method](
             options.path,
             storeRequestedRoute,
+            this.useRouteMiddleware(options),
             checkPermission(options.permission, this.config.flagResolver),
             checkPrivateProjectPermissions(),
-            this.useContentTypeMiddleware(options),
             this.useRouteErrorHandler(options.handler.bind(this)),
         );
 

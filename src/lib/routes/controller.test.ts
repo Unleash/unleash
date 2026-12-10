@@ -1,7 +1,11 @@
-import type { RequestHandler } from 'express';
+import express, { type RequestHandler } from 'express';
+import supertest from 'supertest';
 import Controller from './controller.js';
 import { auditAccessMiddleware } from '../middleware/audit-middleware.js';
 import { createTestConfig } from '../../test/config/test-config.js';
+import { OpenApiService } from '../services/openapi-service.js';
+import { createRequestSchema } from '../openapi/util/create-request-schema.js';
+import { emptyResponse } from '../openapi/util/standard-responses.js';
 import { ADMIN, NONE, UPDATE_FEATURE } from '../types/permissions.js';
 import type {
     IApiUser,
@@ -99,5 +103,61 @@ describe('route() request type', () => {
                 expectTypeOf(req).not.toHaveProperty('user');
             },
         });
+    });
+});
+
+class NameController extends Controller {
+    constructor(
+        config: ReturnType<typeof createTestConfig>,
+        openApiService: OpenApiService,
+    ) {
+        super(config);
+        this.route({
+            method: 'post',
+            path: '/names',
+            permission: ADMIN,
+            handler: (_req, res) => {
+                res.status(200).end();
+            },
+            middleware: [
+                openApiService.validPath({
+                    tags: ['Operational'],
+                    operationId: 'createName',
+                    release: { alpha: true },
+                    requestBody: createRequestSchema('nameSchema'),
+                    responses: { 200: emptyResponse },
+                }),
+            ],
+        });
+    }
+}
+
+const requestAsUnauthorizedUser = () => {
+    const config = createTestConfig();
+    const app = express();
+    app.use(express.json());
+    app.use((req, _res, next) => {
+        Object.assign(req, { checkRbac: async () => false });
+        next();
+    });
+    app.use(new NameController(config, new OpenApiService(config)).router);
+    return supertest(app);
+};
+
+describe('a user without the permission', () => {
+    it('is told an invalid body is a bad request', async () => {
+        const request = requestAsUnauthorizedUser();
+
+        const { status } = await request.post('/names').send({});
+
+        expect(status).toBe(400);
+    });
+
+    it('is denied a valid request', async () => {
+        const request = requestAsUnauthorizedUser();
+
+        const { status } = await request.post('/names').send({ name: 'a' });
+
+        expect(status).toBe(403);
     });
 });

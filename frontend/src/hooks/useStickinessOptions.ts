@@ -9,6 +9,9 @@ type OptionType = {
 const DEFAULT_RANDOM_OPTION = 'random';
 const DEFAULT_STICKINESS_OPTION = 'default';
 
+export const isSpecialStickinessOption = (key: string) =>
+    [DEFAULT_STICKINESS_OPTION, DEFAULT_RANDOM_OPTION].includes(key);
+
 export const useStickinessOptions = (value: string | undefined) => {
     const { context } = useAssignableUnleashContext();
 

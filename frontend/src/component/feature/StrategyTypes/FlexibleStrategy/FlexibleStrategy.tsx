@@ -5,6 +5,7 @@ import {
     AccordionSummary,
     accordionSummaryClasses,
     Divider,
+    ListSubheader,
     MenuItem,
     Select,
     styled,
@@ -13,7 +14,10 @@ import {
 import ChevronRight from '@mui/icons-material/ChevronRight';
 import type { StrategyFormParameters } from 'interfaces/strategy';
 import type { IFormErrors } from 'hooks/useFormErrors';
-import { useStickinessOptions } from 'hooks/useStickinessOptions';
+import {
+    isSpecialStickinessOption,
+    useStickinessOptions,
+} from 'hooks/useStickinessOptions';
 import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
 import {
     FLEXIBLE_STRATEGY_GROUP_ID,
@@ -97,6 +101,15 @@ const OptionDescription = styled('p')(({ theme }) => ({
     whiteSpace: 'normal',
 }));
 
+const OptionGroupHeader = styled(ListSubheader)(({ theme }) => ({
+    lineHeight: 'normal',
+    fontSize: theme.typography.caption.fontSize,
+    fontWeight: theme.typography.fontWeightBold,
+    textTransform: 'uppercase',
+    color: theme.palette.text.disabled,
+    padding: theme.spacing(1, 2, 0.5),
+}));
+
 const defaultGroupIdTooltip =
     'The group ID is part of the hash, so strategies sharing it expose the same users.';
 
@@ -120,6 +133,26 @@ export const FlexibleStrategy = ({
     const stickiness = parseParameterString(parameters.stickiness) || 'default';
     const groupId = parseParameterString(parameters.groupId);
     const stickinessOptions = useStickinessOptions(stickiness);
+    const specialStickinessOptions = stickinessOptions.filter((option) =>
+        isSpecialStickinessOption(option.key),
+    );
+    const contextFieldStickinessOptions = stickinessOptions.filter(
+        (option) => !isSpecialStickinessOption(option.key),
+    );
+    const stickinessMenuItem = (option: (typeof stickinessOptions)[number]) => (
+        <MenuItem
+            key={option.key}
+            value={option.key}
+            data-testid={`${SELECT_ITEM_ID}-${option.label}`}
+        >
+            <div>
+                {option.label}
+                {option.description ? (
+                    <OptionDescription>{option.description}</OptionDescription>
+                ) : null}
+            </div>
+        </MenuItem>
+    );
     const groupIdError = errors?.getFormError('groupId');
     const stickinessLabelId = useId();
     const groupIdLabelId = useId();
@@ -172,7 +205,12 @@ export const FlexibleStrategy = ({
                         value={stickiness}
                         MenuProps={{
                             slotProps: {
-                                paper: { sx: { width: 0 } },
+                                paper: {
+                                    sx: {
+                                        width: 0,
+                                        maxHeight: (theme) => theme.spacing(46),
+                                    },
+                                },
                             },
                         }}
                         data-testid={FLEXIBLE_STRATEGY_STICKINESS_ID}
@@ -185,22 +223,14 @@ export const FlexibleStrategy = ({
                             )?.label ?? selected
                         }
                     >
-                        {stickinessOptions.map((option) => (
-                            <MenuItem
-                                key={option.key}
-                                value={option.key}
-                                data-testid={`${SELECT_ITEM_ID}-${option.label}`}
-                            >
-                                <div>
-                                    {option.label}
-                                    {option.description ? (
-                                        <OptionDescription>
-                                            {option.description}
-                                        </OptionDescription>
-                                    ) : null}
-                                </div>
-                            </MenuItem>
-                        ))}
+                        <OptionGroupHeader>Special</OptionGroupHeader>
+                        {specialStickinessOptions.map(stickinessMenuItem)}
+                        {contextFieldStickinessOptions.length > 0 ? (
+                            <OptionGroupHeader>
+                                Context fields
+                            </OptionGroupHeader>
+                        ) : null}
+                        {contextFieldStickinessOptions.map(stickinessMenuItem)}
                     </Select>
                     <div>
                         <SettingLabel>

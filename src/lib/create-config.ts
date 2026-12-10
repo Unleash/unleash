@@ -377,6 +377,7 @@ const defaultServerOption: IServerOption = {
         parseEnvVarNumber(process.env.SERVER_KEEPALIVE_TIMEOUT, 15),
     ),
     headersTimeout: secondsToMilliseconds(61),
+    selfHostedFonts: parseEnvVarBoolean(process.env.SELF_HOSTED_FONTS, false),
     enableRequestLogger: parseEnvVarBoolean(
         process.env.REQUEST_LOGGER_ENABLE,
         false,

@@ -121,6 +121,7 @@ export interface IServerOption {
     enableHeapSnapshotEnpoint: boolean;
     enableStoriesPage: boolean;
     enableEmailPreview: boolean;
+    selfHostedFonts: boolean;
     enableRequestLogger: boolean;
     gracefulShutdownEnable: boolean;
     gracefulShutdownTimeout: number;

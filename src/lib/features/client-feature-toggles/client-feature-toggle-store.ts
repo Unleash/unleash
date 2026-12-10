@@ -1,4 +1,3 @@
-import type { Knex } from 'knex';
 import metricsHelper from '../../util/metrics-helper.js';
 import { DB_TIME } from '../../metric-events.js';
 import type { Logger } from '../../logger.js';
@@ -20,16 +19,9 @@ import {
 import type EventEmitter from 'events';
 import FeatureToggleStore from '../feature-toggle/feature-toggle-store.js';
 import type { Db } from '../../db/db.js';
-type Raw<T = any> = Knex.Raw<T>;
 import { sortStrategies } from '../../util/sortStrategies.js';
-import type { ITag } from '../../tags/index.js';
 
-export interface IGetAllFeatures {
-    featureQuery?: IFeatureToggleQuery;
-    archived: boolean;
-    requestType: 'client' | 'admin' | 'playground' | 'frontend';
-    userId?: number;
-}
+type RequestType = 'client' | 'playground' | 'frontend';
 
 export default class FeatureToggleClientStore
     implements IFeatureToggleClientStore
@@ -60,17 +52,14 @@ export default class FeatureToggleClientStore
         this.flagResolver = flagResolver;
     }
 
-    private async getAll({
-        featureQuery,
-        archived,
-        requestType,
-        userId,
-    }: IGetAllFeatures): Promise<IFeatureToggleClient[]> {
-        const isAdmin = requestType === 'admin';
+    private async getAll(
+        requestType: RequestType,
+        featureQuery?: IFeatureToggleQuery,
+    ): Promise<IFeatureToggleClient[]> {
         const isPlayground = requestType === 'playground';
         const environment = featureQuery?.environment || DEFAULT_ENV;
         const stopTimer = this.timer(`getAllBy${requestType}`);
-        let selectColumns = [
+        const selectColumns = [
             'features.name as name',
             'features.type as type',
             'features.project as project',
@@ -81,7 +70,6 @@ export default class FeatureToggleClientStore
                       'features.description as description',
                       'features.stale as stale',
                       'features.last_seen_at as last_seen_at',
-                      'features.created_at as created_at',
                   ]),
             'fe.variants as variants',
             'fe.last_seen_at as env_last_seen_at',
@@ -101,10 +89,10 @@ export default class FeatureToggleClientStore
             'df.parent as parent',
             'df.variants as parent_variants',
             'df.enabled as parent_enabled',
-        ] as (string | Raw<any>)[];
+        ];
 
         let query = this.db('features')
-            .modify(FeatureToggleStore.filterByArchived, archived)
+            .modify(FeatureToggleStore.filterByArchived, false)
             .leftJoin(
                 this.db('feature_strategies')
                     .select('*')
@@ -133,37 +121,8 @@ export default class FeatureToggleClientStore
                 `fs.id`,
             )
             .leftJoin('segments', `segments.id`, `fss.segment_id`)
-            .leftJoin('dependent_features as df', 'df.child', 'features.name');
-
-        if (isAdmin) {
-            query = query.leftJoin(
-                'feature_tag as ft',
-                'ft.feature_name',
-                'features.name',
-            );
-            selectColumns = [
-                ...selectColumns,
-                'ft.tag_value as tag_value',
-                'ft.tag_type as tag_type',
-            ];
-
-            if (userId) {
-                query = query.leftJoin(`favorite_features`, function () {
-                    this.on(
-                        'favorite_features.feature',
-                        'features.name',
-                    ).andOnVal('favorite_features.user_id', '=', userId);
-                });
-                selectColumns = [
-                    ...selectColumns,
-                    this.db.raw(
-                        'favorite_features.feature is not null as favorite',
-                    ),
-                ];
-            }
-        }
-
-        query = query.select(selectColumns);
+            .leftJoin('dependent_features as df', 'df.child', 'features.name')
+            .select(selectColumns);
 
         if (featureQuery) {
             if (featureQuery.tag) {
@@ -197,9 +156,6 @@ export default class FeatureToggleClientStore
             if (this.isUnseenStrategyRow(feature, r) && !r.strategy_disabled) {
                 feature.strategies?.push(this.rowToStrategy(r));
             }
-            if (this.isNewTag(feature, r)) {
-                this.addTag(feature, r);
-            }
             if (featureQuery?.inlineSegmentConstraints && r.segment_id) {
                 this.addSegmentToStrategy(feature, r);
             } else if (
@@ -208,7 +164,7 @@ export default class FeatureToggleClientStore
             ) {
                 this.addSegmentIdsToStrategy(feature, r);
             }
-            if (r.parent && !isAdmin) {
+            if (r.parent) {
                 feature.dependencies = feature.dependencies || [];
                 feature.dependencies.push({
                     feature: r.parent,
@@ -228,11 +184,6 @@ export default class FeatureToggleClientStore
             feature.lastSeenAt = r.last_seen_at;
             feature.variants = r.variants || [];
             feature.project = r.project;
-            if (isAdmin) {
-                feature.favorite = r.favorite;
-                feature.lastSeenAt = r.last_seen_at;
-                feature.createdAt = r.created_at;
-            }
 
             acc[r.name] = feature;
             return acc;
@@ -261,7 +212,7 @@ export default class FeatureToggleClientStore
 
                     // We should not send strategy IDs from the client API,
                     // as this breaks old versions of the Go SDK (at least).
-                    ...(isAdmin || isPlayground ? { id } : {}),
+                    ...(isPlayground ? { id } : {}),
                 })),
         }));
 
@@ -282,13 +233,6 @@ export default class FeatureToggleClientStore
         return strategy;
     }
 
-    private static rowToTag(row: Record<string, any>): ITag {
-        return {
-            value: row.tag_value,
-            type: row.tag_type,
-        };
-    }
-
     private isUnseenStrategyRow(
         feature: PartialDeep<IFeatureToggleClient>,
         row: Record<string, any>,
@@ -296,29 +240,6 @@ export default class FeatureToggleClientStore
         return (
             row.strategy_id &&
             !feature.strategies?.find((s) => s?.id === row.strategy_id)
-        );
-    }
-
-    private addTag(
-        feature: Record<string, any>,
-        row: Record<string, any>,
-    ): void {
-        const tags = feature.tags || [];
-        const newTag = FeatureToggleClientStore.rowToTag(row);
-        feature.tags = [...tags, newTag];
-    }
-
-    private isNewTag(
-        feature: PartialDeep<IFeatureToggleClient>,
-        row: Record<string, any>,
-    ): boolean {
-        return (
-            row.tag_type &&
-            row.tag_value &&
-            !feature.tags?.some(
-                (tag) =>
-                    tag?.type === row.tag_type && tag?.value === row.tag_value,
-            )
         );
     }
 
@@ -350,30 +271,18 @@ export default class FeatureToggleClientStore
     async getClient(
         featureQuery?: IFeatureToggleQuery,
     ): Promise<IFeatureToggleClient[]> {
-        return this.getAll({
-            featureQuery,
-            archived: false,
-            requestType: 'client',
-        });
+        return this.getAll('client', featureQuery);
     }
 
     async getFrontendApiClient(
         featureQuery?: IFeatureToggleQuery,
     ): Promise<IFeatureToggleClient[]> {
-        return this.getAll({
-            featureQuery,
-            archived: false,
-            requestType: 'frontend',
-        });
+        return this.getAll('frontend', featureQuery);
     }
 
     async getPlayground(
         featureQuery?: IFeatureToggleQuery,
     ): Promise<IFeatureToggleClient[]> {
-        return this.getAll({
-            featureQuery,
-            archived: false,
-            requestType: 'playground',
-        });
+        return this.getAll('playground', featureQuery);
     }
 }

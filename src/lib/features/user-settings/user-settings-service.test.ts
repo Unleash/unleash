@@ -213,3 +213,32 @@ test('refuses a save over the row limit and changes nothing', async () => {
 
     expect(userSettingsStore.getRows(user.id)).toEqual(rowsBefore);
 });
+
+test('removes only the settings that have expired', async () => {
+    const { userSettingsStore, userSettingsService } = setup();
+    await userSettingsStore.upsert(user.id, [
+        {
+            key: 'feedback-module-survey-grace:v1',
+            value: true,
+            expiresAt: now,
+        },
+    ]);
+    await userSettingsService.saveSettings(user, {
+        'unleash-theme': { value: 'dark' },
+        'onboarding-tour:v1': {
+            value: true,
+            expiresAt: '2026-12-01T12:00:00.000Z',
+        },
+    });
+
+    await userSettingsService.deleteExpiredSettings();
+
+    expect(userSettingsStore.getRows(user.id)).toEqual([
+        { key: 'unleash-theme', value: 'dark', expiresAt: null },
+        {
+            key: 'onboarding-tour:v1',
+            value: true,
+            expiresAt: new Date('2026-12-01T12:00:00.000Z'),
+        },
+    ]);
+});

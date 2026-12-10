@@ -85,4 +85,10 @@ export class UserSettingsStore implements IUserSettingsStore {
         stopTimer();
         return Number(count);
     }
+
+    async deleteExpired(): Promise<void> {
+        const stopTimer = this.timer('deleteExpired');
+        await this.db(TABLE).where('expires_at', '<=', this.now()).del();
+        stopTimer();
+    }
 }

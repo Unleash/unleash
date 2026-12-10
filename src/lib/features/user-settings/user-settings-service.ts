@@ -90,4 +90,8 @@ export class UserSettingsService {
             await this.userSettingsStore.getActiveSettingsForUser(user.id),
         );
     }
+
+    async deleteExpiredSettings(): Promise<void> {
+        await this.userSettingsStore.deleteExpired();
+    }
 }

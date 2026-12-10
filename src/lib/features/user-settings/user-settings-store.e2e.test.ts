@@ -263,3 +263,40 @@ test('counts every unexpired row of the user when no keys are given', async () =
 
     expect(await store.countActiveRowsWithKeysOtherThan(userId, [])).toBe(2);
 });
+
+test('deletes rows of every user that expire now or earlier', async () => {
+    const otherUser = await db.stores.userStore.insert({
+        email: `other-${Date.now()}-${Math.random()}@getunleash.io`,
+    });
+    const aMillisecondEarlier = new Date(firstSaveTime.getTime() - 1);
+    const aMillisecondLater = new Date(firstSaveTime.getTime() + 1);
+    await store.upsert(otherUser.id, [
+        {
+            key: 'feedback-module-survey-grace:v1',
+            value: true,
+            expiresAt: aMillisecondEarlier,
+        },
+        { key: 'unleash-theme', value: 'dark', expiresAt: null },
+    ]);
+    await store.upsert(userId, [
+        { key: 'flag-reminders:v1', value: true, expiresAt: firstSaveTime },
+        {
+            key: 'onboarding-tour:v1',
+            value: true,
+            expiresAt: aMillisecondLater,
+        },
+    ]);
+
+    await store.deleteExpired();
+
+    expect(await getRows(otherUser.id)).toEqual([
+        { key: 'unleash-theme', value: 'dark', expiresAt: null },
+    ]);
+    expect(await getRows()).toEqual([
+        {
+            key: 'onboarding-tour:v1',
+            value: true,
+            expiresAt: aMillisecondLater,
+        },
+    ]);
+});

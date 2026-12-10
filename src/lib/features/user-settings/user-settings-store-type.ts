@@ -11,4 +11,5 @@ export interface IUserSettingsStore {
         userId: number,
         keys: string[],
     ): Promise<number>;
+    deleteExpired(): Promise<void>;
 }

@@ -41,6 +41,7 @@ export const scheduleServices = (
         apiTokenV2Service,
         transactionalApiTokenV2Service,
         transactionalFeatureToggleService,
+        userSettingsService,
     } = services;
 
     schedulerService.schedule(
@@ -230,6 +231,11 @@ export const scheduleServices = (
         edgeService.deleteExpiredNonces.bind(edgeService),
         hoursToMilliseconds(1),
         'clearExpiredEdgeNonces',
+    );
+    schedulerService.schedule(
+        userSettingsService.deleteExpiredSettings.bind(userSettingsService),
+        hoursToMilliseconds(1),
+        'deleteExpiredUserSettings',
     );
     schedulerService.schedule(
         async () => {

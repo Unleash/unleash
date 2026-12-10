@@ -36,6 +36,17 @@ export class FakeUserSettingsStore implements IUserSettingsStore {
         return activeRows.filter(({ key }) => !keys.includes(key)).length;
     }
 
+    async deleteExpired(): Promise<void> {
+        const now = this.now();
+        for (const userRows of this.rowsByUser.values()) {
+            for (const [key, { expiresAt }] of userRows) {
+                if (expiresAt !== null && expiresAt <= now) {
+                    userRows.delete(key);
+                }
+            }
+        }
+    }
+
     getRows(userId: number): UserSettingRow[] {
         return [...(this.rowsByUser.get(userId)?.values() ?? [])];
     }

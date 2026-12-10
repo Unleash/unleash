@@ -33,6 +33,12 @@ export const clientFeatureSchema = {
                 'Whether the feature flag is enabled for the current API key or not. This is ANDed with the evaluation results of the strategies list, so if this is false, the evaluation result will always be false',
             example: true,
         },
+        enabledRule: {
+            type: 'string',
+            description:
+                'Experimental evaluation rule generated from the feature flag configuration',
+            example: 'true',
+        },
         impressionData: {
             description:
                 'Set to true if SDKs should trigger [impression events](https://docs.getunleash.io/concepts/impression-data) when this flag is evaluated',

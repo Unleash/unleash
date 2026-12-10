@@ -1,5 +1,6 @@
 import memoizee from 'memoizee';
 import type { Response } from 'express';
+import { buildFeatureRule } from '@unleash/yggdrasil-engine';
 // eslint-disable-next-line import/no-extraneous-dependencies
 import hashSum from 'hash-sum';
 import Controller from '../../routes/controller.js';
@@ -43,6 +44,10 @@ import type { IUnleashServices } from '../../services/index.js';
 
 const version = 2;
 
+type ClientFeatureWithRule = FeatureConfigurationClient &
+    Pick<ClientFeatureSchema, 'enabledRule'>;
+type FeaturesAndSegments = [ClientFeatureWithRule[], IClientSegment[]];
+
 export function responseCacheKey(
     query: IFeatureToggleQuery,
     revisionId: number,
@@ -81,7 +86,7 @@ export default class FeatureController extends Controller {
     private featuresAndSegments: (
         query: IFeatureToggleQuery,
         cacheKey: string,
-    ) => Promise<[FeatureConfigurationClient[], IClientSegment[]]>;
+    ) => Promise<FeaturesAndSegments>;
 
     private serializeClientFeatures: (
         cacheKey: string,
@@ -165,13 +170,10 @@ export default class FeatureController extends Controller {
             this.featuresAndSegments = memoizee(
                 (query: IFeatureToggleQuery, _cacheKey: string) =>
                     this.resolveFeaturesAndSegments(query).then(
-                        ([features, segments]) => {
+                        ([features, segments]): FeaturesAndSegments => {
                             features.forEach(canonicalizer.feature);
                             segments.forEach(canonicalizer.segment);
-                            return [features, segments] as [
-                                FeatureConfigurationClient[],
-                                IClientSegment[],
-                            ];
+                            return [features, segments];
                         },
                     ),
                 {
@@ -214,11 +216,21 @@ export default class FeatureController extends Controller {
 
     private async resolveFeaturesAndSegments(
         query?: IFeatureToggleQuery,
-    ): Promise<[FeatureConfigurationClient[], IClientSegment[]]> {
-        return Promise.all([
+    ): Promise<FeaturesAndSegments> {
+        const [features, segments] = await Promise.all([
             this.clientFeatureToggleService.getClientFeatures(query),
             this.clientFeatureToggleService.getActiveSegmentsForClient(),
         ]);
+
+        if (this.flagResolver.isEnabled('sdkProtocolV3')) {
+            const upgradedFeatures = features.map((feature) => ({
+                ...feature,
+                enabledRule: buildFeatureRule(feature),
+            }));
+            return [upgradedFeatures, segments];
+        }
+
+        return [features, segments];
     }
 
     private async resolveQuery(

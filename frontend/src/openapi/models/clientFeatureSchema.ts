@@ -15,6 +15,8 @@ export interface ClientFeatureSchema {
     dependencies?: DependentFeatureSchema[];
     /** Whether the feature flag is enabled for the current API key or not. This is ANDed with the evaluation results of the strategies list, so if this is false, the evaluation result will always be false */
     enabled: boolean;
+    /** Experimental evaluation rule generated from the feature flag configuration */
+    enabledRule?: string;
     /**
      * Set to true if SDKs should trigger [impression events](https://docs.getunleash.io/concepts/impression-data) when this flag is evaluated
      * @nullable

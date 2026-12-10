@@ -234,6 +234,9 @@ importers:
       '@slack/web-api':
         specifier: ^7.15.1
         version: 7.19.0(debug@4.4.3(supports-color@10.2.2))(supports-color@10.2.2)
+      '@unleash/yggdrasil-engine':
+        specifier: 0.1.0-alpha.4
+        version: 0.1.0-alpha.4
       '@wesleytodd/openapi':
         specifier: ^1.1.0
         version: 1.1.0(openapi-types@12.1.3)(supports-color@10.2.2)
@@ -2747,6 +2750,10 @@ packages:
         optional: true
       '@unleash/proxy-client-react':
         optional: true
+
+  '@unleash/yggdrasil-engine@0.1.0-alpha.4':
+    resolution: {integrity: sha512-ik365isBEacG+9cGOM+UdV69TwMzKo1kgx/uuD33OtZFQPbvb+QZtiEnlDpUHFg94x6AuDh0gYbByUkrm7L6Kw==}
+    engines: {node: '>= 12.22.0 < 13 || >= 14.17.0 < 15 || >= 15.12.0 < 16 || >= 16.0.0'}
 
   '@vitejs/plugin-react@6.1.1':
     resolution: {integrity: sha512-yxLaQV9gkhS8ezJqCM6+ndU7mDY6gqAg75NQ+0IjwEI8IYOmQCgkRwHKVSfWXW076DsqMo0Dk+0FK1U+M5RgFw==}
@@ -8228,6 +8235,8 @@ snapshots:
       unleash-proxy-client: 3.8.2
     optionalDependencies:
       '@unleash/proxy-client-react': 5.1.0(unleash-proxy-client@3.8.2)
+
+  '@unleash/yggdrasil-engine@0.1.0-alpha.4': {}
 
   '@vitejs/plugin-react@6.1.1(@rolldown/plugin-babel@0.2.4(@babel/core@7.29.7(supports-color@8.1.1))(@babel/runtime@7.29.7)(rolldown@1.2.19)(vite@8.3.8(@types/node@22.20.4)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.104.0)(yaml@2.9.1)))(vite@8.3.8(@types/node@22.20.4)(esbuild@0.28.2)(jiti@2.7.0)(sass@1.104.0)(yaml@2.9.1))':
     dependencies:

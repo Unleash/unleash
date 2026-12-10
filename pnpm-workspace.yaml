@@ -74,6 +74,7 @@ minimumReleaseAgeExclude:
   # tests rely on, published 2026-09-29. Remove once the release is older
   # than 7 days (2026-10-06).
   - '@unleash/client-specification@6.2.1'
+  - "@unleash/yggdrasil-engine@0.1.0-alpha.4"
 
 patchedDependencies:
   # Fixes a bug in getAutoSortingFn where `.slice(10)` skips the first 10 rows

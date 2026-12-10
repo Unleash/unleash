@@ -25,8 +25,7 @@ const cancelSubscriptionTracking: Tracking = {
 
 type CancelSubscriptionDialogProps = {
     open: boolean;
-    accessEndDate?: string;
-    deletionDate?: string;
+    dates?: { accessEnd: string; deletion: string };
     onConfirm: (reason: string) => Promise<void>;
     onError: (error: unknown) => void;
     onClose: () => void;
@@ -34,8 +33,7 @@ type CancelSubscriptionDialogProps = {
 
 export const CancelSubscriptionDialog: FC<CancelSubscriptionDialogProps> = ({
     open,
-    accessEndDate,
-    deletionDate,
+    dates,
     onConfirm,
     onError,
     onClose,
@@ -81,11 +79,6 @@ export const CancelSubscriptionDialog: FC<CancelSubscriptionDialogProps> = ({
             }
         >
             <Box sx={{ display: 'flex', flexDirection: 'column', gap: 2 }}>
-                <Typography>
-                    {accessEndDate
-                        ? `Your subscription ends on ${accessEndDate}. You keep access until then.`
-                        : 'Your subscription ends at the end of the current billing period. You keep access until then.'}
-                </Typography>
                 <GeneralSelect
                     label='Why are you cancelling?'
                     name='cancellation-reason'
@@ -108,10 +101,10 @@ export const CancelSubscriptionDialog: FC<CancelSubscriptionDialogProps> = ({
                     helperText={`${details.length}/${MAX_DETAILS_LENGTH}`}
                 />
                 <Alert severity='info'>
-                    We'll email all admins to let them know.{' '}
-                    {deletionDate
-                        ? `The instance will be deleted after ${deletionDate}.`
-                        : 'The instance will be deleted 14 days after the subscription ends.'}
+                    {dates
+                        ? `You'll keep full access until the end of your current billing period on ${dates.accessEnd}. The instance will be deleted after ${dates.deletion}.`
+                        : "You'll keep full access until the end of your current billing period. The instance will be deleted 14 days after that."}{' '}
+                    We'll email all admins to let them know.
                 </Alert>
                 <Typography variant='body2'>
                     Have a question?{' '}

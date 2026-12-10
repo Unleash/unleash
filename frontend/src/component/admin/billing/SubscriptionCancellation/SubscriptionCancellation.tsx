@@ -190,15 +190,17 @@ export const CancelSubscription: FC = () => {
             </Button>
             <CancelSubscriptionDialog
                 open={dialogOpen}
-                accessEndDate={periodEnd ? formatDate(periodEnd) : undefined}
-                deletionDate={
+                dates={
                     periodEnd
-                        ? formatDate(
-                              addDays(
-                                  new Date(periodEnd),
-                                  DELETION_DAYS_AFTER_ACCESS_ENDS,
+                        ? {
+                              accessEnd: formatDate(periodEnd),
+                              deletion: formatDate(
+                                  addDays(
+                                      new Date(periodEnd),
+                                      DELETION_DAYS_AFTER_ACCESS_ENDS,
+                                  ),
                               ),
-                          )
+                          }
                         : undefined
                 }
                 onConfirm={onConfirm}

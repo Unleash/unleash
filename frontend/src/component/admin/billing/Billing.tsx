@@ -10,6 +10,7 @@ import { BillingHistory } from './BillingHistory/BillingHistory.tsx';
 import useInvoices from 'hooks/api/getters/useInvoices/useInvoices';
 import { BillingInvoices } from './BillingInvoices/BillingInvoices.tsx';
 import { BillingInfo } from './BillingInfo/BillingInfo.tsx';
+import { CreditBalance } from './CreditBalance/CreditBalance.tsx';
 import {
     CancelledSubscriptionNotice,
     CancelSubscription,
@@ -99,6 +100,7 @@ export const Billing = () => {
                     <StyledSideColumn>
                         <CancelledSubscriptionNotice />
                         <EndedSubscriptionNotice />
+                        <CreditBalance />
                         <BillingInfo />
                         <CancelSubscription />
                     </StyledSideColumn>

@@ -154,6 +154,7 @@ export * from './bulkToggleFeaturesEnvironmentOn415.ts';
 export * from './bulkToggleFeaturesSchema.ts';
 export * from './callSignalEndpoint401.ts';
 export * from './callSignalEndpoint404.ts';
+export * from './callSignalEndpointBody.ts';
 export * from './cdnApiTokenSchema.ts';
 export * from './cdnApiTokensSchema.ts';
 export * from './changeFeatureEnvSafeguard401.ts';

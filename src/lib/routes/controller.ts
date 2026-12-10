@@ -31,6 +31,8 @@ type IRequestHandler<P = any, ResBody = any, ReqBody = any, ReqQuery = any> = (
 
 type Permission = string | string[];
 
+type RouteMiddleware = RequestHandler | RequestHandler[];
+
 type PermissionName<P extends Permission> = P extends string[] ? P[number] : P;
 
 // checkPermission skips NONE. Every other permission reaches req.checkRbac, which refuses a request without a user.
@@ -45,7 +47,7 @@ type RequiresUser<P extends Permission> = P extends unknown
 
 // `0 extends 1 & X` detects an `any` middleware, which would otherwise match AuditMiddleware.
 // Distributes over M, so a list that may lack the audit middleware (`cond ? [audit] : []`) doesn't yield audit.
-type AuditFrom<M extends RequestHandler[]> = M extends unknown
+type AuditFrom<M extends RouteMiddleware[]> = M extends unknown
     ? 0 extends 1 & M[number]
         ? unknown
         : [Extract<M[number], AuditMiddleware>] extends [never]
@@ -57,7 +59,7 @@ type AuditFrom<M extends RequestHandler[]> = M extends unknown
 // with more than its route provides (enforced under strictFunctionTypes).
 // The audit middleware skips requests without a user, so audit is only guaranteed alongside one.
 // The global /api/admin audit middleware isn't visible here. Listing it on such a route would run it twice.
-type RouteRequest<P extends Permission, M extends RequestHandler[]> = Request<
+type RouteRequest<P extends Permission, M extends RouteMiddleware[]> = Request<
     any,
     any,
     any,
@@ -69,7 +71,7 @@ type RouteRequest<P extends Permission, M extends RequestHandler[]> = Request<
 
 type RouteHandler<Req> = (req: Req, res: Response) => Promise<void> | void;
 
-interface IRouteOptionsBase<P extends Permission, M extends RequestHandler[]> {
+interface IRouteOptionsBase<P extends Permission, M extends RouteMiddleware[]> {
     path: string;
     permission: P;
     middleware?: M;
@@ -77,18 +79,18 @@ interface IRouteOptionsBase<P extends Permission, M extends RequestHandler[]> {
     acceptedContentTypes?: string[];
 }
 
-interface IRouteOptionsGet<P extends Permission, M extends RequestHandler[]>
+interface IRouteOptionsGet<P extends Permission, M extends RouteMiddleware[]>
     extends IRouteOptionsBase<P, M> {
     method: 'get';
 }
 
-interface IRouteOptionsNonGet<P extends Permission, M extends RequestHandler[]>
+interface IRouteOptionsNonGet<P extends Permission, M extends RouteMiddleware[]>
     extends IRouteOptionsBase<P, M> {
     method: 'post' | 'put' | 'patch' | 'delete';
     acceptAnyContentType?: boolean;
 }
 
-type IRouteOptions<P extends Permission, M extends RequestHandler[]> =
+type IRouteOptions<P extends Permission, M extends RouteMiddleware[]> =
     | IRouteOptionsNonGet<P, M>
     | IRouteOptionsGet<P, M>;
 
@@ -198,16 +200,17 @@ export default class Controller {
 
     private useRouteMiddleware<
         P extends Permission,
-        M extends RequestHandler[],
+        M extends RouteMiddleware[],
     >(options: IRouteOptions<P, M>): RequestHandler[] {
-        const { middleware = [], acceptedContentTypes = [] } = options;
+        const { acceptedContentTypes = [] } = options;
+        const middleware = (options.middleware ?? []).flat();
 
         return options.method === 'get' || options.acceptAnyContentType
             ? middleware
             : [requireContentType(...acceptedContentTypes), ...middleware];
     }
 
-    route<const P extends Permission, const M extends RequestHandler[] = []>(
+    route<const P extends Permission, const M extends RouteMiddleware[] = []>(
         options: IRouteOptions<P, M>,
     ): void {
         this.app[options.method](

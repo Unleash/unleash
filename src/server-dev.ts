@@ -76,6 +76,7 @@ process.nextTick(async () => {
                         restrictMcpToken: true,
                         sectionedIntegrationForm: true,
                         dynamicConfiguration: true,
+                        stripBodiesFromBodylessRequests: true,
                     },
                 },
                 authentication: {

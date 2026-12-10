@@ -95,6 +95,7 @@ export type IFlagKey =
     | 'sectionedIntegrationForm'
     | 'billingByProject'
     | 'dynamicConfiguration'
+    | 'stripBodiesFromBodylessRequests'
     | keyof IFlagKeyOverrides;
 
 export type IFlags = Partial<{ [key in IFlagKey]: boolean | Variant }>;
@@ -431,6 +432,10 @@ const flags: IFlags = {
     ),
     dynamicConfiguration: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_DYNAMIC_CONFIGURATION,
+        false,
+    ),
+    stripBodiesFromBodylessRequests: parseEnvVarBoolean(
+        process.env.UNLEASH_EXPERIMENTAL_STRIP_BODIES_FROM_BODYLESS_REQUESTS,
         false,
     ),
 };

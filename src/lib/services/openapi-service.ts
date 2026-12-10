@@ -62,7 +62,7 @@ export class OpenApiService {
         ) as OpenApiMiddleware;
     }
 
-    validPath(op: ApiOperation): RequestHandler {
+    validPath(op: ApiOperation): RequestHandler | RequestHandler[] {
         // extract enterpriseOnly and release to avoid leaking into the OpenAPI spec
         const { enterpriseOnly, release, ...openapiSpec } = op;
         const { baseUriPath = '' } = this.config.server ?? {};
@@ -97,7 +97,7 @@ export class OpenApiService {
                 });
             };
         }
-        return this.api.validPath({
+        const validator = this.api.validPath({
             ...openapiSpec,
             summary: summaryWithStability,
             'x-stability-level': stability,
@@ -107,6 +107,19 @@ export class OpenApiService {
                     '\n\n',
                 ),
         });
+        if (stability === 'alpha' || openapiSpec.requestBody) {
+            return validator;
+        }
+
+        const withoutBody: RequestHandler = (req, _res, next) => {
+            if (
+                this.flagResolver.isEnabled('stripBodiesFromBodylessRequests')
+            ) {
+                req.body = {};
+            }
+            next();
+        };
+        return [withoutBody, validator];
     }
 
     useDocs(app: Express): void {

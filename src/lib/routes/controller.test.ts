@@ -161,3 +161,51 @@ describe('a user without the permission', () => {
         expect(status).toBe(403);
     });
 });
+
+class TestController extends Controller {
+    constructor(
+        config: ReturnType<typeof createTestConfig>,
+        openApiService: OpenApiService,
+    ) {
+        super(config);
+        this.route({
+            method: 'delete',
+            path: '/archive/:name',
+            permission: ADMIN,
+            acceptAnyContentType: true,
+            handler: (_req, res) => {
+                res.status(200).end();
+            },
+            middleware: [
+                openApiService.validPath({
+                    tags: ['Operational'],
+                    operationId: 'deleteArchived',
+                    release: { stable: '4.0.0' },
+                    responses: { 200: emptyResponse },
+                }),
+            ],
+        });
+    }
+}
+
+test('a route that declares no request body does not let the body decide the permission check', async () => {
+    const config = createTestConfig({
+        experimental: { flags: { stripBodiesFromBodylessRequests: true } },
+    });
+    const app = express();
+    app.use(express.json());
+    app.use((req, _res, next) => {
+        Object.assign(req, {
+            // pass RBAC if the body of the request has this project
+            checkRbac: async () => req.body?.projectId === 'own-project',
+        });
+        next();
+    });
+    app.use(new TestController(config, new OpenApiService(config)).router);
+
+    const { status } = await supertest(app)
+        .delete('/archive/a')
+        .send({ projectId: 'own-project' });
+
+    expect(status).toBe(403);
+});

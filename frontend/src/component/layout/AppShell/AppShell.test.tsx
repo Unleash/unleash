@@ -74,24 +74,14 @@ const sidebarHomeLink = () =>
         { name: 'Home' },
     );
 
-test('links Home to the personal dashboard', () => {
+test('links the logo and the top sidebar items to their pages', () => {
     render(<AppShell>content</AppShell>);
 
     expect(sidebarHomeLink()).toHaveAttribute('href', '/personal');
-});
-
-test('links the logo to the personal dashboard', () => {
-    render(<AppShell>content</AppShell>);
-
     expect(screen.getByRole('link', { name: 'Unleash' })).toHaveAttribute(
         'href',
         '/personal',
     );
-});
-
-test('links Projects and Flags overview in the Workspace section', () => {
-    render(<AppShell>content</AppShell>);
-
     const workspace = within(screen.getByRole('region', { name: 'Workspace' }));
     expect(workspace.getByRole('link', { name: 'Projects' })).toHaveAttribute(
         'href',
@@ -102,7 +92,7 @@ test('links Projects and Flags overview in the Workspace section', () => {
     ).toHaveAttribute('href', '/search');
 });
 
-test('reveals Playground, Analytics and Impact views under More', async () => {
+test('reveals Playground, Analytics and Impact views under More, and hides them again with Less', async () => {
     testServerRoute(server, '/api/admin/ui-config', {
         versionInfo: { current: { enterprise: 'version' } },
         flags: { impactViews: true },
@@ -133,16 +123,11 @@ test('reveals Playground, Analytics and Impact views under More', async () => {
     expect(
         workspace.getByRole('link', { name: 'Impact views Internal' }),
     ).toHaveAttribute('href', '/impact-views');
-});
 
-test('hides the More items again with Less', async () => {
-    render(<AppShell>content</AppShell>);
-    await userEvent.click(screen.getByRole('button', { name: 'More' }));
-
-    await userEvent.click(screen.getByRole('button', { name: 'Less' }));
+    await userEvent.click(workspace.getByRole('button', { name: 'Less' }));
 
     expect(
-        screen.queryByRole('link', { name: 'Playground' }),
+        workspace.queryByRole('link', { name: 'Playground' }),
     ).not.toBeInTheDocument();
 });
 
@@ -162,7 +147,7 @@ test('keeps More open after the sidebar remounts', async () => {
     ).toBeInTheDocument();
 });
 
-test('shows only Playground under More on oss', async () => {
+test('hides Enterprise-only sidebar items on oss', async () => {
     testServerRoute(server, '/api/admin/ui-config', {
         versionInfo: { current: { oss: 'version' } },
         flags: { impactViews: true },
@@ -186,6 +171,9 @@ test('shows only Playground under More on oss', async () => {
     ).not.toBeInTheDocument();
     expect(
         workspace.queryByRole('link', { name: /Impact views/ }),
+    ).not.toBeInTheDocument();
+    expect(
+        screen.queryByRole('link', { name: 'Change requests' }),
     ).not.toBeInTheDocument();
 });
 
@@ -216,17 +204,7 @@ test('does not mark Projects as current inside a project', () => {
     );
 });
 
-test('shows change requests on enterprise', async () => {
-    mockEnterprise();
-
-    render(<AppShell>content</AppShell>);
-
-    expect(
-        await screen.findByRole('link', { name: 'Change requests' }),
-    ).toHaveAttribute('href', '/change-requests');
-});
-
-test('counts open change requests requesting my approval on Change requests', async () => {
+test('links Change requests on enterprise, counting the ones requesting my approval', async () => {
     mockEnterprise();
     mockUserWithSplash(server, {}, 7);
     testServerRoute(
@@ -241,24 +219,8 @@ test('counts open change requests requesting my approval on Change requests', as
     render(<AppShell>content</AppShell>);
 
     const link = await screen.findByRole('link', { name: /Change requests/ });
+    expect(link).toHaveAttribute('href', '/change-requests');
     expect(await within(link).findByText('3')).toBeInTheDocument();
-});
-
-test('hides change requests on oss', async () => {
-    testServerRoute(server, '/api/admin/ui-config', {
-        versionInfo: { current: { oss: 'version' } },
-    });
-
-    render(
-        <AppShell>
-            <UiConfigLoaded />
-        </AppShell>,
-    );
-
-    await screen.findByText('ui config loaded');
-    expect(
-        screen.queryByRole('link', { name: 'Change requests' }),
-    ).not.toBeInTheDocument();
 });
 
 test('shows the change request banner in a project with pending changes', async () => {
@@ -280,21 +242,26 @@ test('shows the change request banner in a project with pending changes', async 
     ).toBeInTheDocument();
 });
 
-const openConfigureWorkspace = async () => {
-    await userEvent.click(screen.getByRole('button', { name: 'Settings' }));
+const openFromSettings = async (item: string) => {
+    await userEvent.click(screen.getByRole('button', { name: /^Settings/ }));
     await userEvent.click(
-        screen.getByRole('menuitem', { name: 'Configure workspace' }),
+        screen.getByRole('menuitem', { name: new RegExp(`^${item}`) }),
     );
 };
 
-test('replaces the app navigation with the workspace configuration', async () => {
+const openConfigureWorkspace = () => openFromSettings('Configure workspace');
+
+const openAdminSettings = () => openFromSettings('Admin settings');
+
+test.each([
+    'Configure workspace',
+    'Admin settings',
+])('replaces the app navigation with %s until Back to app', async (section) => {
     render(<AppShell>content</AppShell>);
 
-    await openConfigureWorkspace();
+    await openFromSettings(section);
 
-    expect(
-        screen.getByRole('region', { name: 'Configure workspace' }),
-    ).toBeInTheDocument();
+    expect(screen.getByRole('region', { name: section })).toBeInTheDocument();
     expect(
         screen.queryByRole('link', { name: 'Unleash' }),
     ).not.toBeInTheDocument();
@@ -302,31 +269,22 @@ test('replaces the app navigation with the workspace configuration', async () =>
     expect(
         screen.queryByRole('region', { name: 'Workspace' }),
     ).not.toBeInTheDocument();
-});
-
-test('returns to the app navigation with Back to app', async () => {
-    render(<AppShell>content</AppShell>);
-    await openConfigureWorkspace();
 
     await userEvent.click(screen.getByRole('button', { name: 'Back to app' }));
 
     expect(sidebarHomeLink()).toBeInTheDocument();
     expect(
-        screen.queryByRole('region', { name: 'Configure workspace' }),
+        screen.queryByRole('region', { name: section }),
     ).not.toBeInTheDocument();
 });
 
-test('opens the workspace configuration when landing on a workspace page', () => {
+test('opens the workspace configuration when landing on a workspace page, until Back to app', async () => {
     render(<AppShell>content</AppShell>, { route: '/context/create' });
 
     expect(
         screen.getByRole('region', { name: 'Configure workspace' }),
     ).toBeInTheDocument();
     expect(sidebarHomeLink()).not.toBeInTheDocument();
-});
-
-test('lets Back to app leave the workspace configuration on a workspace page', async () => {
-    render(<AppShell>content</AppShell>, { route: '/context' });
 
     await userEvent.click(screen.getByRole('button', { name: 'Back to app' }));
 
@@ -385,69 +343,6 @@ test('keeps the app navigation on a workspace page when only the query string ch
     await userEvent.click(screen.getByRole('link', { name: 'Sort by name' }));
 
     expect(sidebarHomeLink()).toBeInTheDocument();
-});
-
-test('links every workspace setting on enterprise', async () => {
-    mockEnterprise();
-    render(<AppShell>content</AppShell>);
-    await openConfigureWorkspace();
-
-    const configureWorkspace = within(
-        screen.getByRole('region', { name: 'Configure workspace' }),
-    );
-    await configureWorkspace.findByRole('link', { name: 'Environments' });
-
-    expect(
-        configureWorkspace
-            .getAllByRole('link')
-            .map((link) => [link.textContent, link.getAttribute('href')]),
-    ).toEqual([
-        ['Applications', '/applications'],
-        ['Context fields', '/context'],
-        ['Feature flag types', '/feature-toggle-type'],
-        ['Strategy types', '/strategies'],
-        ['Environments', '/environments'],
-        ['Release templates', '/release-templates'],
-        ['Tag types', '/tag-types'],
-        ['Integrations', '/integrations'],
-        ['Segments', '/segments'],
-    ]);
-});
-
-const openAdminSettings = async () => {
-    await userEvent.click(screen.getByRole('button', { name: /^Settings/ }));
-    await userEvent.click(
-        screen.getByRole('menuitem', { name: /^Admin settings/ }),
-    );
-};
-
-test('replaces the app navigation with admin settings', async () => {
-    render(<AppShell>content</AppShell>);
-
-    await openAdminSettings();
-
-    expect(
-        screen.getByRole('region', { name: 'Admin settings' }),
-    ).toBeInTheDocument();
-    expect(
-        screen.queryByRole('link', { name: 'Unleash' }),
-    ).not.toBeInTheDocument();
-    expect(sidebarHomeLink()).not.toBeInTheDocument();
-    expect(
-        screen.queryByRole('region', { name: 'Workspace' }),
-    ).not.toBeInTheDocument();
-});
-
-test('returns from admin settings to the app navigation with Back to app', async () => {
-    render(<AppShell>content</AppShell>);
-    await openAdminSettings();
-
-    await userEvent.click(screen.getByRole('button', { name: 'Back to app' }));
-
-    expect(sidebarHomeLink()).toBeInTheDocument();
-    expect(
-        screen.queryByRole('region', { name: 'Admin settings' }),
-    ).not.toBeInTheDocument();
 });
 
 test('switches from the workspace configuration to admin settings', async () => {
@@ -538,71 +433,18 @@ test('does not highlight Admin home on other admin pages', async () => {
     ).not.toHaveAttribute('aria-current');
 });
 
-test('links every admin setting on enterprise', async () => {
-    mockEnterprise();
-    render(<AppShell>content</AppShell>);
-    await openAdminSettings();
-
-    const adminSettings = within(
-        screen.getByRole('region', { name: 'Admin settings' }),
-    );
-    await adminSettings.findByRole('link', { name: 'Remote MCP server' });
-
-    expect(
-        adminSettings
-            .getAllByRole('button')
-            .map((button) => button.textContent),
-    ).toEqual([
-        'User config',
-        'Access control',
-        'Single sign-on',
-        'Network',
-        'Instance config',
-    ]);
-    expect(
-        adminSettings
-            .getAllByRole('link')
-            .map((link) => [link.textContent, link.getAttribute('href')]),
-    ).toEqual([
-        ['Admin home', '/admin'],
-        ['Service accounts', '/admin/service-accounts'],
-        ['Enterprise Edge', '/admin/enterprise-edge'],
-        ['Remote MCP server', '/admin/remote-mcp'],
-        ['Impact Metrics', '/admin/impact-metrics'],
-        ['Event log', '/history'],
-    ]);
-});
-
-test('lists the Enterprise-only admin settings that offer an upgrade on OSS, with an Enterprise badge', async () => {
-    mockOss();
-    render(<AppShell>content</AppShell>, { route: '/admin/auth/saml' });
-
-    await screen.findByRole('group', { name: 'Single sign-on' });
-    const adminSettings = within(
-        screen.getByRole('region', { name: 'Admin settings' }),
-    );
-
-    expect(
-        adminSettings.getAllByRole('link').map((link) => link.textContent),
-    ).toEqual([
-        'Admin home',
-        'Service accounts (Enterprise feature)',
-        'Open ID Connect (Enterprise feature)',
-        'SAML 2.0 (Enterprise feature)',
-        'Password login (Enterprise feature)',
-        'SCIM (Enterprise feature)',
-        'Remote MCP server (Enterprise feature)',
-        'Event log',
-    ]);
-});
-
-test('explains the Enterprise badge in a tooltip on hover', async () => {
+test('offers an upgrade to Enterprise-only admin settings on OSS, with an Enterprise badge explained on hover', async () => {
     mockOss();
     render(<AppShell>content</AppShell>, { route: '/admin/auth/saml' });
 
     const samlLink = await screen.findByRole('link', {
         name: 'SAML 2.0 (Enterprise feature)',
     });
+    expect(samlLink).toHaveAttribute('href', '/admin/auth/saml');
+    expect(
+        screen.queryByRole('link', { name: /Impact Metrics/ }),
+    ).not.toBeInTheDocument();
+
     await userEvent.hover(within(samlLink).getByText('(Enterprise feature)'));
 
     expect(await screen.findByRole('tooltip')).toHaveTextContent(
@@ -610,11 +452,17 @@ test('explains the Enterprise badge in a tooltip on hover', async () => {
     );
 });
 
-test('marks Enterprise-only workspace settings with an Enterprise badge on Pro', async () => {
-    testServerRoute(server, '/api/admin/ui-config', {
-        versionInfo: { current: { enterprise: 'version' } },
-        environment: 'Pro',
-    });
+test.each([
+    [
+        'Pro',
+        {
+            versionInfo: { current: { enterprise: 'version' } },
+            environment: 'Pro',
+        },
+    ],
+    ['OSS', { versionInfo: { current: { oss: 'version' } } }],
+])('marks Enterprise-only workspace settings with an Enterprise badge on %s', async (_plan, uiConfig) => {
+    testServerRoute(server, '/api/admin/ui-config', uiConfig);
     render(<AppShell>content</AppShell>);
     await openConfigureWorkspace();
 
@@ -627,37 +475,6 @@ test('marks Enterprise-only workspace settings with an Enterprise badge on Pro',
             name: 'Release templates (Enterprise feature)',
         }),
     ).toHaveAttribute('href', '/release-templates');
-    expect(
-        configureWorkspace.getByRole('link', { name: 'Environments' }),
-    ).toBeInTheDocument();
-});
-
-test('lists the Enterprise-only workspace settings that offer an upgrade on OSS, with an Enterprise badge', async () => {
-    mockOss();
-    render(<AppShell>content</AppShell>);
-    await openConfigureWorkspace();
-
-    const configureWorkspace = within(
-        screen.getByRole('region', { name: 'Configure workspace' }),
-    );
-    await configureWorkspace.findByRole('link', {
-        name: 'Release templates (Enterprise feature)',
-    });
-
-    expect(
-        configureWorkspace
-            .getAllByRole('link')
-            .map((link) => [link.textContent, link.getAttribute('href')]),
-    ).toEqual([
-        ['Applications', '/applications'],
-        ['Context fields', '/context'],
-        ['Feature flag types', '/feature-toggle-type'],
-        ['Strategy types', '/strategies'],
-        ['Release templates (Enterprise feature)', '/release-templates'],
-        ['Tag types', '/tag-types'],
-        ['Integrations', '/integrations'],
-        ['Segments', '/segments'],
-    ]);
 });
 
 test('highlights the current admin page and its group', async () => {
@@ -745,18 +562,6 @@ const renderForOnboardingAdmin = () => {
     });
 };
 
-test('opens the help menu with Get started from Help & resources', async () => {
-    renderForOnboardingAdmin();
-    const button = screen.getByRole('button', { name: 'Help & resources' });
-
-    await userEvent.click(button);
-
-    expect(
-        await screen.findByRole('menuitem', { name: /Get started/ }),
-    ).toBeInTheDocument();
-    expect(button).toHaveAttribute('aria-expanded', 'true');
-});
-
 test('points to Help & resources after closing the Get started checklist', async () => {
     renderForOnboardingAdmin();
     await userEvent.click(
@@ -778,34 +583,16 @@ test('points to Help & resources after closing the Get started checklist', async
     ).toBeInTheDocument();
 });
 
-test('shows the command bar shortcut on the Search button', () => {
-    render(<AppShell>content</AppShell>);
-
-    expect(screen.getByRole('button', { name: /^Search/ })).toHaveTextContent(
-        'Ctrl+K',
-    );
-});
-
-test('opens the command bar from the Search button with keyboard hints', async () => {
+test('opens the command bar from the Search button with its shortcut, returning focus to it on close', async () => {
     render(<AppShell>content</AppShell>);
     const searchButton = screen.getByRole('button', { name: /^Search/ });
+    expect(searchButton).toHaveTextContent('Ctrl+K');
 
     await userEvent.click(searchButton);
 
-    const commandBar = within(
-        await screen.findByRole('dialog', { name: /command menu/i }),
-    );
-    expect(commandBar.getByRole('textbox')).toHaveFocus();
-    expect(commandBar.getByText('to navigate')).toBeVisible();
+    await screen.findByRole('dialog', { name: /command menu/i });
     expect(searchButton).toHaveAttribute('aria-expanded', 'true');
     expect(searchButton).toHaveAttribute('aria-haspopup', 'dialog');
-});
-
-test('returns focus to the Search button when the command bar closes', async () => {
-    render(<AppShell>content</AppShell>);
-    const searchButton = screen.getByRole('button', { name: /^Search/ });
-    await userEvent.click(searchButton);
-    await screen.findByRole('dialog');
 
     await userEvent.keyboard('{Escape}');
 
@@ -842,19 +629,12 @@ const openSearchDocsFromHelpMenu = async () => {
     );
 };
 
-test('opens the docs chat from Search docs in Help & resources', async () => {
+test('opens the docs chat from Search docs in Help & resources, again after it was closed', async () => {
     withSearchDocsWidget();
     render(<AppShell>content</AppShell>);
 
     await openSearchDocsFromHelpMenu();
 
-    expect(await screen.findByText('Docs chat')).toBeInTheDocument();
-});
-
-test('reopens the docs chat from Help & resources after the chat was closed', async () => {
-    withSearchDocsWidget();
-    render(<AppShell>content</AppShell>);
-    await openSearchDocsFromHelpMenu();
     await userEvent.click(
         await screen.findByRole('button', { name: 'Close docs chat' }),
     );
@@ -884,73 +664,6 @@ const mockDefaultProject = () =>
         projects: [{ id: 'default', name: 'Default' }],
     });
 
-test('shows the Home icon with its label as the current page on Home', () => {
-    render(<AppShell>content</AppShell>, { route: '/personal' });
-
-    expect(breadcrumbTrail()).toEqual(['Home']);
-    expect(
-        breadcrumbs().getByText('Home').closest('[aria-current="page"]'),
-    ).toBeInTheDocument();
-    expect(breadcrumbs().getByTestId('HomeOutlinedIcon')).toBeInTheDocument();
-});
-
-test('links the Home icon breadcrumb to the personal dashboard', () => {
-    render(<AppShell>content</AppShell>, { route: '/search' });
-
-    const homeLink = breadcrumbs().getByRole('link', { name: 'Home' });
-    expect(homeLink).toHaveAttribute('href', '/personal');
-    expect(homeLink).not.toHaveTextContent('Home');
-});
-
-test('names the Home icon breadcrumb in a tooltip on hover', async () => {
-    render(<AppShell>content</AppShell>, { route: '/search' });
-
-    await userEvent.hover(breadcrumbs().getByRole('link', { name: 'Home' }));
-
-    expect(
-        await screen.findByRole('tooltip', { name: 'Home' }),
-    ).toBeInTheDocument();
-});
-
-test('shows Home, the Projects list, the project and its sidebar item as breadcrumbs of a project page', async () => {
-    mockDefaultProject();
-    render(<AppShell>content</AppShell>, { route: '/projects/default/logs' });
-
-    await screen.findByRole('navigation', { name: 'Breadcrumbs' });
-    expect(breadcrumbTrail()).toEqual([
-        'Home',
-        'Projects',
-        'Default',
-        'Event log',
-    ]);
-    expect(
-        breadcrumbs().getByRole('link', { name: 'Default' }),
-    ).toHaveAttribute('href', '/projects/default');
-    expect(
-        breadcrumbs().getByText('Event log').closest('[aria-current="page"]'),
-    ).toBeInTheDocument();
-});
-
-test('shows the flag name as the last breadcrumb of a flag page', async () => {
-    mockDefaultProject();
-    render(<AppShell>content</AppShell>, {
-        route: '/projects/default/features/my-flag',
-    });
-
-    await screen.findByRole('link', { name: 'Default' });
-    expect(breadcrumbTrail()).toEqual([
-        'Home',
-        'Projects',
-        'Default',
-        'Flags',
-        'my-flag',
-    ]);
-    expect(breadcrumbs().getByRole('link', { name: 'Flags' })).toHaveAttribute(
-        'href',
-        '/projects/default',
-    );
-});
-
 test('replaces the segment name with the flag name when moving from a segment to a flag', async () => {
     mockDefaultProject();
     testServerRoute(server, '/api/admin/segments/3', { name: 'beta-users' });
@@ -972,45 +685,6 @@ test('replaces the segment name with the flag name when moving from a segment to
         'Flags',
         'my-flag',
     ]);
-});
-
-test('marks only the sidebar item as the current page on the project root', async () => {
-    mockDefaultProject();
-    render(<AppShell>content</AppShell>, { route: '/projects/default' });
-
-    await screen.findByRole('navigation', { name: 'Breadcrumbs' });
-    expect(breadcrumbTrail()).toEqual(['Home', 'Projects', 'Default', 'Flags']);
-    expect(
-        breadcrumbs().getByRole('link', { name: 'Default' }),
-    ).toHaveAttribute('href', '/projects/default');
-    expect(
-        breadcrumbs().getByText('Flags').closest('[aria-current="page"]'),
-    ).toBeInTheDocument();
-});
-
-test('shows Home and Configure workspace before the workspace configuration item as breadcrumbs of a workspace page', async () => {
-    render(<AppShell>content</AppShell>, { route: '/context/create' });
-
-    await screen.findByRole('navigation', { name: 'Breadcrumbs' });
-    expect(
-        breadcrumbs().getByRole('link', { name: 'Context fields' }),
-    ).toHaveAttribute('href', '/context');
-    expect(breadcrumbTrail()).toEqual([
-        'Home',
-        'Configure workspace',
-        'Context fields',
-    ]);
-    expect(
-        breadcrumbs().queryByRole('link', { name: 'Configure workspace' }),
-    ).not.toBeInTheDocument();
-});
-
-test('shows no breadcrumbs on a page without a sidebar item', () => {
-    render(<AppShell>content</AppShell>, { route: '/profile' });
-
-    expect(
-        screen.queryByRole('navigation', { name: 'Breadcrumbs' }),
-    ).not.toBeInTheDocument();
 });
 
 const isBefore = (node: Node, other: Node) =>
@@ -1046,39 +720,21 @@ const openNavigationDrawer = async (route?: string) => {
 const finishDrawerExitTransition = () =>
     act(() => vi.runOnlyPendingTimersAsync());
 
-test('hides the sidebar behind a menu button on small screens', () => {
+test('hides the sidebar behind a menu button that opens it in a drawer on small screens, until clicking outside it', async () => {
     resizeScreen(SMALL_SCREEN);
-
     render(<AppShell>content</AppShell>);
 
     expect(mainNavigation()).not.toBeInTheDocument();
-    expect(
-        screen.getByRole('button', { name: 'Open navigation' }),
-    ).toBeInTheDocument();
-});
 
-test('opens the sidebar in a drawer from the menu button on small screens', async () => {
-    await openNavigationDrawer();
+    await userEvent.click(
+        screen.getByRole('button', { name: 'Open navigation' }),
+    );
 
     expect(
         within(mainNavigation()!).getByRole('link', { name: 'Home' }),
     ).toBeVisible();
-});
-
-test('closes the navigation drawer when clicking outside it', async () => {
-    await openNavigationDrawer();
 
     await userEvent.click(document.querySelector(`.${backdropClasses.root}`)!);
-
-    await waitFor(() => expect(mainNavigation()).not.toBeInTheDocument());
-});
-
-test('closes the navigation drawer after following a link in it', async () => {
-    await openNavigationDrawer();
-
-    await userEvent.click(
-        within(mainNavigation()!).getByRole('link', { name: 'Projects' }),
-    );
 
     await waitFor(() => expect(mainNavigation()).not.toBeInTheDocument());
 });

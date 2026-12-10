@@ -49,6 +49,11 @@ const OPENAPI_TAGS = [
         description: 'Manage feature dependencies.',
     },
     {
+        name: 'Dynamic Configuration',
+        description:
+            'Create and manage dynamic configurations: schema-validated values delivered to SDKs and changed without a redeploy.',
+    },
+    {
         name: 'Environments',
         description:
             'Create, update, delete, enable or disable [environments](https://docs.getunleash.io/concepts/environments) for this Unleash instance.',

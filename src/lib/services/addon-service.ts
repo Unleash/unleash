@@ -27,7 +27,11 @@ import {
     type IUnleashStores,
     SYSTEM_USER_AUDIT,
 } from '../types/index.js';
-import type { IAddonDefinition, IAddonOverview } from '../types/model.js';
+import type {
+    IAddonDefinition,
+    IAddonOverview,
+    IAddonParameterDefinition,
+} from '../types/model.js';
 import { minutesToMilliseconds } from 'date-fns';
 import type EventService from '../features/events/event-service.js';
 import { omitKeys } from '../util/index.js';
@@ -363,6 +367,7 @@ export default class AddonService {
             );
         }
         const addonConfig = await this.prepareAddonConfig(data, project);
+        this.validateSecretsSentWithChangedUrl(existingConfig, addonConfig);
         if (this.sensitiveParams[addonConfig.provider].length > 0) {
             addonConfig.parameters = Object.keys(addonConfig.parameters).reduce(
                 (params, key) => {
@@ -508,6 +513,41 @@ export default class AddonService {
         if (unoffered.length > 0) {
             throw new BadDataError(
                 `The ${displayName} integration does not support these events: ${unoffered.map((event) => `"${event}"`).join(', ')}.`,
+            );
+        }
+    }
+
+    private validateSecretsSentWithChangedUrl(
+        existingConfig: IAddon,
+        { provider, parameters }: Pick<IAddonDto, 'provider' | 'parameters'>,
+    ): void {
+        const parameterDefinitions =
+            this.addonProviders[provider].definition.parameters ?? [];
+
+        const hasNewValue = (name: string) =>
+            parameters[name] !== MASKED_VALUE &&
+            parameters[name] !== existingConfig.parameters[name];
+
+        const changedUrls = parameterDefinitions.filter(
+            ({ name, type }) => type === 'url' && hasNewValue(name),
+        );
+
+        if (changedUrls.length === 0) {
+            return;
+        }
+
+        const maskedSecrets = parameterDefinitions.filter(
+            ({ name, sensitive }) =>
+                sensitive && parameters[name] === MASKED_VALUE,
+        );
+
+        if (maskedSecrets.length > 0) {
+            const quotedList = (definitions: IAddonParameterDefinition[]) =>
+                new Intl.ListFormat('en', { type: 'conjunction' }).format(
+                    definitions.map(({ displayName }) => `"${displayName}"`),
+                );
+            throw new BadDataError(
+                `To change ${quotedList(changedUrls)}, also enter ${quotedList(maskedSecrets)} again.`,
             );
         }
     }

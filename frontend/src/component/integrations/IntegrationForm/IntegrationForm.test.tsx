@@ -36,6 +36,30 @@ const github: AddonTypeSchema = {
     environmentIndependent: true,
 };
 
+const datadog: AddonTypeSchema = {
+    name: 'datadog',
+    displayName: 'Datadog',
+    description: 'Sends events to Datadog',
+    documentationUrl: 'https://example.com',
+    parameters: [
+        {
+            name: 'url',
+            displayName: 'Datadog Events URL',
+            type: 'url',
+            required: false,
+            sensitive: false,
+        },
+        {
+            name: 'apiKey',
+            displayName: 'Datadog API key',
+            type: 'text',
+            required: true,
+            sensitive: true,
+        },
+    ],
+    events: ['feature-created'],
+};
+
 const renderForm = (
     provider: AddonTypeSchema,
     {
@@ -131,4 +155,53 @@ test('should make the user remove events the provider does not offer before upda
 
     await waitFor(() => expect(requests).toHaveLength(1));
     expect(requests[0]).toMatchObject({ events: ['feature-created'] });
+});
+
+test('should make the user re-enter a masked secret when the URL changes', async () => {
+    const { requests } = testServerRoute(
+        server,
+        '/api/admin/addons/1',
+        {},
+        'put',
+    );
+    renderForm(datadog, {
+        editMode: true,
+        addon: {
+            id: 1,
+            events: ['feature-created'],
+            parameters: {
+                url: 'https://api.datadoghq.com/api/v1/events',
+                apiKey: '*****',
+            },
+        },
+    });
+
+    const urlInput = screen.getByRole('textbox', {
+        name: /Datadog Events URL/,
+    });
+    await userEvent.clear(urlInput);
+    await userEvent.type(urlInput, 'https://api.datadoghq.eu/api/v1/events');
+    await userEvent.click(screen.getByRole('button', { name: 'Update' }));
+
+    expect(
+        screen.getByText(
+            'The saved value must be re-entered when the URL changes.',
+        ),
+    ).toBeInTheDocument();
+    expect(requests).toHaveLength(0);
+
+    const apiKeyInput = screen.getByRole('textbox', {
+        name: /Datadog API key/,
+    });
+    await userEvent.clear(apiKeyInput);
+    await userEvent.type(apiKeyInput, 'new-key');
+    await userEvent.click(screen.getByRole('button', { name: 'Update' }));
+
+    await waitFor(() => expect(requests).toHaveLength(1));
+    expect(requests[0]).toMatchObject({
+        parameters: {
+            url: 'https://api.datadoghq.eu/api/v1/events',
+            apiKey: 'new-key',
+        },
+    });
 });

@@ -111,7 +111,7 @@ test('should update addon configuration', async () => {
         ...config,
         parameters: {
             url: 'http://example.com',
-            authorization: MASKED_VALUE,
+            authorization: 'some-credential',
             bodyTemplate: "{'name': '{{event.data.name}}' }",
             notDefinedByProvider: 'value',
         },

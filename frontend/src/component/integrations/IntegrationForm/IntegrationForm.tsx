@@ -60,6 +60,7 @@ import { IntegrationStateSwitch } from './IntegrationStateSwitch/IntegrationStat
 import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { IntegrationHowToSection } from '../IntegrationHowToSection/IntegrationHowToSection.tsx';
 import { IntegrationEventsModal } from '../IntegrationEvents/IntegrationEventsModal.tsx';
+import { findSecretsToEnterAgain } from './secretsToEnterAgain.ts';
 import AccessContext from 'contexts/AccessContext';
 import { FormGroup } from 'component/common/FormGroup/FormGroup.tsx';
 
@@ -334,6 +335,16 @@ export const IntegrationForm: FC<IntegrationFormProps> = ({
                 setError('This field is required');
             }
         });
+
+        for (const { name } of findSecretsToEnterAgain(
+            provider.parameters ?? [],
+            initialValues.parameters,
+            formValues.parameters,
+        )) {
+            updatedErrors.parameters[name] =
+                'The saved value must be re-entered when the URL changes.';
+            updatedErrors.containsErrors = true;
+        }
 
         if (updatedErrors.containsErrors) {
             setErrors(updatedErrors);

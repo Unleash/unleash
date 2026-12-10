@@ -4,8 +4,7 @@ import type { ChangeEventHandler, ReactNode } from 'react';
 import { styled } from '@mui/material';
 import { Markdown } from 'component/common/Markdown/Markdown';
 import Input from 'component/common/Input/Input';
-
-const MASKED_VALUE = '*****';
+import { MASKED_VALUE } from 'component/integrations/maskedValue';
 
 const resolveType = ({ type = 'text', sensitive = false }, value: string) => {
     if (sensitive && value === MASKED_VALUE) {
@@ -29,6 +28,21 @@ const StyledInput = styled(Input)({
     width: '100%',
 });
 
+interface IParameterHelperTextProps {
+    description?: string;
+    error?: string;
+}
+
+const ParameterHelperText = ({
+    description,
+    error,
+}: IParameterHelperTextProps) => (
+    <>
+        {description ? <Markdown>{description}</Markdown> : null}
+        {error ? <p>{error}</p> : null}
+    </>
+);
+
 export const IntegrationParameterTextField = ({
     definition,
     config,
@@ -42,9 +56,8 @@ export const IntegrationParameterTextField = ({
         typeof value === 'string' ? value : '',
     );
     const error = parametersErrors[definition.name];
-    const parameterHelp = definition.description ? (
-        <Markdown>{definition.description}</Markdown>
-    ) : undefined;
+    const isMasked = definition.sensitive && value === MASKED_VALUE;
+    const maskedValueError = isMasked ? error : undefined;
 
     return (
         <StyledInput
@@ -74,7 +87,16 @@ export const IntegrationParameterTextField = ({
             error={Boolean(error)}
             onChange={setParameterValue(definition.name)}
             description={description}
-            helperText={description ? error : parameterHelp}
+            helperText={
+                description ? (
+                    error
+                ) : (
+                    <ParameterHelperText
+                        description={definition.description}
+                        error={maskedValueError}
+                    />
+                )
+            }
         />
     );
 };

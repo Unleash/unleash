@@ -809,6 +809,53 @@ test('should not overwrite masked values when updating', async () => {
     expect(updatedConfig!.parameters.var).toBe('some-new-value');
 });
 
+const addonWithSecret = (url: string, sensitiveParam: string): IAddonDto => ({
+    ...simpleAddonFor(),
+    parameters: { url, sensitiveParam },
+});
+
+test('should refuse a new URL while a stored secret is sent masked', async () => {
+    const { addonService } = getSetup();
+    const addon = await addonService.createAddon(
+        addonWithSecret('http://localhost/wh', 'stored-secret'),
+        TEST_AUDIT_USER,
+    );
+
+    await expect(
+        addonService.updateAddon(
+            addon.id,
+            addonWithSecret('http://localhost/elsewhere', MASKED_VALUE),
+            TEST_AUDIT_USER,
+        ),
+    ).rejects.toThrow(BadDataError);
+});
+
+test.each([
+    ['the stored URL', 'http://localhost/wh'],
+    ['the URL masked', MASKED_VALUE],
+])('should keep a masked secret when the update sends %s', async (_, url) => {
+    const { addonService, stores } = getSetup();
+    const addon = await addonService.createAddon(
+        addonWithSecret('http://localhost/wh', 'stored-secret'),
+        TEST_AUDIT_USER,
+    );
+
+    await addonService.updateAddon(
+        addon.id,
+        {
+            ...addonWithSecret(url, MASKED_VALUE),
+            enabled: false,
+        },
+        TEST_AUDIT_USER,
+    );
+
+    const stored = await stores.addonStore.get(addon.id);
+    expect(stored).toMatchObject({
+        enabled: false,
+        parameters: { sensitiveParam: 'stored-secret' },
+    });
+});
+
 test('should refuse to change the type of an integration', async () => {
     const { addonService } = getSetup();
     const addon = await addonService.createAddon(

@@ -2,6 +2,1321 @@
 
 All notable changes to this project will be documented in this file.
 
+## [8.4.0] - 2026-12-10
+
+### Bug Fixes
+
+- SQL query exposed on error message
+
+- Map Postgres NUL character errors to a 400
+
+- Focus management improvements for constraint values
+
+- Fail a transactional request when its audit event can't be stored
+
+- Use list index as variant key in plain text description
+
+- Delete users and write their events in one transaction
+
+- Ignore inherited names when merging variant counts
+
+- Combination checking in advanced playground
+
+- Save segment create, update and delete with their events in one transaction
+
+- Pass on tag creation errors when tagging a flag
+
+- Don't overwrite search input when results load
+
+- Container height selector branch was in the wrong layout selector
+
+- Remove invite emails from signup
+
+- Bump shell-quote to 1.11.0
+
+- Move Typography palette-path colors into sx
+
+- Remove hardcoded 'production' env name
+
+- Reject foreign project segments when attaching them to strategies
+
+- Bump body-parser to 1.20.9
+
+- Pin undici to 7.30.1 in oss
+
+- Roll back a startup file import that fails partway
+
+- Mark potentially stale flags and write their events in one transaction
+
+- Bump ip-address to 10.7.4
+
+- Stop answering 200 when deleting or updating a v1 token fails
+
+- Bump fast-uri to 3.1.9
+
+- Bump joi to 18.3.1
+
+- Bump sanitize-html to 2.18.1
+
+- Honor project segment permissions from global pages ([#12749](https://github.com/Unleash/unleash/issues/12749))
+
+- Bump zod to 4.6.7 to address GHSA-mrhx-c7xc-m3w5
+
+- Bump vitest to 4.1.12 to address GHSA-xp26-3454-mjgp, GHSA-qxg6-89mg-rqv8
+
+- Bump qs to 6.16.1 to address GHSA-6pq8-jhm2-2vcw
+
+- Bump markdown-it to 14.3.3
+
+- Bump systeminformation to 5.33.16
+
+- Drop stats for deleted projects instead of crashing the process
+
+- Use the configured acquireConnectionTimeout for the db pool
+
+- Bump source-map-js to 1.2.2 to address GHSA-68fv-2mgg-jv7q
+
+- Bump vite to 8.3.3
+
+- Save segment strategy changes with their event in one transaction
+
+- Bump minimatch to 11.0.1 to fix glob pattern amplification
+
+- Keep the active milestone strategy on import
+
+- Bump glob to 14.0.2 so aborted walks stop reading directories
+
+- Keep other MCP clients logged in when a new one logs in
+
+- Truncate long names in variant pills + preserve size on small screens
+
+- Reject non-finite numeric constraints ([#12773](https://github.com/Unleash/unleash/issues/12773))
+
+- Stop unhandled rejections from exiting a running server
+
+- Save bulk stale changes with their events in one transaction
+
+- Match rate limit paths case-insensitively
+
+- Clear errors cached while logged out when signing back in
+
+- Remove broken link from reset email ([#12768](https://github.com/Unleash/unleash/issues/12768))
+
+- Skip the app layout and its requests when logged out
+
+- Make weight bar handles drag more predictably
+
+- Allow OpenAPI diff comments on Dependabot PRs ([#12781](https://github.com/Unleash/unleash/issues/12781))
+
+- Inner rounded edges on autofill
+
+- Ignore empty search terms in Highlighter ([#12797](https://github.com/Unleash/unleash/issues/12797))
+
+- Allow customer opt-out of idle-timeout data cleanup (EG-4958)
+
+- Node Nov 11 2026 security update
+
+- Set a default value for dates in the legacy input
+
+- Update aria values to give better context.
+
+- Scope milestone strategy updates to the feature's release plan
+
+- Refuse a change request that deletes a segment in use
+
+- Prevent dashboard flashing before onboarding loads
+
+- Enforce release template ownership and route IDs
+
+- Keep operator for searched projects
+
+- Keep a segment while a release template uses it
+
+- New navigation - select project on direct URL
+
+- Show no events to users without accessible projects
+
+- Align padding in the form header with the padding in the rest of the form
+
+- Move focus into the dropdown list when it has no search field.
+
+- Save feature tag changes with their events in one transaction
+
+- New navigation - keep the opened project when clicking the logo
+
+- Move spacing for SchemaForm inputs to the form itself
+
+- Remove multiline from schemas
+
+- Restrict event search to accessible projects with a separate condition
+
+- Respect project token read permissions
+
+- Write an event when only integration parameters change
+
+- Keep release plans running when their template is deleted
+
+- Constraint impact metrics length
+
+- Return 404 when updating a tag type that does not exist ([#12805](https://github.com/Unleash/unleash/issues/12805))
+
+- Delay constraint input onBlur action until the pointer is released
+
+- Update schema after tag 404 patch
+
+- Histogram label values as number and text are one series
+
+- Ignore histogram samples with different buckets
+
+- Refuse changing an integration's type on update
+
+- Evict least recently used impact metric series
+
+- Keep only known impact metric labels
+
+- Give custom strats a param section header, respect rollout in deprecated strategies
+
+- New navigation - render workspace mode if the workspace page accessed directly
+
+- Remove hardcoded "in production" text
+
+- Impact-metric chart saves no longer trigger SDK updates
+
+- Don't re-render whole form on rollout slider drag
+
+- Poll feature every 5 seconds in `useCollaborateData`
+
+- Prevent release plans from creating disabled strategies
+
+- New navigation - move focus when switching tabs
+
+- New navigation - keep sidebar choice when sorting a table
+
+- Registering an impact metric keeps an existing histogram
+
+- Flag gate form isvalid
+
+- Lifecycle stage insert hard delete race
+
+- Payload schema inference with built-in object member property names
+
+- Keep focus on inert EditableConstraint popover press
+
+- Load default strategy after page refresh / direct url
+
+- Keep command bar page results visible while flags load
+
+- Batch v2 API token last-seen updates
+
+- Only show plain text description for flexible rollouts
+
+- Remove gap above sticky header in constraint selector
+
+- New navigation - insights z-index bug
+
+- Allow to save a default or release template rollout strategy with empty group ID
+
+- Handle explicit null type in SchemaForm
+
+- Prevent double submit on strategy form with change requests
+
+- Improve the rollout slider in the new strategy form
+
+- Create tags with an existing tag type in new create flag form
+
+- Don't obscure strategy status picker on narrow screens witw collapsed guidance
+
+- Check tag type exists on create tag
+
+- Auth page background image gets pulled up on narrow screens
+
+- Skip logging features-imported event error
+
+- Only offer tag creation in the create flag form when the simple tag type exists
+
+- Invalid HTML nesting on integration card and accordian
+
+- New navigation - bring back admin home
+
+- Cancel the playground's debounced json parsing on unmount
+
+- Store SchemaForm number and enum values in their declared type
+
+- Don't use the legacy variant types for the new strategy variant components
+
+- Name the channel when a slack-app message cannot be delivered
+
+- DisableScrollLock for menus
+
+- Show all-projects with token name on projects panel - EG-5039
+
+- Focus style on env accordion summaries no longer stays on when focus is inside
+
+- Distinguish schema parsing states in schema preview message
+
+- Use "navigation" instead of "layout" in new navigation popups
+
+- Don't render unconstrained inputs as strings
+
+- Correctly align rollout percentage section in new strat form
+
+- Write useLocalStorageState value to local storage once per change
+
+- Exclude unsupported schemas from SchemaForm rendering
+
+- SchemaForm - render nullable groups same way as non-nullable
+
+- Refresh "My projects" sidebar after creating, archiving, deleting or reviving a project
+
+- SchemaForm - treat nullable root schemas like their non-nullable type
+
+- Distribute remaining weight to all variants
+
+- SchemaForm checkbox a11y
+
+- SchemaForm - handle unrenderable schemas in rootRendererName
+
+- Refresh "My projects" after renaming a project or changing its mode (DX-5443)
+
+- Fall back to raw JSON when payload schema cannot be rendered as form
+
+- Only serve email previews in dev and adds CSP to previews
+
+- Make case sensitivity toggle tooltip use the current state
+
+- Refetch user flags when the same user signs back in or another user replaces them (DX-5452)
+
+- Don't sort variants if focus moves from name input to bar
+
+- Ui-config timeout on refetch
+
+- Fetch ui-config once per page load and once after sign-in (DX-5423)
+
+- Keep the json edit mode after fixing the syntax
+
+- AppName type confusion - stricter check - EG-4868 
+
+- Stop making scroll position jump when selecting variants in new form
+
+- Use monospace font for JSONs only
+
+- Stop milestone name editing from expanding/collapsing accordion
+
+- ReactJSONEditor a11y, remove tab for indents
+
+- Link project context field events to the project's context settings
+
+- Let the select popover list scroll up to what follows it
+
+- Bound the app name label on request metrics
+
+- Return HTTP 400 for invalid event creator filters
+
+- Smaller help icons next to Segments and Constraints - DX-5410
+
+- Equal spacing above and below the AND badge
+
+- Remove redundant Segments/Constraints margins
+
+- Keep focus in the segment list when a chip is deleted
+
+- Allow renaming saved variants on the default strategy - DX-5307
+
+- Align sidebar logo with page breadcrumbs
+
+- Create missing tags when creating a flag
+
+- Use one corner radius for the command menu dialog
+
+- Match analytics section header background to the new navigation
+
+- Use a collision-resistant hash for the response cache key
+
+- Add change request validation via direct segment update endpoint
+
+- Do not show the segments empty state while segments are loading
+
+- Validate SDK application names per telemetry item
+
+- Make border radius the same in all strat form containers
+
+- Ignore color when creating a missing tag
+
+- Make "Check minimum version" accessible
+
+- Remove extra space from label to input in variant value
+
+- Return 400 for invalid JSON patch operations
+
+- Highlight deleted legal values on constraint chips and drop them on save
+
+- Align variant payload inputs styles
+
+- Check the target project when updating a segment
+
+- Validate integration events against the provider
+
+- Variant import permission check
+
+- Group application rows by name without inherited keys
+
+- Environment name on Application overview panel [UI]
+
+- Keep keyboard focus inside the constraint operator popover
+
+- Check the strategy segment limit before looking up segments
+
+- Keep the sidebar footer on screen when an instance banner is shown
+
+- Keep the last sidebar links visible under a non-sticky banner
+
+- Load strategy form data before showing the create and edit forms
+
+- Support all environment names in the client delta
+
+- Keep the navigation popup close button visible on hover
+
+- Bump glob to 14.0.6 and minimatch to 11.0.8
+
+- Bump ws to 8.23.1 and 7.5.14
+
+- Show subscription cancellation dates in the standard date format
+
+- Validates that segment id is numeric and exists
+
+- Bump minimatch to 11.0.10
+
+- Refuse URL changes unless sensitive fields change too
+
+
+### Documentation
+
+- Add an ADR for transactional writes
+
+
+### Features
+
+- Share logrocket sessions across getunleash.io subdomains
+
+- Unify PNPS survey UI with feedback module
+
+- Add variant pills tooltips in new strategy form
+
+- PNPS feedback supersedes feedback module
+
+- Add "select all" and "and X more" to Constraint values
+
+- Allow nullable title and description
+
+- Optional title and description in survey configurator
+
+- Convert survey configurator into a wizard
+
+- New Regex value input
+
+- Associate SDK credentials with application identity
+
+- Create trigger step placeholder
+
+- Pinned modal form footer
+
+- Add page trigger to survey definition
+
+- Add page trigger
+
+- Replace signup invite step with domain join step ([#12767](https://github.com/Unleash/unleash/issues/12767))
+
+- Add page pattern guidance to the trigger step
+
+- Adjust variant weights from the bar
+
+- IP requirements hint update
+
+- Add delay and occurence fields
+
+- Click trigger configuration UI
+
+- Hover effect on values + edit values inline
+
+- Ask how the user heard about us during signup
+
+- Selector guide + performance warning
+
+- Hide rules when there's more than 6
+
+- Add new variant form card
+
+- Variant payload validator
+
+- Appear trigger type definition
+
+- Custom event trigger type
+
+- Add click observer
+
+- New Date value input
+
+- Add element match for click triggers
+
+- Handle generic trigger events in matchTriggers
+
+- Show surveys on click triggers
+
+- Discard empty values if the user saves the form
+
+- Identify users more reliably
+
+- Auto-split variants in decimals, round dragged weights to whole percents
+
+- Configurable rate limit for mcp
+
+- Subscribe FeedbackProvider on mocked appear observer
+
+- Add get current user's recent flags endpoint
+
+- Match element in on appear trigger
+
+- Observe appearances only on pages an appear survey matches
+
+- Allow locking variant weights
+
+- Add element appear observer
+
+- Trigger surveys on host app events
+
+- Observe host app events on window
+
+- Connect the payload schema editor to the API
+
+- Payload schema metadata box UI update & enterprise flag
+
+- Read model reading all variants from all feature strategies
+
+- Allow a wildcard host label in frontend API CORS origins ([#12778](https://github.com/Unleash/unleash/issues/12778))
+
+- Read variants across all milestones of feature release plan
+
+- Payload schema form update, placeholder for preview
+
+- Wire variant payload sources together
+
+- Adds slack app installation controller
+
+- Render the schema-based form preview in the schema editor - as plain inputs
+
+- Apply input options in SchemaForm
+
+- Support nested properties in SchemaForm
+
+- Refuse a conflicting payload schema with the plain ConflictError
+
+- Support enum properties as Selects in SchemaForm
+
+- Support boolean properties with checkbox in SchemaForm
+
+- Feature payload schemas db migration
+
+- Differentiate create vs edit schema UI
+
+- Support array properties in SchemaForm
+
+- Payload schema store
+
+- Use fixed weights instead of locked weights in new strategy variants
+
+- Introduce app shell and new colors for navigation rework
+
+- New navigation - search button, Home and Change requests
+
+- DX-5170 Add on occurrences support
+
+- Enforce payload schema on strategy write
+
+- New navigation - workspace links
+
+- New navigation - More section for Workspace
+
+- New navigation - active page selected in the menu
+
+- User from an account token lookup carries the token id
+
+- Render dashboard onboarding widgets
+
+- Payload schema templates UI
+
+- Enforce payload schema on milestone strategy edit
+
+- New navigation - My projects section
+
+- New navigation - expandable project groups in My projects
+
+- Support dictionaries via additionalProperties in SchemaForm
+
+- Validate variants on submit in new form instead of disabling save
+
+- New navigation - highlight the current project and page
+
+- Add form/JSON toggle for variant payload editing
+
+- Delete payload schema
+
+- Gate application token association behind flag applicationOverview - EG-4869
+
+- New navigation - Opened projects section
+
+- New navigation - mute the opened project when not on it
+
+- Use SchemaForm when editing json-typed variant payload
+
+- Update Create payload schema raw schema label
+
+- Prefill schema-enabled variant payload with defaults
+
+- Make payload schema service transactional
+
+- New navigation - remove the opened project from the sidebar
+
+- New navigation - add the opened project to favorites from the sidebar
+
+- Payload schema event types
+
+- New navigation - help & resources menu
+
+- New navigation - restart tour hint position
+
+- Update schema-based variant payload editor UI
+
+- New navigation - add search docs into the menu
+
+- Add focus management in new strategy form
+
+- New navigation - add settings option to the sidebar
+
+- Series lru cache for impact metrics
+
+- New navigation - add settings menu
+
+- New navigation - add theme submenu to the settings menu
+
+- New navigation - adapt styling and add invite people item
+
+- New navigation - add configure workspace item
+
+- Create payload schema UI - add headings
+
+- New navigation - create configure workspace group in the sidebar
+
+- New navigation - add workspace menu items
+
+- Create applications before an SDK reports them (API) - EG-4867 EG-4870
+
+- New navigation - add admin settings item
+
+- New navigation - create admin settings group in the sidebar
+
+- New navigation - add admin menu items
+
+- Default value generation
+
+- Log dropped impact metric samples and evicted series
+
+- Add aside content to schema preview pane
+
+- New navigation - pending access indicator
+
+- Create payload schema UI - separate source mode from staged mode
+
+- Reject payload schema inference for non-object JSONs
+
+- Use new strategy form validation and focus in the default strategy form
+
+- Use new strategy validation in release template strats
+
+- Skip failing impact metrics
+
+- List the API tokens linked to an application - EG-4868
+
+- Create an Application from the applications list [UI] - EG-4867
+
+- New navigation - open the command bar overlay
+
+- Configurable response size limit for external prometheus
+
+- Clone payload schema when cloning a feature flag
+
+- New navigation - page header row with breadcrumbs
+
+- New navigation -esc hint or close button in the search input
+
+- Add userSettings flag
+
+- New navigation - element name in breadcrumbs
+
+- Enable userSettings flag in dev configs
+
+- Payload schema inheritance for URLs and emails, improve enum rules
+
+- Add save userSettings endpoint
+
+- Add type column to personal access tokens (DX-5368)
+
+- Add accountTokenType flag (DX-5371)
+
+- New navigation - implement the drawer menu
+
+- Frontend call for validating variant payloads against the flag's schema
+
+- Add user settings service for the save endpoint
+
+- Create a Token linked to an Application from its page [UI] - EG-4867
+
+- Support larger payloads for metrics
+
+- List an Application's linked API tokens on a Tokens tab [UI] - EG-4878
+
+- New navigation - internal badge for impact views
+
+- New navigation - menu placements on small screen
+
+- Store user settings in Postgres
+
+- Add get userSettings endpoint
+
+- Remove a flag's payload schema from the overview card
+
+- Write token type when a token is created (DX-5372)
+
+- Read token type onto the authenticated request (DX-5373)
+
+- New navigation - change request banner
+
+- Add user settings service for the load endpoint
+
+- New navigation - project change requests badge
+
+- Add user settings client for the frontend
+
+- Validate variant payloads against the flag's schema before saving a strategy
+
+- New navigation - approval requested badge
+
+- New navigation - bring back applications project page
+
+- Add subscription cancellation fields and flag
+
+- Keep the state while switching tabs in Create payload schema form
+
+- Join an Application's linked tokens and SDK activity per environment - EG-5039
+
+- Export payload schemas of feature flags
+
+- New navigation - opt-in
+
+- UI to propose payload schema from existing variants
+
+- Import JSON schema for payload by file upload
+
+- New navigation - make logo link to home
+
+- Add the environment cards of an Application [UI] - EG-5039
+
+- New navigation - new layout popup
+
+- New navigation - switch back to old layout popup
+
+- Show an Application's environments on its Overview tab [UI] - E…
+
+- New navigation - add a Projects breadcrumb to project trails
+
+- Show an Application's projects on its Overview tab [UI] - EG-5039
+
+- Refuse MCP tokens from creating PATs (DX-5400)
+
+- New navigation - start every breadcrumb trail with a Home icon
+
+- New navigation - put the project expand/collapse arrow right after the name - DX-5414
+
+- Cap the tokens on an EnvironmentCard and explain All projects -EG-5039
+
+- Hold the app until user settings load
+
+- Restyle the Application tokens tab and Create Token panel [UI] - EG-5039
+
+- Render SchemaForm for root-array schema
+
+- Suggest creating schema from existing variants form
+
+- Add the list of server-backed user settings keys
+
+- New navigation - project and protected projects
+
+- Replace local storage with server values on load
+
+- New navigation - unify private/protected badge tooltips
+
+- New navigation - link the Admin settings breadcrumb to Admin home
+
+- Import payload schemas for new features and reject payloads that break them
+
+- Let PAYG admins cancel and resume their subscription
+
+- New navigation - allow favoriting and un-favoriting from the sidebar
+
+- Validate variant payloads against payload schemas on import
+
+- New navigation - show Enterprise-only settings on OSS with an Enterprise badge
+
+- New navigation - upsell Remote MCP and Release templates
+
+- Track payload schema journeys in the admin UI
+
+- Add auth method columns to events (DX-5425)
+
+- Refuse MCP tokens on admin routes (DX-5406)
+
+- Refuse MCP tokens from listing or creating project API tokens (DX-5407)
+
+- SchemaForm - support dictionary-based root schemas
+
+- Add delete schema confirmation dialog
+
+- Add useUserSettingState hook
+
+- Add createUserSetting
+
+- Record the auth method on events (DX-5430)
+
+- Validate payload schema while editing
+
+- Add userSettingsCopyLocalValues flag
+
+- Select the local values to copy to user settings
+
+- Read local values for the user settings copy
+
+- Accept regex patterns as server-backed keys
+
+- Copy local values to user settings and mark the sync as done
+
+- Settings API - key length validation
+
+- Show the payload field error in every JSON payload editor
+
+- Validate variant payloads against the schema while editing
+
+- Reset all variant weights to variable in new form
+
+- Return the token type in the PAT list (DX-5446)
+
+- Show MCP tokens in the PAT list (DX-5447)
+
+- Plumbing and feature flag for POST /api/client/usage
+
+- Make the whole sidebar scroll, with the logo and footer fixed
+
+- Add an endpoint for retrieving Application's flag evaluations - EG-5039
+
+- Show flag evaluations panel on Application overview [UI] - EG-5039
+
+- Chart flag evaluations over 24 hours, 7 and 30 days [UI] - EG-5039
+
+- Segment selection limit inside the selector
+
+- Accept v1 secrets as usage report token keys
+
+- Show a subscription cancellation banner
+
+- Show sidebar divider lines when content is scrolled out of view
+
+- Always show segments option in the target audience
+
+- Settings api - settings per user limit
+
+- Update Regex constraint popover UX
+
+- Let admins reactivate an ended subscription through checkout
+
+- Make the new navigation opt-in a server-backed user setting
+
+- Add tables for usage report intake
+
+- Make the sidebar scrollbar thin
+
+- Show changes made via MCP in the event log (DX-5475)
+
+- Show a skeleton while the JSON editor loads
+
+- Add read model for the flags an Application has evaluated
+
+- Add endpoint listing the flags an Application evaluated
+
+- Edit rating scale labels in the survey configurator
+
+- Guard sidebar modals against closing with unsaved changes
+
+- Show rating questions as numbered boxes with labels
+
+- Evaluated flags tab on the application page [UI] - EG-5039
+
+- Adds sections property to the backend
+
+- Measure execution time of user settings store queries
+
+- Add feedback module keys to server backed keys
+
+- Confirm before discarding unsaved changes
+
+- Ask before leaving the form for a payload schema only when there are unsaved changes
+
+- Add mcpConsentStep flag (DX-5290)
+
+- Add Later button to the new navigation popup
+
+- Point to the navigation menu after a popup is dismissed
+
+- Table of evaluated flags per environment [UI] - EG-5039
+
+- Point to the drawer button on small screens
+
+- Adds stepped (but dumb) create page for Webhook
+
+- Drop interval buckets too large to store
+
+- Environment picker and token coverage on evaluated flags [UI] - EG-5039
+
+- Group built-in stickiness options in new strat form
+
+- Add new sdk protocol to client features
+
+- Cleanup expired keys
+
+- Openapi schemas for creating a dynamic configuration
+
+- Create endpoint for dynamic configuration that accepts the request
+
+
+### Miscellaneous Tasks
+
+- Remove unused global state hooks
+
+- Stop using bcrypt.hash for formatting invite/reset tokens
+
+- Split two more Constraint-editing related components
+
+- Redact feature label on max/largest feature metrics behind flag ([#12760](https://github.com/Unleash/unleash/issues/12760))
+
+- Show my projects as cards on personal dashboard behind dashboardV2
+
+- Drop project labels from env metrics and remove project_onboarding_duration ([#12764](https://github.com/Unleash/unleash/issues/12764))
+
+- Add new lifetime fields to admin feature schema
+
+- Regenerate orval types
+
+- Switch from two booleans to a single layout prop
+
+- Update FormTemplateProps to only allow `fitContainerHeight` on modal layouts
+
+- Use `LegacyVariantForm` in old strategy variants section
+
+- Sort dashboard projects like the projects page by last updated
+
+- Show 3 projects on phones and add subtitle to my projects panel
+
+- Pin orval to 8.38.0 so local and CI generate the same types
+
+- Regenerate orval types
+
+- Remove unused props from the form state.
+
+- Add per-user newest-first index on events
+
+- Hide onboarding checklist on new dashboard
+
+- Drop events_created_by_user_id_idx superseded by composite index
+
+- Add inactive description to plain text description.
+
+- Bump supertest to 7.3.1
+
+- Use `ReactJSONEditor` in new variant form
+
+- Let feature search filter by internal feature names
+
+- New dashboard widgets
+
+- Remove `documentationIcon` prop from FormTemplate
+
+- Add recent flags panel to the personal dashboard
+
+- Track flag clicks in the v2 recent flags panel
+
+- Move enterprise e2e into enterprise
+
+- Memoize variants section in new strategy form
+
+- Logic for improved Slack App auth flow
+
+- Bump vite-tsconfig-paths from 5.1.4 to 6.1.1 ([#12727](https://github.com/Unleash/unleash/issues/12727))
+
+- Widen created and project columns in recent flags panel
+
+- Remove variant tooltip in new strategy form
+
+- Sync Unleash/unleash main
+
+- Show 25 recent flags on dashboard v2
+
+- Create first flag dashboard widget
+
+- Move dashboard v2 panel subtitles into help-icon tooltips
+
+- Bump @testing-library/jest-dom from 6.9.1 to 7.0.1 ([#12783](https://github.com/Unleash/unleash/issues/12783))
+
+- Bump @mui/lab from 9.0.0-beta.5 to 9.0.0-beta.10 ([#12782](https://github.com/Unleash/unleash/issues/12782))
+
+- Add dashboardOnboardingAI
+
+- Return the user's last change time in recent flags
+
+- Show your last change time in recent flags
+
+- Adds UI for v2 of slack auth flow
+
+- Move dashboardV2 flag to oss so it's available in both
+
+- Add `improvedSidebarNavigation` flag
+
+- Add new to unleash dashboard widget
+
+- Bump @testing-library/user-event from 14.6.7 to 14.6.8 ([#12789](https://github.com/Unleash/unleash/issues/12789))
+
+- Remove unused feature toggle service methods
+
+- Sync Unleash/unleash main
+
+- Regenerate orval types
+
+- Track new link clicks on the v2 personal dashboard
+
+- Remember dismissal of new to unleash widget
+
+- Remove unused onboardingIntroTour flag
+
+- Handle pgup/dn in slider
+
+- Add tracking to dashboard onboarding widgets
+
+- Add help tooltip to explain whether a weight is fixed or variable
+
+- Harvest strategy validation into its own service
+
+- Comment to not use appShell theming elsewhere
+
+- Regenerate orval types
+
+- Hide key concepts when showing onboarding widgets
+
+- New active/inactive selector
+
+- Add paygCredits flag
+
+- Move change request alert in new strategy form.
+
+- Remove top padding on dropdown list if there's no header or search field
+
+- Use validateUrl to prevent impact metrics from doing SSRF
+
+- Replace prom-client with @prometheus-io/client
+
+- Reuse test setup helpers for splash and onboarding
+
+- New navigation - migrate search docs tracking
+
+- Initial docs sidebar update
+
+- Docs sidebar style + link fix
+
+- New navigation - migrate help resources tracking to journeys
+
+- Distinguish strategy form versions in create/edit tracking
+
+- Swap churned and deletable instance states
+
+- Set up tracking of strategy docs links
+
+- Extract privacy policy link to a shared constant
+
+- Use new sidebar content when flag is on
+
+- Link back to global segments/context fields from project-level tables.
+
+- Dashboard onboarding UX polish
+
+- Hide plain text descr for custom strategies
+
+- Change header of strategy form to say configure strategy
+
+- Stop needlessly awaiting the form title in tests
+
+- Stable `setConstraints` function
+
+- Regenerate orval types for schema inference
+
+- Pin the postgres service image to 18
+
+- Add incomplete constraints note in default and release template strats
+
+- Align instance status error handling with other API getters
+
+- New navigation - extract sidebar content
+
+- Regenerate orval types
+
+- Show error on blur when a variant weight value is not a valid number
+
+- Generate orval types for save user settings endpoint
+
+- Impact metrics private urls
+
+- Generate orval types for get user settings endpoint
+
+- Generate orval files for schema inferrer
+
+- Show the campaign offer on the trial billing page
+
+- Show warning about incomplete constaints in a banner
+
+- Adds sectionedIntegrationForm flag that we'll be used for the new integration form layout
+
+- Oidc use pinned dns and validated URLs
+
+- Add subtitles to accordion headers in new strat form
+
+- Use validateUrl and fetchPinned for SNow addon
+
+- Add flag for sdk protocol upgrade
+
+- Add badge with strat name in new strategy form
+
+- Bump pnpm, vitest and vite to most up-to-date versions
+
+- Bolt in an experimental and/or configuration for segments ui
+
+- Regenerate orval files for root-array schema inference
+
+- Remove variants cleanup
+
+- Redact customer labels on Prometheus metrics behind flags
+
+- Put back add value button to the right of values chips in new constraints
+
+- Add default max height to `SelectPopover`
+
+- Say what the payload schema does in the create banner
+
+- Update new constraints add value initial state
+
+- Also add tooltips to variable weight variants on the weight bar.
+
+- Bump react-router from 8.3.1 to 8.5.1 ([#12832](https://github.com/Unleash/unleash/issues/12832))
+
+- Bump react-router from 8.3.0 to 8.5.1
+
+- Regenerate orval types for schema validation endpoint
+
+- Share variant weight distribution and sort between back end and front end
+
+- Make list of constraint values expandable in new form
+
+- Restyle fixed variants weights in new strat form
+
+- Bump http-proxy-middleware from 3.0.7 to 3.0.11 ([#12834](https://github.com/Unleash/unleash/issues/12834))
+
+- Regenerate the API types for the token type (DX-5446)
+
+- Clean up dashboard onboarding flags
+
+- Sync Unleash/unleash main
+
+- Make remove variant button a regular text button
+
+- Clean up dashboardV2 flag and legacy dashboard
+
+- Regenerate Orval types for event search
+
+- Remove hubspotChatEnabled flag and HubSpot chat widget
+
+- Add rust sdk warning
+
+- Let callers choose the runner for reusable build workflows
+
+- Rename ReactJSONEditor to JSONEditor
+
+- Move JSONEditor to CodeMirrorJSONEditor
+
+- Rename slackAppInstallService to slackAppIntegrationService
+
+- Add auth method index on events (DX-5475)
+
+- Name the missing parent in patch pointer errors
+
+- Clean up ipConstraintOperator and regexConstraintOperator flags
+
+- Deprecate `color` on tags in requests 
+
+- Use null-prototype objects for dictionaries
+
+- Add a flag to toggle Dynamic Configuration
+
+- Type route requests from their permission and middleware
+
+- Remove segment CES feedback form
+
+- Move schema validation before RBAC middleware
+
+- Clean up client features method to trim out dead code paths
+
+
+### Performance
+
+- Only validate constraints on submit (not on every constraint change)
+
+- Stop useConditionalSWR subscribing every consumer to validation state
+
+
+### Refactor
+
+- Move the intro stepper to common components
+
+- Extract InlineValueChrome, pull submission up
+
+- Extract DefaultInlineValueField from InlineValueChrome
+
+- Move the triggers logic outside the CreateSurvey component
+
+- Split plain text description up into folder
+
+- Pass clockOverride through PatService
+
+- Extract feature search anonymisation into a shared helper
+
+- Move payload schema module to enterprise
+
+- Share the json payload guard and the pending change request states
+
+- Compose observers into one trigger source
+
+- Extract survey parsing and the responder
+
+- Observe host events with a plain observer
+
+- Schedule surveys with pure transitions
+
+- Unify visual label hiding, remove unnecessary margin
+
+- Move payload schema validation to oss
+
+- Extract schemaFields utility
+
+- Move JsonSchemaProperty to interfaces/jsonSchema, tighten payloadSchema type
+
+- Move SchemaForm to component/common
+
+- New navigation - reuse SidebarMoreToggle in project groups
+
+- Move VariantForm out of legacy module, move legacy variants code
+
+- Extract PayloadValueField from VariantForm
+
+- Move schema utils file for reuse
+
+- Use optional `search` instead of required `search` and optional `hideSearch`
+
+- Move omitUndefined as shared utility
+
+- Move histogram bucket comparison into BatchHistogram
+
+- Extract plainObject utilities
+
+- Extract the impact metrics series limiter
+
+- Make ReactJSONEditor outgoing type explicit
+
+- Keep PayloadSchemaTemplateList state local
+
+- Record recently visited pages from the layout
+
+- New navigation - extract app navigation links
+
+- New navigation - extract project nav items
+
+- New navigation - share current route matching
+
+- Extract the command bar shortcut and its label
+
+- Extract the command bar search panel
+
+- Split the command bar into inline and dialog components
+
+- New navigation - move the command bar and Search docs overlays out of the sidebar
+
+- Share variant payload validation between save and validate-payloads
+
+- Route SchemaForm input changes through single function
+
+- Extract JSON file upload into a shared hook and button
+
+- Move SchemaForm value conversion checks into unit tests
+
+- Drop the fake payload schema read model
+
+- Extract RemoteData generic type for API responses
+
+- Expose payload schema validation as two explicit operations
+
+- Extract schema renderers list from SchemaForm
+
+- Extract SignedInUserFlagsProvider from UserSettingsProvider (DX-5451)
+
+- Move SchemaForm testing to proper layers
+
+- Rename isValidPayload to payloadHasValidSyntax
+
+- Extract value chip focus handling into useRemovableListFocus
+
+- Extract useCreateSegmentLink hook
+
+- Move segment plumbing out of the target audience form
+
+- Derive deleted legal values instead of storing them in the constraint reducer
+
+- Load the JSON editor lazily in one place
+
+- Rename `meetsAllPermissions` to `meetsAtLeastOnePermission`
+
+
+### Testing
+
+- Replace feedback form snapshot with behavior tests
+
+- Use Vitest configuration to run only affected tests in CI
+
+- Pin application linking - EG-4869
+
+- Pin the current command bar behaviour
+
+- Find dependency flags by name instead of position
+
+- Share session and SWR revalidate test helpers (DX-5450)
+
+- Cover read-only variant names on the single-page edit form
+
+- Share recordSavedUserSettings across user setting tests
+
+- Trim AppShell tests that repeat other test files (DX-5506)
+
+
 ## [8.3.1] - 2026-10-29
 
 ### Bug Fixes

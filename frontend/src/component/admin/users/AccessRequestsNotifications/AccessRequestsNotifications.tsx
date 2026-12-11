@@ -20,7 +20,13 @@ const StyledOverlay = styled('div')(({ theme }) => ({
     maxWidth: `calc(100vw - ${theme.spacing(6)})`,
 }));
 
-const AdminAccessRequestsNotifications = () => {
+type AccessRequestsNotificationsProps = {
+    className?: string;
+};
+
+const AdminAccessRequestsNotifications = ({
+    className,
+}: AccessRequestsNotificationsProps) => {
     const { accessRequests } = useUserAccessRequests();
 
     if (accessRequests.length === 0) {
@@ -28,13 +34,15 @@ const AdminAccessRequestsNotifications = () => {
     }
 
     return (
-        <StyledOverlay>
+        <StyledOverlay className={className}>
             <NotificationStack accessRequests={accessRequests} />
         </StyledOverlay>
     );
 };
 
-export const AccessRequestsNotifications = () => {
+export const AccessRequestsNotifications = ({
+    className,
+}: AccessRequestsNotificationsProps) => {
     const { pathname } = useLocation();
     const hasAdminAccess = useHasRootAccess(ADMIN);
 
@@ -42,5 +50,5 @@ export const AccessRequestsNotifications = () => {
         return null;
     }
 
-    return <AdminAccessRequestsNotifications />;
+    return <AdminAccessRequestsNotifications className={className} />;
 };

@@ -9,6 +9,7 @@ import { HelpButtonHintProvider } from 'component/menu/Header/HelpResources/Help
 import { CommandBarDialog } from 'component/commandBar/CommandBarDialog';
 import { searchDocsTracking } from 'component/menu/Header/SearchDocs/searchDocsTracking';
 import { useUiFlag } from 'hooks/useUiFlag';
+import { AccessRequestsNotifications } from 'component/admin/users/AccessRequestsNotifications/AccessRequestsNotifications';
 import { DraftBanner } from 'component/changeRequest/DraftBanner/DraftBanner.tsx';
 import { DesktopSidebar } from './DesktopSidebar.tsx';
 import { SidebarContent } from './sidebar/SidebarContent.tsx';
@@ -51,6 +52,12 @@ const StyledContent = styled('main')(({ theme }) => ({
         padding: theme.spacing(0, 2, 6),
     },
 }));
+
+const StyledAccessRequestsNotifications = styled(AccessRequestsNotifications)(
+    ({ theme }) => ({
+        top: theme.spacing(2),
+    }),
+);
 
 export const AppShell: FC<{ children: ReactNode }> = ({ children }) => {
     const theme = useTheme();
@@ -117,6 +124,7 @@ export const AppShell: FC<{ children: ReactNode }> = ({ children }) => {
                         </StyledMainColumn>
                     </StyledRoot>
                     <FloatingOnboardingChecklistVisibilityGate />
+                    <StyledAccessRequestsNotifications />
                     <SwitchBackPopup />
                     <CommandBarDialog
                         open={searchOpen}

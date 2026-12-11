@@ -523,6 +523,21 @@ test('toggles an admin group', async () => {
     ).not.toBeInTheDocument();
 });
 
+test('shows admins a toast for a pending access request', async () => {
+    mockEnterprise();
+    mockPendingAccessRequest(server);
+
+    render(<AppShell>content</AppShell>, {
+        permissions: [{ permission: ADMIN }],
+    });
+
+    expect(
+        within(
+            await screen.findByLabelText('Access request notifications'),
+        ).getByText('user@example.com'),
+    ).toBeInTheDocument();
+});
+
 test('moves the pending access requests dot from User config to Users when the group expands', async () => {
     mockEnterprise();
     mockPendingAccessRequest(server);

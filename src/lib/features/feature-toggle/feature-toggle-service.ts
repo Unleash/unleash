@@ -83,7 +83,6 @@ import {
 import type { AccessService } from '../../services/access-service.js';
 import type { IUser } from '../../types/index.js';
 import type { IFeatureProjectUserParams } from './feature-toggle-controller.js';
-import { unique } from '../../util/unique.js';
 import { arraysHaveSameItems } from '../../util/arraysHaveSameItems.js';
 import { collectIds } from '../../util/collect-ids.js';
 import type { ISegmentService } from '../segment/segment-service-interface.js';
@@ -280,33 +279,27 @@ export class FeatureToggleService {
         const features =
             await this.featureToggleStore.getAllByNames(featureNames);
 
-        const invalidProjects = unique(
-            features
-                .map((feature) => feature.project)
-                .filter((project) => project !== projectId),
-        );
-        if (invalidProjects.length > 0) {
+        const featuresInOtherProjects = features
+            .filter((feature) => feature.project !== projectId)
+            .map((feature) => feature.name);
+        if (featuresInOtherProjects.length > 0) {
             throw new InvalidOperationError(
-                `The operation could not be completed. The features exist, but the provided project ids ("${invalidProjects.join(
-                    ',',
-                )}") does not match the project provided in request URL ("${projectId}").`,
+                `The operation could not be completed. These features are not in project "${projectId}": ${featuresInOtherProjects.join(
+                    ', ',
+                )}.`,
             );
         }
     }
 
-    async validateFeatureBelongsToProject(
-        { featureName, projectId }: IFeatureContext,
-        exposeExistingFeature: boolean = true,
-    ): Promise<void> {
+    async validateFeatureBelongsToProject({
+        featureName,
+        projectId,
+    }: IFeatureContext): Promise<void> {
         const id = await this.featureToggleStore.getProjectId(featureName);
 
         if (id !== projectId) {
             throw new NotFoundError(
-                `There's no feature named "${featureName}" in project "${projectId}"${
-                    id !== undefined && exposeExistingFeature
-                        ? `, but there's a feature with that name in project "${id}"`
-                        : '.'
-                }`,
+                `There's no feature named "${featureName}" in project "${projectId}".`,
             );
         }
     }

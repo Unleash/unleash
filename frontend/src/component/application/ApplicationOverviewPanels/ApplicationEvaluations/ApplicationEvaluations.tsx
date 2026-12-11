@@ -20,14 +20,13 @@ import {
     Tooltip,
 } from 'chart.js';
 import { Line } from 'react-chartjs-2';
+import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
 import { prettifyLargeNumber } from 'component/common/PrettifyLargeNumber/formatLargeNumber';
 import { useApplicationEvaluations } from 'hooks/api/getters/useApplicationEvaluations/useApplicationEvaluations';
 import { useLocationSettings } from 'hooks/useLocationSettings';
 import { useUiFlag } from 'hooks/useUiFlag';
-import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { formatDateYMD, formatDateYMDHM } from 'utils/formatDate';
 import { formatUnknownError } from 'utils/formatUnknownError';
-import type { IApplicationEnvironment } from '../buildApplicationEnvironments.ts';
 import {
     buildApplicationEvaluations,
     HOURLY_LIMIT,
@@ -68,16 +67,14 @@ const StyledHeader = styled('div')(({ theme }) => ({
     borderBottom: `1px solid ${theme.palette.divider}`,
 }));
 
-const StyledMessage = styled('div')(({ theme }) => ({
-    padding: theme.spacing(2, 3),
+const StyledTitle = styled('div')(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(0.5),
 }));
 
-const StyledBody = styled('div')(({ theme }) => ({
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0, 2fr) minmax(0, 1fr)',
-    [theme.breakpoints.down('md')]: {
-        gridTemplateColumns: 'minmax(0, 1fr)',
-    },
+const StyledMessage = styled('div')(({ theme }) => ({
+    padding: theme.spacing(2, 3),
 }));
 
 const StyledSeries = styled('div')(({ theme }) => ({
@@ -105,60 +102,6 @@ const StyledChartEnds = styled('div')(({ theme }) => ({
     justifyContent: 'space-between',
     fontSize: theme.fontSizes.smallBody,
     color: theme.palette.text.secondary,
-}));
-
-const StyledEnvironments = styled('div')(({ theme }) => ({
-    padding: theme.spacing(2, 3),
-    borderLeft: `1px solid ${theme.palette.divider}`,
-    [theme.breakpoints.down('md')]: {
-        borderLeft: 0,
-        borderTop: `1px solid ${theme.palette.divider}`,
-    },
-    '& ul': {
-        display: 'flex',
-        flexDirection: 'column',
-        gap: theme.spacing(2),
-        margin: 0,
-        padding: 0,
-        listStyle: 'none',
-    },
-}));
-
-const StyledEnvironmentCount = styled('div')(({ theme }) => ({
-    display: 'flex',
-    alignItems: 'center',
-    gap: theme.spacing(1),
-    '& strong': {
-        flexGrow: 1,
-        overflowWrap: 'anywhere',
-    },
-}));
-
-const StyledDot = styled('span')(({ theme }) => ({
-    flexShrink: 0,
-    width: theme.spacing(1),
-    height: theme.spacing(1),
-    borderRadius: '50%',
-}));
-
-const StyledBar = styled('div')(({ theme }) => ({
-    height: theme.spacing(0.75),
-    margin: theme.spacing(0.75, 0),
-    borderRadius: theme.shape.borderRadius,
-    backgroundColor: theme.palette.divider,
-    overflow: 'hidden',
-    '& div': {
-        height: '100%',
-        borderRadius: 'inherit',
-    },
-}));
-
-const StyledFooter = styled(Typography)(({ theme }) => ({
-    padding: theme.spacing(1.5, 3),
-    borderTop: `1px solid ${theme.palette.divider}`,
-    backgroundColor: theme.palette.background.elevation1,
-    borderBottomLeftRadius: theme.shape.borderRadiusLarge,
-    borderBottomRightRadius: theme.shape.borderRadiusLarge,
 }));
 
 const chartOptions: ChartOptions<'line'> = {
@@ -223,16 +166,11 @@ const EvaluationsChart = ({
 
 interface IApplicationEvaluationsProps {
     appName: string;
-    environments: Pick<IApplicationEnvironment, 'name' | 'linked'>[];
-    allTokensVisible: boolean;
 }
 
 export const ApplicationEvaluations = ({
     appName,
-    environments,
-    allTokensVisible,
 }: IApplicationEvaluationsProps) => {
-    const theme = useTheme();
     const titleId = useId();
     // days are only kept when this is on
     const daysAvailable = useUiFlag('extendedUsageMetrics');
@@ -243,39 +181,22 @@ export const ApplicationEvaluations = ({
         appName,
         hoursBack,
     );
-    const {
-        total,
-        series,
-        environments: counts,
-    } = useMemo(
+    const { total, series } = useMemo(
         () => buildApplicationEvaluations(evaluations, hoursBack),
         [evaluations, hoursBack],
     );
-    const linked = new Set(
-        environments.filter((e) => e.linked).map((e) => e.name),
-    );
-    // by position, so an environment keeps its colour when the period changes
-    const { series: palette } = theme.palette.charts;
-    const colors = new Map(
-        environments.map(({ name }, index) => [
-            name,
-            palette[index % palette.length],
-        ]),
-    );
-    // without a visible linked token the environment may still have a hidden one
-    const source = (environment: string) => {
-        if (linked.has(environment)) {
-            return ' · Has a linked token';
-        }
-        return allTokensVisible ? ' · Matched by appName' : '';
-    };
-
     return (
         <StyledPanel aria-labelledby={titleId}>
             <StyledHeader>
-                <Typography variant='h3' id={titleId}>
-                    Flag evaluations
-                </Typography>
+                <StyledTitle>
+                    <Typography variant='h3' id={titleId}>
+                        Flag evaluations
+                    </Typography>
+                    <HelpIcon
+                        size='16px'
+                        tooltip='Evaluations reported with a linked token always count toward this application. Others are matched by the appName the SDK sends.'
+                    />
+                </StyledTitle>
                 {daysAvailable ? (
                     <ToggleButtonGroup
                         color='primary'
@@ -315,83 +236,23 @@ export const ApplicationEvaluations = ({
                 </StyledMessage>
             ) : null}
             {total > 0 ? (
-                <>
-                    <StyledBody>
-                        <StyledSeries>
-                            <StyledTotal>
-                                <strong>{formatCount(total)}</strong>{' '}
-                                evaluations · {range.label} · all environments
-                            </StyledTotal>
-                            <StyledChart>
-                                <EvaluationsChart
-                                    series={series}
-                                    hourly={hoursBack <= HOURLY_LIMIT}
-                                    label={`Flag evaluations over the ${range.label}`}
-                                />
-                            </StyledChart>
-                            <StyledChartEnds aria-hidden>
-                                <span>{range.button} ago</span>
-                                <span>Now</span>
-                            </StyledChartEnds>
-                        </StyledSeries>
-                        <StyledEnvironments>
-                            <Typography
-                                variant='overline'
-                                component='h4'
-                                color='text.secondary'
-                                gutterBottom
-                            >
-                                By environment
-                            </Typography>
-                            <ul>
-                                {counts.map(({ name, count }) => {
-                                    const color =
-                                        colors.get(name) ??
-                                        theme.palette.text.secondary;
-                                    const share = (count / total) * 100;
-                                    return (
-                                        <li key={name}>
-                                            <StyledEnvironmentCount>
-                                                <StyledDot
-                                                    aria-hidden
-                                                    style={{
-                                                        backgroundColor: color,
-                                                    }}
-                                                />
-                                                <strong>
-                                                    {capitalizeFirst(name)}
-                                                </strong>
-                                                {formatCount(count)}
-                                            </StyledEnvironmentCount>
-                                            <StyledBar aria-hidden>
-                                                <div
-                                                    style={{
-                                                        width: `${Math.max(share, 1)}%`,
-                                                        backgroundColor: color,
-                                                    }}
-                                                />
-                                            </StyledBar>
-                                            <Typography
-                                                variant='body2'
-                                                color='text.secondary'
-                                            >
-                                                {share < 1
-                                                    ? '<1'
-                                                    : Math.round(share)}
-                                                %{source(name)}
-                                            </Typography>
-                                        </li>
-                                    );
-                                })}
-                            </ul>
-                        </StyledEnvironments>
-                    </StyledBody>
-                    <StyledFooter variant='body2' color='text.secondary'>
-                        Evaluations reported with a linked token always count
-                        toward this application. Others are matched by the
-                        appName the SDK sends.
-                    </StyledFooter>
-                </>
+                <StyledSeries>
+                    <StyledTotal>
+                        <strong>{formatCount(total)}</strong> evaluations ·{' '}
+                        {range.label} · all environments
+                    </StyledTotal>
+                    <StyledChart>
+                        <EvaluationsChart
+                            series={series}
+                            hourly={hoursBack <= HOURLY_LIMIT}
+                            label={`Flag evaluations over the ${range.label}`}
+                        />
+                    </StyledChart>
+                    <StyledChartEnds aria-hidden>
+                        <span>{range.button} ago</span>
+                        <span>Now</span>
+                    </StyledChartEnds>
+                </StyledSeries>
             ) : null}
         </StyledPanel>
     );

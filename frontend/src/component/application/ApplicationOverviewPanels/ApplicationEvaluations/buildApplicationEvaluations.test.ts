@@ -27,10 +27,10 @@ test('sums the evaluations in total, per environment and per bucket', () => {
     );
 
     expect(result.total).toBe(35);
-    expect(result.environments).toEqual([
-        { name: 'production', count: 30 },
-        { name: 'development', count: 5 },
-    ]);
+    expect(Object.fromEntries(result.environments)).toEqual({
+        production: 30,
+        development: 5,
+    });
     expect(result.series.slice(-2)).toEqual([
         { timestamp: Date.parse('2026-12-02T09:00:00.000Z'), count: 25 },
         { timestamp: Date.parse('2026-12-02T10:00:00.000Z'), count: 10 },
@@ -89,6 +89,6 @@ test('has nothing to show without evaluations', () => {
     expect(buildApplicationEvaluations([], 24, now)).toEqual({
         total: 0,
         series: [],
-        environments: [],
+        environments: new Map(),
     });
 });

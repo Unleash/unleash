@@ -19,6 +19,7 @@ import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import { Link as RouterLink } from 'react-router';
 import { Badge } from 'component/common/Badge/Badge';
 import { ScreenReaderOnly } from 'component/common/ScreenReaderOnly/ScreenReaderOnly';
+import { prettifyLargeNumber } from 'component/common/PrettifyLargeNumber/formatLargeNumber';
 import { TimeAgo } from 'component/common/TimeAgo/TimeAgo';
 import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { CreateApplicationTokenButton } from '../../ApplicationApiTokens/CreateApplicationTokenButton/CreateApplicationTokenButton.tsx';
@@ -27,6 +28,8 @@ import {
     ALL_PROJECTS,
     type IApplicationEnvironment,
 } from '../buildApplicationEnvironments.ts';
+
+const formatCount = prettifyLargeNumber(1000, 1);
 
 const StyledPanel = styled('section')(({ theme }) => ({
     border: `1px solid ${theme.palette.divider}`,
@@ -37,8 +40,9 @@ const StyledPanel = styled('section')(({ theme }) => ({
 
 const StyledHeader = styled('div')(({ theme }) => ({
     display: 'flex',
-    alignItems: 'center',
-    gap: theme.spacing(2),
+    alignItems: 'baseline',
+    flexWrap: 'wrap',
+    gap: theme.spacing(0.5, 2),
     padding: theme.spacing(2, 3),
     borderBottom: `1px solid ${theme.palette.divider}`,
 }));
@@ -164,8 +168,12 @@ const None = ({ children }: INoneProps) => (
     </Typography>
 );
 
-const isUsed = ({ instanceCount, tokens }: IApplicationEnvironment) =>
-    instanceCount > 0 || tokens.length > 0;
+const isUsed = ({
+    instanceCount,
+    tokens,
+    evaluations,
+}: IApplicationEnvironment) =>
+    instanceCount > 0 || tokens.length > 0 || evaluations > 0;
 
 const projectsLabel = (projects: string[]) => {
     if (projects.includes(ALL_PROJECTS)) {
@@ -198,6 +206,16 @@ export const ApplicationEnvironments = ({
     const unused = allTokensVisible
         ? environments.filter((e) => e.enabled && !isUsed(e))
         : [];
+    const connected = used.filter((e) => e.instanceCount > 0);
+    const instanceCount = connected.reduce(
+        (sum, e) => sum + e.instanceCount,
+        0,
+    );
+    const lastSeen = connected
+        .map((e) => e.lastSeen)
+        .filter((seen) => seen !== null)
+        .sort()
+        .at(-1);
     const columns = useMemo(
         () => [
             columnHelper.accessor('name', {
@@ -294,6 +312,15 @@ export const ApplicationEnvironments = ({
                         ),
                 },
             ),
+            columnHelper.accessor('evaluations', {
+                header: 'Evaluations (24 h)',
+                cell: ({ getValue }) =>
+                    getValue() > 0 ? (
+                        formatCount(getValue())
+                    ) : (
+                        <None>No evaluations</None>
+                    ),
+            }),
         ],
         [allTokensVisible, tokensPath, onCreateToken],
     );
@@ -352,6 +379,23 @@ export const ApplicationEnvironments = ({
             <StyledHeader>
                 <Typography variant='h3' id={titleId}>
                     Environments
+                </Typography>
+                <Typography color='text.secondary'>
+                    {connected.length > 0 ? (
+                        <>
+                            Connected in{' '}
+                            {pluralize(connected.length, 'environment')} ·{' '}
+                            {pluralize(instanceCount, 'instance')}
+                            {lastSeen ? (
+                                <>
+                                    {' · last seen '}
+                                    <TimeAgo date={lastSeen} />
+                                </>
+                            ) : null}
+                        </>
+                    ) : (
+                        'No instances reporting'
+                    )}
                 </Typography>
             </StyledHeader>
             <Table>

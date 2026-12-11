@@ -48,6 +48,7 @@ test('lists every enabled environment, and any other with a token or activity, i
             token('stage', 'staging', ['dx']),
         ],
         environments,
+        evaluations: new Map(),
     });
 
     expect(result).toMatchObject([
@@ -87,6 +88,7 @@ test("an environment's linked projects are those of its tokens that have not exp
             token('one', 'staging', ['dx']),
         ],
         environments,
+        evaluations: new Map(),
     });
 
     expect(result.map((e) => [e.name, e.linkedProjects])).toEqual([
@@ -106,6 +108,7 @@ test('an environment whose only token expired is not linked', () => {
             }),
         ],
         environments,
+        evaluations: new Map(),
     }).find((e) => e.name === 'production');
 
     expect(production).toMatchObject({ linked: false, linkedProjects: [] });
@@ -121,6 +124,7 @@ test('observed projects are placed in an environment only when it alone reports'
             },
             tokens: [token('prod', 'production', ['eg'])],
             environments,
+            evaluations: new Map(),
         }).map((e) => [e.name, e.observedProjects]);
 
     expect(observedIn(['production'])).toEqual([
@@ -132,5 +136,18 @@ test('observed projects are placed in an environment only when it alone reports'
         ['development', []],
         ['staging', []],
         ['production', []],
+    ]);
+});
+
+test('lists an environment that only reports evaluations, with its count', () => {
+    const result = buildApplicationEnvironments({
+        overview: { environments: [], projects: [] },
+        tokens: [],
+        environments: [],
+        evaluations: new Map([['legacy', 500]]),
+    });
+
+    expect(result).toMatchObject([
+        { name: 'legacy', evaluations: 500, enabled: false },
     ]);
 });

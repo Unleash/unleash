@@ -1,6 +1,7 @@
 import { useMemo, useState } from 'react';
 import { Alert, LinearProgress } from '@mui/material';
 import { useApplicationApiTokens } from 'hooks/api/getters/useApplicationApiTokens/useApplicationApiTokens';
+import { useApplicationEvaluations } from 'hooks/api/getters/useApplicationEvaluations/useApplicationEvaluations';
 import { useEnvironments } from 'hooks/api/getters/useEnvironments/useEnvironments';
 import { useRequiredPathParam } from 'hooks/useRequiredPathParam';
 import { capitalizeFirst } from 'utils/capitalizeFirst';
@@ -9,7 +10,7 @@ import type { ApplicationOverviewSchema } from 'openapi';
 import { CreateTokenPanel } from '../ApplicationApiTokens/CreateTokenPanel/CreateTokenPanel.tsx';
 import { ApplicationEnvironments } from './ApplicationEnvironments/ApplicationEnvironments.tsx';
 import { ApplicationEvaluations } from './ApplicationEvaluations/ApplicationEvaluations.tsx';
-import { ApplicationProjects } from './ApplicationProjects/ApplicationProjects.tsx';
+import { buildApplicationEvaluations } from './ApplicationEvaluations/buildApplicationEvaluations.ts';
 import { buildApplicationEnvironments } from './buildApplicationEnvironments.ts';
 
 const hiddenTokensNotice = (hiddenTokenTypes: string[], forbidden: boolean) => {
@@ -33,43 +34,47 @@ export const ApplicationOverviewPanels = ({
     const { tokens, loading, error, forbidden, hiddenTokenTypes } =
         useApplicationApiTokens(name);
     const { environments, loading: environmentsLoading } = useEnvironments();
+    // the same request as the chart's first one, so it is made once
+    const { evaluations, loading: evaluationsLoading } =
+        useApplicationEvaluations(name, 24);
     const [createTokenIn, setCreateTokenIn] = useState<string>();
     const applicationEnvironments = useMemo(
-        () => buildApplicationEnvironments({ overview, tokens, environments }),
-        [overview, tokens, environments],
+        () =>
+            buildApplicationEnvironments({
+                overview,
+                tokens,
+                environments,
+                evaluations: buildApplicationEvaluations(evaluations, 24)
+                    .environments,
+            }),
+        [overview, tokens, environments, evaluations],
     );
-
-    if (loading || environmentsLoading) {
-        return <LinearProgress />;
-    }
 
     const allTokensVisible = !error && hiddenTokenTypes.length === 0;
     const notice = hiddenTokensNotice(hiddenTokenTypes, forbidden);
 
     return (
         <>
-            {error ? (
-                <Alert severity='error'>
-                    Could not load the API tokens: {formatUnknownError(error)}
-                </Alert>
-            ) : null}
-            {notice ? <Alert severity='info'>{notice}</Alert> : null}
-            <ApplicationEnvironments
-                environments={applicationEnvironments}
-                allTokensVisible={allTokensVisible}
-                tokensPath={`/applications/${encodeURIComponent(name)}/tokens`}
-                onCreateToken={setCreateTokenIn}
-            />
-            <ApplicationEvaluations
-                appName={name}
-                environments={applicationEnvironments}
-                allTokensVisible={allTokensVisible}
-            />
-            <ApplicationProjects
-                environments={applicationEnvironments}
-                observedProjects={overview.projects}
-                allTokensVisible={allTokensVisible}
-            />
+            {loading || environmentsLoading || evaluationsLoading ? (
+                <LinearProgress />
+            ) : (
+                <>
+                    {error ? (
+                        <Alert severity='error'>
+                            Could not load the API tokens:{' '}
+                            {formatUnknownError(error)}
+                        </Alert>
+                    ) : null}
+                    {notice ? <Alert severity='info'>{notice}</Alert> : null}
+                    <ApplicationEnvironments
+                        environments={applicationEnvironments}
+                        allTokensVisible={allTokensVisible}
+                        tokensPath={`/applications/${encodeURIComponent(name)}/tokens`}
+                        onCreateToken={setCreateTokenIn}
+                    />
+                </>
+            )}
+            <ApplicationEvaluations appName={name} />
             {createTokenIn ? (
                 <CreateTokenPanel
                     appName={name}

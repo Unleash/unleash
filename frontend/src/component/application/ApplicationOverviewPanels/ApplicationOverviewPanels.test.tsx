@@ -1,4 +1,4 @@
-import { expect, test } from 'vitest';
+import { expect, test, vi } from 'vitest';
 import { screen, waitFor, within } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { Route, Routes } from 'react-router';
@@ -7,6 +7,9 @@ import { testServerRoute, testServerSetup } from 'utils/testServer';
 import type { ApiTokenSchema } from 'openapi';
 import { ADMIN, READ_CLIENT_API_TOKEN } from '@server/types/permissions';
 import { ApplicationOverviewPanels } from './ApplicationOverviewPanels.tsx';
+
+// jsdom has no canvas to draw on
+vi.mock('react-chartjs-2', () => ({ Line: () => null }));
 
 const server = testServerSetup();
 
@@ -49,6 +52,15 @@ const setup = (tokens: ApiTokenSchema[], status = 200) => {
             { name: 'retired', enabled: false, sortOrder: 4 },
         ],
     });
+    testServerRoute(server, '/api/admin/client-metrics/applications/checkout', {
+        evaluations: [
+            {
+                environment: 'production',
+                timestamp: new Date().toISOString(),
+                count: 500,
+            },
+        ],
+    });
     testServerRoute(server, '/api/admin/api-tokens', { tokens: [] });
     testServerRoute(
         server,
@@ -79,14 +91,12 @@ const renderPanels = (
         { route: '/applications/checkout', permissions },
     );
 
-const region = (name: string) => screen.findByRole('region', { name });
-
 test('shows a row per environment and creates a token from one', async () => {
     setup([token('checkout-production', 'production', ['dx'])]);
     renderPanels({ environments: [activity('development', 3)], projects: [] });
 
     await screen.findByRole('link', { name: '1 token in Production' });
-    within(await region('Projects')).getByRole('link', { name: 'dx' });
+    within(screen.getByRole('row', { name: /^Production/ })).getByText('500');
     screen.getByRole('row', { name: /^Development 3/ });
 
     const create = await screen.findByRole('button', {

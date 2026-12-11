@@ -30,6 +30,7 @@ const environment = (
     instanceCount: 0,
     lastSeen: null,
     sdks: [],
+    evaluations: 0,
     tokens: [],
     linked: false,
     linkedProjects: [],
@@ -73,6 +74,7 @@ test('lists the environments the application uses, with what runs there', () => 
             instanceCount: 8,
             lastSeen: new Date().toISOString(),
             sdks: ['unleash-client-node:6.2.0'],
+            evaluations: 1500,
             tokens: [token('checkout-production'), token('checkout-old')],
             linked: true,
             linkedProjects: ['dx', 'eg'],
@@ -82,9 +84,15 @@ test('lists the environments the application uses, with what runs there', () => 
             linked: true,
             linkedProjects: ['*'],
         }),
+        environment('development', {
+            instanceCount: 3,
+            lastSeen: '2026-11-25T10:00:00.000Z',
+        }),
     ]);
 
+    screen.getByText(/Connected in 2 environments · 11 instances · last seen/);
     const production = row('Production');
+    within(production).getByText('1.5K');
     expect(production).toHaveTextContent('8');
     within(production).getByText('unleash-client-node:6.2.0');
     within(production).getByText('dx +1');
@@ -97,6 +105,18 @@ test('lists the environments the application uses, with what runs there', () => 
     within(staging).getByText('No instances');
     within(staging).getByText('Not seen');
     within(staging).getByText('All projects');
+    within(staging).getByText('No evaluations');
+});
+
+test('lists an environment that only reports evaluations', () => {
+    renderEnvironments([
+        environment('production', { evaluations: 500 }),
+        environment('staging'),
+    ]);
+
+    within(row('Production')).getByText('500');
+    screen.getByText('No instances reporting');
+    screen.getByText('Not used in 1 other environment');
 });
 
 test('offers a token where an environment reports without one', async () => {

@@ -7,7 +7,8 @@ export const HOURLY_LIMIT = 48;
 export interface IApplicationEvaluations {
     total: number;
     series: { timestamp: number; count: number }[];
-    environments: { name: string; count: number }[];
+    // evaluations by environment name
+    environments: Map<string, number>;
 }
 
 export const buildApplicationEvaluations = (
@@ -46,8 +47,6 @@ export const buildApplicationEvaluations = (
     return {
         total,
         series,
-        environments: [...byEnvironment]
-            .map(([name, count]) => ({ name, count }))
-            .sort((a, b) => b.count - a.count || a.name.localeCompare(b.name)),
+        environments: byEnvironment,
     };
 };

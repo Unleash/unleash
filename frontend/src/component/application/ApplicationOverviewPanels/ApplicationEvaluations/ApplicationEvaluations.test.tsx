@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { screen, within } from '@testing-library/react';
+import { screen } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { http, HttpResponse } from 'msw';
 import { render } from 'utils/testRenderer';
@@ -31,44 +31,18 @@ const setup = (
     });
 };
 
-const renderPanel = (allTokensVisible = true) =>
-    render(
-        <ApplicationEvaluations
-            appName='checkout'
-            environments={[
-                { name: 'production', linked: true },
-                { name: 'development', linked: false },
-            ]}
-            allTokensVisible={allTokensVisible}
-        />,
-    );
+const renderPanel = () => render(<ApplicationEvaluations appName='checkout' />);
 
-const environmentItem = async (name: string) =>
-    (await screen.findByText(name)).closest('li') as HTMLElement;
-
-test('shows the total and the share of each environment', async () => {
+test('shows the total of all environments', async () => {
     setup([evaluation('production', 1500), evaluation('development', 500)]);
     renderPanel();
 
-    const production = await environmentItem('Production');
-    within(production).getByText('1.5K');
-    within(production).getByText('75% · Has a linked token');
-    const development = await environmentItem('Development');
-    within(development).getByText('500');
-    within(development).getByText('25% · Matched by appName');
-    screen.getByText('2K');
+    await screen.findByText('2K');
     screen.getByText(/evaluations · last 24 hours · all environments/);
+    screen.getByRole('img', {
+        name: 'Flag evaluations over the last 24 hours',
+    });
     expect(screen.queryByRole('group', { name: 'Period' })).toBeNull();
-});
-
-test('does not say how an environment is matched when tokens are hidden', async () => {
-    setup([evaluation('production', 1500), evaluation('development', 500)]);
-    renderPanel(false);
-
-    within(await environmentItem('Production')).getByText(
-        '75% · Has a linked token',
-    );
-    within(await environmentItem('Development')).getByText('25%');
 });
 
 test('says when there are no evaluations in the period', async () => {
@@ -76,7 +50,7 @@ test('says when there are no evaluations in the period', async () => {
     renderPanel();
 
     await screen.findByText(/No flag evaluations in the last 24 hours/);
-    expect(screen.queryByText('By environment')).toBeNull();
+    expect(screen.queryByRole('img')).toBeNull();
 });
 
 test('offers days when daily metrics are kept', async () => {
@@ -102,9 +76,6 @@ test('offers days when daily metrics are kept', async () => {
 
     await screen.findByText(/evaluations · last 7 days · all environments/);
     screen.getByRole('img', { name: 'Flag evaluations over the last 7 days' });
-    within(await environmentItem('Production')).getByText(
-        '100% · Has a linked token',
-    );
 });
 
 test('says when the evaluations could not be loaded', async () => {

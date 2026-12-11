@@ -11,6 +11,8 @@ export interface IApplicationEnvironment {
     instanceCount: number;
     lastSeen: string | null;
     sdks: string[];
+    // in the last 24 hours
+    evaluations: number;
     tokens: ApiTokenSchema[];
     linked: boolean;
     linkedProjects: string[];
@@ -20,6 +22,8 @@ export interface IApplicationEnvironment {
 interface IBuildApplicationEnvironmentsInput {
     overview: Pick<ApplicationOverviewSchema, 'environments' | 'projects'>;
     tokens: ApiTokenSchema[];
+    // evaluations in the last 24 hours, by environment name
+    evaluations: Map<string, number>;
     environments: Pick<
         IEnvironment,
         'name' | 'sortOrder' | 'enabled' | 'type'
@@ -41,6 +45,7 @@ const canReadProject = (
 export const buildApplicationEnvironments = ({
     overview,
     tokens,
+    evaluations,
     environments,
 }: IBuildApplicationEnvironmentsInput): IApplicationEnvironment[] => {
     const activity = new Map(overview.environments.map((e) => [e.name, e]));
@@ -57,6 +62,7 @@ export const buildApplicationEnvironments = ({
             ...environments.filter((e) => e.enabled).map((e) => e.name),
             ...activity.keys(),
             ...tokensByEnvironment.keys(),
+            ...evaluations.keys(),
         ]),
     ]
         .sort((a, b) => position(a) - position(b) || a.localeCompare(b))
@@ -73,6 +79,7 @@ export const buildApplicationEnvironments = ({
                 instanceCount: activity.get(name)?.instanceCount ?? 0,
                 lastSeen: activity.get(name)?.lastSeen ?? null,
                 sdks: activity.get(name)?.sdks ?? [],
+                evaluations: evaluations.get(name) ?? 0,
                 tokens: environmentTokens,
                 linked: workingTokens.length > 0,
                 linkedProjects,

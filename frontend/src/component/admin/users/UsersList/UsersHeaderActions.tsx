@@ -1,6 +1,6 @@
 import { Button, IconButton, Tooltip } from '@mui/material';
 import Download from '@mui/icons-material/Download';
-import { useNavigate } from 'react-router';
+import { Link } from 'react-router';
 import { Search } from 'component/common/Search/Search';
 import { PageHeader } from 'component/common/PageHeader/PageHeader';
 import { ConditionallyRender } from 'component/common/ConditionallyRender/ConditionallyRender';
@@ -17,7 +17,6 @@ export const UsersHeaderActions = ({
     onSearch,
     isSmallScreen,
 }: IUsersHeaderActionsProps) => {
-    const navigate = useNavigate();
     const { downloadCSV } = useAccessOverviewApi();
 
     return (
@@ -39,7 +38,9 @@ export const UsersHeaderActions = ({
             <Button
                 variant='contained'
                 color='primary'
-                onClick={() => navigate('/admin/create-user')}
+                component={Link}
+                nativeButton={false}
+                to='/admin/users/create-user'
             >
                 Add new user
             </Button>

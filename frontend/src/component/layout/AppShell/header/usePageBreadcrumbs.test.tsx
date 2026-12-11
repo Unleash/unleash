@@ -177,6 +177,7 @@ test('shows only Home and Admin settings as breadcrumbs of the admin home page',
 test.each([
     ['/admin/users', { label: 'Users', to: '/admin/users' }],
     ['/admin/users/1/edit', { label: 'Users', to: '/admin/users' }],
+    ['/admin/users/create-user', { label: 'Users', to: '/admin/users' }],
     ['/history', { label: 'Event log', to: '/history' }],
 ])('shows the admin settings page without its group as breadcrumbs of %s', async (pathname, page) => {
     expect(await loadPageBreadcrumbs(pathname)).toEqual([
@@ -209,7 +210,7 @@ test.each([
 });
 
 test('shows no breadcrumbs on an admin page outside the admin settings menu', async () => {
-    expect(await loadPageBreadcrumbs('/admin/create-user')).toEqual([]);
+    expect(await loadPageBreadcrumbs('/admin/invite-link')).toEqual([]);
 });
 
 test.each([

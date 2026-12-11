@@ -1,4 +1,4 @@
-import { Routes, Route } from 'react-router';
+import { Routes, Route, Navigate, useLocation } from 'react-router';
 import { ApiTokenPage } from './apiToken/ApiTokenPage/ApiTokenPage.tsx';
 import { CreateApiToken } from './apiToken/CreateApiToken/CreateApiToken.tsx';
 import { AuthSettings } from './auth/AuthSettings.tsx';
@@ -13,7 +13,6 @@ import { MaintenanceAdmin } from './maintenance/index.js';
 import { Network } from './network/Network.tsx';
 import { Roles } from './roles/Roles.tsx';
 import { ServiceAccounts } from './serviceAccounts/ServiceAccounts.tsx';
-import CreateUser from './users/CreateUser/CreateUser.tsx';
 import { InviteLink } from './users/InviteLink/InviteLink.tsx';
 import UsersTabs from './users/UsersTabs/UsersTabs.tsx';
 import NotFound from 'component/common/NotFound/NotFound';
@@ -24,6 +23,16 @@ import { RemoteMcpAdmin } from './remote-mcp/RemoteMcpAdmin.tsx';
 import { ImpactMetricsAdmin } from './impact-metrics/ImpactMetricsAdmin.tsx';
 import { ActiveSessions } from 'component/sessions/ActiveSessions.tsx';
 import { lazy } from 'react';
+
+const CreateUserRedirect = () => {
+    const { search } = useLocation();
+    return (
+        <Navigate
+            to={{ pathname: '/admin/users/create-user', search }}
+            replace
+        />
+    );
+};
 
 const EnterpriseEdge = lazy(
     () => import('./enterprise-edge/EnterpriseEdge.tsx'),
@@ -38,7 +47,7 @@ export const Admin = () => {
                 <Route path='api' element={<ApiTokenPage />} />
                 <Route path='api/create-token' element={<CreateApiToken />} />
                 <Route path='service-accounts' element={<ServiceAccounts />} />
-                <Route path='create-user' element={<CreateUser />} />
+                <Route path='create-user' element={<CreateUserRedirect />} />
                 <Route path='invite-link' element={<InviteLink />} />
                 <Route path='groups/*' element={<GroupsAdmin />} />
                 <Route path='roles/*' element={<Roles />} />

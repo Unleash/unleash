@@ -18,6 +18,7 @@ import { InactiveUsersListBody } from '../InactiveUsersList/InactiveUsersListBod
 import { InactiveUsersCount } from '../InactiveUsersList/InactiveUsersCount.tsx';
 import { InactiveUsersHeaderActions } from '../InactiveUsersList/InactiveUsersHeaderActions.tsx';
 import EditUser from '../EditUser/EditUser.tsx';
+import CreateUser from '../CreateUser/CreateUser.tsx';
 import { AccessOverview } from '../AccessOverview/AccessOverview.tsx';
 import { UserAccessLog } from '../UserAccessLog/UserAccessLog.tsx';
 import NotFound from 'component/common/NotFound/NotFound';
@@ -172,6 +173,7 @@ export const UsersTabs = () => (
     <div>
         <PermissionGuard permissions={ADMIN}>
             <Routes>
+                <Route path='create-user' element={<CreateUser />} />
                 <Route path=':id/edit' element={<EditUser />} />
                 <Route path=':id/access' element={<AccessOverview />} />
                 <Route path='*' element={<UsersTabsView />} />

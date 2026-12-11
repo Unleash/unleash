@@ -423,7 +423,7 @@ test.each([
 });
 
 test('does not highlight Admin home on other admin pages', async () => {
-    render(<AppShell>content</AppShell>, { route: '/admin/create-user' });
+    render(<AppShell>content</AppShell>, { route: '/admin/invite-link' });
 
     const adminSettings = within(
         screen.getByRole('region', { name: 'Admin settings' }),

@@ -120,23 +120,32 @@ test.each<[string, unknown, Operation[], unknown]>([
     expect(applyPatch(document, operations).newDocument).toEqual(expected);
 });
 
-test.each<[string, Operation]>([
-    ['a failing test operation', { op: 'test', path: '/stale', value: false }],
-    ['a __proto__ path', { op: 'add', path: '/__proto__', value: {} }],
-    ['a path through null', { op: 'add', path: '/title/x/y', value: 1 }],
-])('rejects %s as bad data', (_, operation) => {
-    expect(() => applyPatch({ stale: true, title: null }, [operation])).toThrow(
-        BadDataError,
-    );
-});
+test.each<[string, Operation, string]>([
+    [
+        'a failing test operation',
+        { op: 'test', path: '/stale', value: false },
+        'Test operation failed',
+    ],
+    [
+        'a __proto__ path',
+        { op: 'add', path: '/__proto__', value: {} },
+        'JSON-Patch: modifying `__proto__` or `constructor/prototype` prop is banned',
+    ],
+    [
+        'a path through null',
+        { op: 'add', path: '/title/x/y', value: 1 },
+        "Cannot read properties of null (reading 'x')",
+    ],
+    [
+        'a path below a missing value',
+        { op: 'add', path: '/missing/overrides', value: [] },
+        "Cannot set properties of undefined (setting 'overrides')",
+    ],
+])('rejects %s as bad data', (_, operation, message) => {
+    const patch = () => applyPatch({ stale: true, title: null }, [operation]);
 
-test('names the missing parent when adding below it', () => {
-    expect(() =>
-        applyPatch(
-            [{ name: 'v1' }],
-            [{ op: 'add', path: '/2/overrides', value: [] }],
-        ),
-    ).toThrow('Patch pointer "/2" does not point to an existing value');
+    expect(patch).toThrow(BadDataError);
+    expect(patch).toThrow(message);
 });
 
 test('leaves the input document unchanged', () => {

@@ -97,7 +97,7 @@
     "express": "^4.22.3",
     "express-rate-limit": "^8.4.1",
     "express-session": "^1.19.0",
-    "fast-json-patch": "^3.1.1",
+    "fast-json-patch": "^3.1.3",
     "hash-sum": "^2.0.0",
     "helmet": "^8.1.0",
     "http-errors": "^2.0.1",

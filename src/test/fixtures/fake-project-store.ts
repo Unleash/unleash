@@ -27,8 +27,10 @@ export default class FakeProjectStore implements IProjectStore {
 
     projectEnvironment: Map<string, Set<string>> = new Map();
 
-    getEnvironmentsForProject(): Promise<ProjectEnvironment[]> {
-        throw new Error('Method not implemented.');
+    async getEnvironmentsForProject(id: string): Promise<ProjectEnvironment[]> {
+        return [...(this.projectEnvironment.get(id) ?? [])].map(
+            (environment) => ({ environment }),
+        );
     }
 
     getProjectLinksForEnvironments(

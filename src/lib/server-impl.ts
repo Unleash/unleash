@@ -195,6 +195,7 @@ import { FeaturesReadModel } from './features/feature-toggle/features-read-model
 import { compilePayloadSchema } from './features/payload-schema/payload-schema-compiler.js';
 import { PayloadSchemaStore } from './features/payload-schema/payload-schema-store.js';
 import { FakePayloadSchemaStore } from './features/payload-schema/fake-payload-schema-store.js';
+import FakeProjectStore from '../test/fixtures/fake-project-store.js';
 import { PayloadSchemaReadModel } from './features/payload-schema/payload-schema-read-model.js';
 import type { IPayloadSchemaStore } from './features/payload-schema/payload-schema-store-type.js';
 import {
@@ -595,6 +596,7 @@ export {
     compilePayloadSchema,
     PayloadSchemaStore,
     FakePayloadSchemaStore,
+    FakeProjectStore,
     PayloadSchemaReadModel,
     VariantPayloadValidator,
     FakeFeatureStrategiesReadModel,

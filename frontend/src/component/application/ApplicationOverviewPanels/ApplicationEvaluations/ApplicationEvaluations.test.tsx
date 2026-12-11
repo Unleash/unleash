@@ -26,6 +26,12 @@ const setup = (
     flags: Record<string, boolean> = {},
 ) => {
     testServerRoute(server, '/api/admin/ui-config', { flags });
+    testServerRoute(server, '/api/admin/environments', {
+        environments: [
+            { name: 'development', type: 'development', sortOrder: 1 },
+            { name: 'production', type: 'production', sortOrder: 2 },
+        ],
+    });
     testServerRoute(server, '/api/admin/client-metrics/applications/checkout', {
         evaluations,
     });
@@ -34,15 +40,22 @@ const setup = (
 const renderPanel = (flagCount = 0) =>
     render(<ApplicationEvaluations appName='checkout' flagCount={flagCount} />);
 
-test('shows the total of all environments', async () => {
+test('charts production first, and another environment when it is picked', async () => {
     setup([evaluation('production', 1500), evaluation('development', 500)]);
     renderPanel();
 
-    await screen.findByText('2K');
-    screen.getByText(/evaluations · last 24 hours · all environments/);
+    await screen.findByText('1.5K');
+    screen.getByText(/evaluations · last 24 hours · Production/);
     screen.getByRole('img', {
         name: 'Flag evaluations over the last 24 hours',
     });
+    await userEvent.click(screen.getByRole('button', { name: 'Environment' }));
+    await userEvent.click(
+        screen.getByRole('option', { name: 'Development · 500 evaluations' }),
+    );
+
+    await screen.findByText(/evaluations · last 24 hours · Development/);
+    expect(screen.queryByText('1.5K')).toBeNull();
 });
 
 test('offers two days of hours, and no days when daily metrics are not kept', async () => {
@@ -51,7 +64,7 @@ test('offers two days of hours, and no days when daily metrics are not kept', as
 
     await userEvent.click(await screen.findByRole('button', { name: '48 h' }));
 
-    await screen.findByText(/evaluations · last 48 hours · all environments/);
+    await screen.findByText(/evaluations · last 48 hours · Production/);
     expect(screen.queryByRole('button', { name: '7 days' })).toBeNull();
 });
 
@@ -84,7 +97,7 @@ test('offers days when daily metrics are kept', async () => {
         await screen.findByRole('button', { name: '7 days' }),
     );
 
-    await screen.findByText(/evaluations · last 7 days · all environments/);
+    await screen.findByText(/evaluations · last 7 days · Production/);
     screen.getByRole('img', { name: 'Flag evaluations over the last 7 days' });
 });
 

@@ -23,10 +23,17 @@ import { Link as RouterLink } from 'react-router';
 import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
 import { prettifyLargeNumber } from 'component/common/PrettifyLargeNumber/formatLargeNumber';
 import { useApplicationEvaluations } from 'hooks/api/getters/useApplicationEvaluations/useApplicationEvaluations';
+import { useEnvironments } from 'hooks/api/getters/useEnvironments/useEnvironments';
 import { useLocationSettings } from 'hooks/useLocationSettings';
 import { useUiFlag } from 'hooks/useUiFlag';
+import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { formatDateYMD, formatDateYMDHM } from 'utils/formatDate';
 import { formatUnknownError } from 'utils/formatUnknownError';
+import {
+    EvaluatedEnvironmentSelect,
+    evaluatedEnvironments,
+    pickEnvironment,
+} from '../../EvaluatedEnvironmentSelect/EvaluatedEnvironmentSelect.tsx';
 import { pluralize } from '../../pluralize.ts';
 import {
     buildApplicationEvaluations,
@@ -77,6 +84,13 @@ const StyledPeriod = styled('div')({
     display: 'flex',
     alignItems: 'center',
 });
+
+const StyledControls = styled('div')(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: theme.spacing(2),
+}));
 
 const StyledMessage = styled('div')(({ theme }) => ({
     padding: theme.spacing(2, 3),
@@ -192,13 +206,32 @@ export const ApplicationEvaluations = ({
         availableRanges.find((r) => r.hoursBack === selectedHoursBack) ??
         ranges[0];
     const { hoursBack } = range;
-    const { evaluations, loading, error } = useApplicationEvaluations(
-        appName,
-        hoursBack,
+    const {
+        evaluations,
+        loading: evaluationsLoading,
+        error,
+    } = useApplicationEvaluations(appName, hoursBack);
+    const { environments: knownEnvironments, loading: environmentsLoading } =
+        useEnvironments();
+    // which environment is production is not known before both have loaded
+    const loading = evaluationsLoading || environmentsLoading;
+    const environments = useMemo(
+        () =>
+            loading
+                ? []
+                : evaluatedEnvironments(evaluations, knownEnvironments),
+        [loading, evaluations, knownEnvironments],
     );
+    const [pickedEnvironment, setPickedEnvironment] = useState<string>();
+    const environment = pickEnvironment(environments, pickedEnvironment);
+    // one environment at a time: adding them up says nothing about any of them
     const { total, series } = useMemo(
-        () => buildApplicationEvaluations(evaluations, hoursBack),
-        [evaluations, hoursBack],
+        () =>
+            buildApplicationEvaluations(
+                evaluations.filter((e) => e.environment === environment?.name),
+                hoursBack,
+            ),
+        [evaluations, environment?.name, hoursBack],
     );
     return (
         <StyledPanel id={PANEL_ID} aria-labelledby={titleId}>
@@ -212,17 +245,24 @@ export const ApplicationEvaluations = ({
                         tooltip='Evaluations reported with a linked token always count toward this application. Others are matched by the appName the SDK sends.'
                     />
                 </StyledTitle>
-                <StyledPeriod role='group' aria-label='Period'>
-                    {availableRanges.map((r) => (
-                        <StyledChip
-                            key={r.hoursBack}
-                            label={r.button}
-                            aria-pressed={r.hoursBack === hoursBack}
-                            data-selected={r.hoursBack === hoursBack}
-                            onClick={() => setHoursBack(r.hoursBack)}
-                        />
-                    ))}
-                </StyledPeriod>
+                <StyledControls>
+                    <EvaluatedEnvironmentSelect
+                        value={environment}
+                        environments={environments}
+                        onChange={setPickedEnvironment}
+                    />
+                    <StyledPeriod role='group' aria-label='Period'>
+                        {availableRanges.map((r) => (
+                            <StyledChip
+                                key={r.hoursBack}
+                                label={r.button}
+                                aria-pressed={r.hoursBack === hoursBack}
+                                data-selected={r.hoursBack === hoursBack}
+                                onClick={() => setHoursBack(r.hoursBack)}
+                            />
+                        ))}
+                    </StyledPeriod>
+                </StyledControls>
             </StyledHeader>
             {error ? (
                 <StyledMessage>
@@ -245,7 +285,8 @@ export const ApplicationEvaluations = ({
                 <StyledSeries>
                     <StyledTotal>
                         <strong>{formatCount(total)}</strong> evaluations ·{' '}
-                        {range.label} · all environments
+                        {range.label} ·{' '}
+                        {capitalizeFirst(environment?.name ?? '')}
                     </StyledTotal>
                     <StyledChart>
                         <EvaluationsChart

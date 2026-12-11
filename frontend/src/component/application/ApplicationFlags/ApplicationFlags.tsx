@@ -1,20 +1,11 @@
-import { useMemo, useState } from 'react';
+import { useMemo } from 'react';
 import { Link } from 'react-router';
-import {
-    Alert,
-    Button,
-    LinearProgress,
-    styled,
-    Typography,
-} from '@mui/material';
-import KeyboardArrowDownOutlined from '@mui/icons-material/KeyboardArrowDownOutlined';
+import { Alert, LinearProgress, styled, Typography } from '@mui/material';
 import { createColumnHelper, useReactTable } from '@tanstack/react-table';
 import { NumberParam, StringParam, withDefault } from 'use-query-params';
 import { Badge } from 'component/common/Badge/Badge';
 import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
 import { PageContent } from 'component/common/PageContent/PageContent';
-import { prettifyLargeNumber } from 'component/common/PrettifyLargeNumber/formatLargeNumber';
-import { SelectPopover } from 'component/common/SelectPopover/SelectPopover';
 import { PaginatedTable, TablePlaceholder } from 'component/common/Table';
 import { LinkCell } from 'component/common/Table/cells/LinkCell/LinkCell';
 import { TextCell } from 'component/common/Table/cells/TextCell/TextCell';
@@ -26,22 +17,21 @@ import useLoading from 'hooks/useLoading';
 import { usePersistentTableState } from 'hooks/usePersistentTableState';
 import { useRequiredPathParam } from 'hooks/useRequiredPathParam';
 import { useTableState } from 'hooks/useTableState';
-import type { IEnvironment } from 'interfaces/environments';
 import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import { DEFAULT_PAGE_LIMIT } from 'utils/paginationConfig';
-import type {
-    ApplicationEvaluationsSchema,
-    ApplicationFlagsSchema,
-} from 'openapi';
+import type { ApplicationFlagsSchema } from 'openapi';
 import { ALL_PROJECTS } from '../ApplicationOverviewPanels/buildApplicationEnvironments.ts';
+import {
+    EvaluatedEnvironmentSelect,
+    evaluatedEnvironments,
+    pickEnvironment,
+} from '../EvaluatedEnvironmentSelect/EvaluatedEnvironmentSelect.tsx';
 import { isTokenExpired } from '../isTokenExpired.ts';
 
 type Flag = ApplicationFlagsSchema['flags'][number];
 
 const HOUR = 60 * 60 * 1000;
-
-const formatCount = prettifyLargeNumber(1000, 1);
 
 const stateConfig = {
     offset: withDefault(NumberParam, 0),
@@ -115,12 +105,6 @@ const StyledTable = styled('div')(({ theme }) => ({
     },
 }));
 
-const StyledTrigger = styled(Button)(({ theme }) => ({
-    borderColor: theme.palette.divider,
-    color: theme.palette.text.primary,
-    fontWeight: theme.typography.fontWeightMedium,
-}));
-
 const StyledFootnote = styled(Typography)(({ theme }) => ({
     padding: theme.spacing(2, 4),
     borderTop: `1px solid ${theme.palette.divider}`,
@@ -128,29 +112,6 @@ const StyledFootnote = styled(Typography)(({ theme }) => ({
         padding: theme.spacing(2),
     },
 }));
-
-// the environments the application reported evaluations in, in their usual
-// order, with how many
-const evaluatedEnvironments = (
-    evaluations: ApplicationEvaluationsSchema['evaluations'],
-    environments: IEnvironment[],
-) => {
-    const counts = new Map<string, number>();
-    for (const { environment, count } of evaluations) {
-        counts.set(environment, (counts.get(environment) ?? 0) + count);
-    }
-    const known = new Map(environments.map((e) => [e.name, e]));
-    const position = (name: string) =>
-        known.get(name)?.sortOrder ?? Number.MAX_SAFE_INTEGER;
-
-    return [...counts]
-        .map(([name, count]) => ({ name, count, type: known.get(name)?.type }))
-        .sort(
-            (a, b) =>
-                position(a.name) - position(b.name) ||
-                a.name.localeCompare(b.name),
-        );
-};
 
 // the data says in which hour, not when in that hour
 const lastReported = (lastSeenAt: string) => {
@@ -308,51 +269,6 @@ const FlagsTable = ({
     );
 };
 
-const environmentLabel = ({ name, count }: { name: string; count: number }) =>
-    `${capitalizeFirst(name)} · ${formatCount(count)} ${count === 1 ? 'evaluation' : 'evaluations'}`;
-
-interface IEnvironmentSelectProps {
-    value: { name: string; count: number };
-    environments: { name: string; count: number }[];
-    onChange: (environment: string) => void;
-}
-
-const EnvironmentSelect = ({
-    value,
-    environments,
-    onChange,
-}: IEnvironmentSelectProps) => {
-    const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
-
-    return (
-        <>
-            <StyledTrigger
-                type='button'
-                variant='outlined'
-                color='inherit'
-                endIcon={<KeyboardArrowDownOutlined />}
-                aria-label='Environment'
-                onClick={(event) => setAnchorEl(event.currentTarget)}
-            >
-                {environmentLabel(value)}
-            </StyledTrigger>
-            <SelectPopover
-                open={Boolean(anchorEl)}
-                anchorEl={anchorEl}
-                onClose={() => setAnchorEl(null)}
-                options={environments.map((environment) => ({
-                    value: environment.name,
-                    label: environmentLabel(environment),
-                }))}
-                selected={value.name}
-                onChange={onChange}
-                searchPlaceholderText='Search environments'
-                horizontalAlign='right'
-            />
-        </>
-    );
-};
-
 export const ApplicationFlags = () => {
     const appName = useRequiredPathParam('name');
     const [tableState, setTableState] = usePersistentTableState(
@@ -375,10 +291,7 @@ export const ApplicationFlags = () => {
                 : evaluatedEnvironments(evaluations, knownEnvironments),
         [loading, evaluations, knownEnvironments],
     );
-    const environment =
-        environments.find((e) => e.name === tableState.environment) ??
-        environments.find((e) => e.type === 'production') ??
-        environments[0];
+    const environment = pickEnvironment(environments, tableState.environment);
 
     return (
         <PageContent
@@ -394,20 +307,13 @@ export const ApplicationFlags = () => {
                             use.
                         </Typography>
                     </StyledHeaderText>
-                    {environments.length > 1 ? (
-                        <EnvironmentSelect
-                            value={environment}
-                            environments={environments}
-                            onChange={(value) =>
-                                setTableState({ environment: value, offset: 0 })
-                            }
-                        />
-                    ) : null}
-                    {environments.length === 1 ? (
-                        <Typography>
-                            {environmentLabel(environments[0])}
-                        </Typography>
-                    ) : null}
+                    <EvaluatedEnvironmentSelect
+                        value={environment}
+                        environments={environments}
+                        onChange={(value) =>
+                            setTableState({ environment: value, offset: 0 })
+                        }
+                    />
                 </StyledHeader>
             }
         >

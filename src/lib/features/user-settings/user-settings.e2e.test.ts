@@ -11,7 +11,11 @@ import { ApiTokenType } from '../../types/model.js';
 import { RoleName, TEST_AUDIT_USER } from '../../types/index.js';
 import { validateSchema } from '../../openapi/validate.js';
 import { userSettingsSchema } from '../../openapi/spec/user-settings-schema.js';
-import { MAX_KEY_LENGTH, MAX_ROWS_PER_USER } from './user-settings-service.js';
+import {
+    MAX_KEY_LENGTH,
+    MAX_ROWS_PER_USER,
+    MAX_SAVE_SIZE_BYTES,
+} from './user-settings-service.js';
 
 let app: IUnleashTest;
 let db: ITestDb;
@@ -37,6 +41,15 @@ const saveSettings = (body: object) =>
         .send(body);
 
 const loadSettings = () => app.request.get('/api/admin/user/settings');
+
+const bodyOfSize = (bytes: number) => {
+    const overhead = Buffer.byteLength(
+        JSON.stringify({ settings: { 'unleash-theme': { value: '' } } }),
+    );
+    return {
+        settings: { 'unleash-theme': { value: 'x'.repeat(bytes - overhead) } },
+    };
+};
 
 // Token tests run before any login, because the agent's session cookie would take precedence over the token.
 test('refuses a signed-out caller', async () => {
@@ -232,7 +245,11 @@ describe('signed in', () => {
         });
     });
 
-    test('refuses a body over 100 kB and changes nothing', async () => {
+    test('accepts a body at the save size limit', async () => {
+        await saveSettings(bodyOfSize(MAX_SAVE_SIZE_BYTES)).expect(204);
+    });
+
+    test('refuses a body over the save size limit and changes nothing', async () => {
         await db
             .rawDatabase('user_settings')
             .where('user_id', signedInUserId)
@@ -241,9 +258,7 @@ describe('signed in', () => {
             settings: { 'unleash-theme': { value: 'dark' } },
         }).expect(204);
 
-        await saveSettings({
-            settings: { 'unleash-theme': { value: 'x'.repeat(100 * 1024) } },
-        }).expect(413);
+        await saveSettings(bodyOfSize(MAX_SAVE_SIZE_BYTES + 1)).expect(413);
 
         expect(
             await db

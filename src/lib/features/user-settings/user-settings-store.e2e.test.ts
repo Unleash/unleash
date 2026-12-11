@@ -225,7 +225,7 @@ test('leaves out an entry that expires now or earlier', async () => {
     ]);
 });
 
-test('counts the unexpired rows of the user whose keys are not given, null ones included', async () => {
+test('reads the unexpired keys of the given user, including keys whose value is null', async () => {
     const otherUser = await db.stores.userStore.insert({
         email: `other-${Date.now()}-${Math.random()}@getunleash.io`,
     });
@@ -247,21 +247,13 @@ test('counts the unexpired rows of the user whose keys are not given, null ones 
         },
     ]);
 
-    expect(
-        await store.countActiveRowsWithKeysOtherThan(userId, [
-            'unleash-theme',
-            'a-key-not-saved',
-        ]),
-    ).toBe(2);
-});
+    const keys = await store.getActiveKeysForUser(userId);
 
-test('counts every unexpired row of the user when no keys are given', async () => {
-    await store.upsert(userId, [
-        { key: 'unleash-theme', value: 'dark', expiresAt: null },
-        { key: 'navigation-mode:v1', value: null, expiresAt: null },
+    expect(keys.toSorted()).toEqual([
+        'navigation-mode:v1',
+        'onboarding-tour:v1',
+        'unleash-theme',
     ]);
-
-    expect(await store.countActiveRowsWithKeysOtherThan(userId, [])).toBe(2);
 });
 
 test('deletes rows of every user that expire now or earlier', async () => {

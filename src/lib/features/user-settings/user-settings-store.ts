@@ -74,16 +74,11 @@ export class UserSettingsStore implements IUserSettingsStore {
         }));
     }
 
-    async countActiveRowsWithKeysOtherThan(
-        userId: number,
-        keys: string[],
-    ): Promise<number> {
-        const stopTimer = this.timer('countActiveRowsWithKeysOtherThan');
-        const [{ count }] = await this.activeRowsOf(userId)
-            .whereNotIn('key', keys)
-            .count('*');
+    async getActiveKeysForUser(userId: number): Promise<string[]> {
+        const stopTimer = this.timer('getActiveKeysForUser');
+        const keys = await this.activeRowsOf(userId).pluck('key');
         stopTimer();
-        return Number(count);
+        return keys;
     }
 
     async deleteExpired(): Promise<void> {

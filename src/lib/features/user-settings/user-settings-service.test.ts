@@ -6,19 +6,31 @@ import { FakeUserSettingsStore } from './fake-user-settings-store.js';
 import {
     MAX_KEY_LENGTH,
     MAX_ROWS_PER_USER,
+    MAX_SAVE_SIZE_BYTES,
     UserSettingsService,
+    WARN_KEY_LENGTH,
+    WARN_ROWS_PER_USER,
+    WARN_SAVE_SIZE_BYTES,
 } from './user-settings-service.js';
+import type { Logger } from '../../logger.js';
+import noLoggerProvider from '../../../test/fixtures/no-logger.js';
 
 const user = { id: 7, isAPI: false };
 const now = new Date('2026-11-25T12:00:00.000Z');
 
 const setup = () => {
+    const warnings: { message: string; metadata: unknown }[] = [];
+    const logger: Logger = {
+        ...noLoggerProvider(),
+        warn: (message: string, metadata: unknown) =>
+            warnings.push({ message, metadata }),
+    };
     const userSettingsStore = new FakeUserSettingsStore(() => now);
-    const userSettingsService = new UserSettingsService(
-        userSettingsStore,
-        new EventEmitter(),
-    );
-    return { userSettingsStore, userSettingsService };
+    const userSettingsService = new UserSettingsService(userSettingsStore, {
+        eventBus: new EventEmitter(),
+        getLogger: () => logger,
+    });
+    return { userSettingsStore, userSettingsService, warnings };
 };
 
 test('saves every key it is given, with its expiry', async () => {
@@ -200,8 +212,8 @@ test('accepts overwriting existing keys of a user at the row limit', async () =>
     });
 });
 
-test('refuses a save over the row limit and changes nothing', async () => {
-    const { userSettingsStore, userSettingsService } = setup();
+test('refuses a save over the row limit, changes nothing and stays silent', async () => {
+    const { userSettingsStore, userSettingsService, warnings } = setup();
     await userSettingsStore.upsert(user.id, nullRows(MAX_ROWS_PER_USER));
     const rowsBefore = userSettingsStore.getRows(user.id);
 
@@ -212,6 +224,139 @@ test('refuses a save over the row limit and changes nothing', async () => {
     ).rejects.toThrow(ExceedsLimitError);
 
     expect(userSettingsStore.getRows(user.id)).toEqual(rowsBefore);
+    expect(warnings).toEqual([]);
+});
+
+test('warns without naming the key when any key of a save is over half of the length limit', async () => {
+    const { userSettingsService, warnings } = setup();
+
+    await userSettingsService.saveSettings(user, {
+        'unleash-theme': { value: 'dark' },
+        ['k'.repeat(WARN_KEY_LENGTH + 1)]: { value: 'dark' },
+    });
+
+    expect(warnings).toEqual([
+        {
+            message: 'User settings save is above half of the key length limit',
+            metadata: {
+                userId: user.id,
+                size: WARN_KEY_LENGTH + 1,
+                limit: MAX_KEY_LENGTH,
+                unit: 'characters',
+            },
+        },
+    ]);
+});
+
+test('warns when a save brings the user over half of the row limit', async () => {
+    const { userSettingsStore, userSettingsService, warnings } = setup();
+    await userSettingsStore.upsert(user.id, nullRows(WARN_ROWS_PER_USER));
+
+    await userSettingsService.saveSettings(user, {
+        'unleash-theme': { value: 'dark' },
+    });
+
+    expect(warnings).toEqual([
+        {
+            message:
+                'User settings save is above half of the settings per user limit',
+            metadata: {
+                userId: user.id,
+                size: WARN_ROWS_PER_USER + 1,
+                limit: MAX_ROWS_PER_USER,
+                unit: 'rows',
+            },
+        },
+    ]);
+});
+
+test('stays silent when a user over half of the row limit only overwrites existing keys', async () => {
+    const { userSettingsStore, userSettingsService, warnings } = setup();
+    await userSettingsStore.upsert(user.id, nullRows(WARN_ROWS_PER_USER + 1));
+
+    await userSettingsService.saveSettings(user, {
+        'setting-0': { value: 'dark' },
+    });
+
+    expect(warnings).toEqual([]);
+});
+
+test('warns when a user over half of the row limit adds a key while overwriting another', async () => {
+    const { userSettingsStore, userSettingsService, warnings } = setup();
+    await userSettingsStore.upsert(user.id, nullRows(WARN_ROWS_PER_USER + 1));
+
+    await userSettingsService.saveSettings(user, {
+        'setting-0': { value: 'dark' },
+        'unleash-theme': { value: 'dark' },
+    });
+
+    expect(warnings).toEqual([
+        {
+            message:
+                'User settings save is above half of the settings per user limit',
+            metadata: {
+                userId: user.id,
+                size: WARN_ROWS_PER_USER + 2,
+                limit: MAX_ROWS_PER_USER,
+                unit: 'rows',
+            },
+        },
+    ]);
+});
+
+const multiByteCharacter = 'é';
+
+const settingsOfSize = (bytes: number, key = 's') => {
+    const overhead = Buffer.byteLength(
+        JSON.stringify({ settings: { [key]: { value: multiByteCharacter } } }),
+    );
+    return {
+        [key]: { value: multiByteCharacter + 'v'.repeat(bytes - overhead) },
+    };
+};
+
+test('warns without naming the value when a save is over half of the size limit', async () => {
+    const { userSettingsService, warnings } = setup();
+
+    await userSettingsService.saveSettings(
+        user,
+        settingsOfSize(WARN_SAVE_SIZE_BYTES + 1),
+    );
+
+    expect(warnings).toEqual([
+        {
+            message: 'User settings save is above half of the save size limit',
+            metadata: {
+                userId: user.id,
+                size: WARN_SAVE_SIZE_BYTES + 1,
+                limit: MAX_SAVE_SIZE_BYTES,
+                unit: 'bytes',
+            },
+        },
+    ]);
+});
+
+test('stays silent when a save reaches exactly half of every limit', async () => {
+    const { userSettingsStore, userSettingsService, warnings } = setup();
+    await userSettingsStore.upsert(user.id, nullRows(WARN_ROWS_PER_USER - 1));
+
+    await userSettingsService.saveSettings(
+        user,
+        settingsOfSize(WARN_SAVE_SIZE_BYTES, 'k'.repeat(WARN_KEY_LENGTH)),
+    );
+
+    expect(warnings).toEqual([]);
+    expect(userSettingsStore.getRows(user.id)).toHaveLength(WARN_ROWS_PER_USER);
+});
+
+test('stays silent when the save is dropped', async () => {
+    const { userSettingsService, warnings } = setup();
+
+    await userSettingsService.saveSettings(new NoAuthUser(), {
+        ['k'.repeat(WARN_KEY_LENGTH + 1)]: { value: 'dark' },
+    });
+
+    expect(warnings).toEqual([]);
 });
 
 test('removes only the settings that have expired', async () => {

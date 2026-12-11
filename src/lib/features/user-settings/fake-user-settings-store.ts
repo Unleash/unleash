@@ -28,12 +28,9 @@ export class FakeUserSettingsStore implements IUserSettingsStore {
         );
     }
 
-    async countActiveRowsWithKeysOtherThan(
-        userId: number,
-        keys: string[],
-    ): Promise<number> {
+    async getActiveKeysForUser(userId: number): Promise<string[]> {
         const activeRows = await this.getActiveSettingsForUser(userId);
-        return activeRows.filter(({ key }) => !keys.includes(key)).length;
+        return activeRows.map(({ key }) => key);
     }
 
     async deleteExpired(): Promise<void> {

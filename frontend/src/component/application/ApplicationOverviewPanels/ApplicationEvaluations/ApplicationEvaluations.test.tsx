@@ -31,7 +31,8 @@ const setup = (
     });
 };
 
-const renderPanel = () => render(<ApplicationEvaluations appName='checkout' />);
+const renderPanel = (flagCount = 0) =>
+    render(<ApplicationEvaluations appName='checkout' flagCount={flagCount} />);
 
 test('shows the total of all environments', async () => {
     setup([evaluation('production', 1500), evaluation('development', 500)]);
@@ -99,4 +100,13 @@ test('says when the evaluations could not be loaded', async () => {
     renderPanel();
 
     await screen.findByText(/Could not load the flag evaluations/);
+});
+
+test('links to the flags the application evaluated, whatever the period shows', async () => {
+    setup([]);
+    renderPanel(12);
+
+    expect(
+        await screen.findByRole('link', { name: '12 flags evaluated' }),
+    ).toHaveAttribute('href', '/applications/checkout/flags');
 });

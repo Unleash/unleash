@@ -92,6 +92,7 @@ const renderPanels = (
                     <ApplicationOverviewPanels
                         overview={{
                             ...overview,
+                            featureCount: 0,
                             issues: { missingStrategies: [] },
                         }}
                     />

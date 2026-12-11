@@ -3,6 +3,7 @@ import {
     Alert,
     alpha,
     LinearProgress,
+    Link,
     styled,
     Typography,
     useTheme,
@@ -18,6 +19,7 @@ import {
 import { Bar } from 'react-chartjs-2';
 // the segmented chips the change request filters use
 import { makeStyledChip } from 'component/changeRequest/ChangeRequests/ChangeRequestFilters/ChangeRequestFilters.styles';
+import { Link as RouterLink } from 'react-router';
 import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
 import { prettifyLargeNumber } from 'component/common/PrettifyLargeNumber/formatLargeNumber';
 import { useApplicationEvaluations } from 'hooks/api/getters/useApplicationEvaluations/useApplicationEvaluations';
@@ -25,6 +27,7 @@ import { useLocationSettings } from 'hooks/useLocationSettings';
 import { useUiFlag } from 'hooks/useUiFlag';
 import { formatDateYMD, formatDateYMDHM } from 'utils/formatDate';
 import { formatUnknownError } from 'utils/formatUnknownError';
+import { pluralize } from '../../pluralize.ts';
 import {
     buildApplicationEvaluations,
     HOURLY_LIMIT,
@@ -170,10 +173,13 @@ const EvaluationsChart = ({
 
 interface IApplicationEvaluationsProps {
     appName: string;
+    // how many different flags the application evaluated
+    flagCount: number;
 }
 
 export const ApplicationEvaluations = ({
     appName,
+    flagCount,
 }: IApplicationEvaluationsProps) => {
     const titleId = useId();
     // days are only kept when this is on
@@ -253,6 +259,16 @@ export const ApplicationEvaluations = ({
                         <span>Now</span>
                     </StyledChartEnds>
                 </StyledSeries>
+            ) : null}
+            {flagCount > 0 ? (
+                <StyledMessage>
+                    <Link
+                        component={RouterLink}
+                        to={`/applications/${encodeURIComponent(appName)}/flags`}
+                    >
+                        {pluralize(flagCount, 'flag')} evaluated
+                    </Link>
+                </StyledMessage>
             ) : null}
         </StyledPanel>
     );

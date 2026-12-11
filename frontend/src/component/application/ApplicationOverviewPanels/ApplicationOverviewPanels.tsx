@@ -29,7 +29,7 @@ const hiddenTokensNotice = (hiddenTokenTypes: string[], forbidden: boolean) => {
 interface IApplicationOverviewPanelsProps {
     overview: Pick<
         ApplicationOverviewSchema,
-        'environments' | 'projects' | 'issues'
+        'environments' | 'projects' | 'featureCount' | 'issues'
     >;
 }
 
@@ -95,7 +95,10 @@ export const ApplicationOverviewPanels = ({
                     />
                 </>
             )}
-            <ApplicationEvaluations appName={name} />
+            <ApplicationEvaluations
+                appName={name}
+                flagCount={overview.featureCount}
+            />
             {createTokenIn ? (
                 <CreateTokenPanel
                     appName={name}

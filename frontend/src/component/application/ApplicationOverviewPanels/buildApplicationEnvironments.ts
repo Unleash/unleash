@@ -10,6 +10,7 @@ export interface IApplicationEnvironment {
     type?: string;
     instanceCount: number;
     lastSeen: string | null;
+    sdks: string[];
     tokens: ApiTokenSchema[];
     linked: boolean;
     linkedProjects: string[];
@@ -71,6 +72,7 @@ export const buildApplicationEnvironments = ({
                 type: known.get(name)?.type,
                 instanceCount: activity.get(name)?.instanceCount ?? 0,
                 lastSeen: activity.get(name)?.lastSeen ?? null,
+                sdks: activity.get(name)?.sdks ?? [],
                 tokens: environmentTokens,
                 linked: workingTokens.length > 0,
                 linkedProjects,

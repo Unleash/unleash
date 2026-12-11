@@ -81,15 +81,13 @@ const renderPanels = (
 
 const region = (name: string) => screen.findByRole('region', { name });
 
-test('shows a card per environment and creates a token from one', async () => {
+test('shows a row per environment and creates a token from one', async () => {
     setup([token('checkout-production', 'production', ['dx'])]);
     renderPanels({ environments: [activity('development', 3)], projects: [] });
 
-    within(await region('Production')).getByText('checkout-production');
+    await screen.findByRole('link', { name: '1 token in Production' });
     within(await region('Projects')).getByRole('link', { name: 'dx' });
-    within(await region('Development')).getByText('3 instances', {
-        exact: false,
-    });
+    screen.getByRole('row', { name: /^Development 3/ });
 
     const create = await screen.findByRole('button', {
         name: 'Create token in Development',
@@ -111,7 +109,7 @@ test('says the linked tokens are hidden without permission to read them', async 
     await screen.findByText(
         "Linked tokens are not shown: you don't have permission to read API tokens.",
     );
-    within(await region('Production')).getByText('No token shown');
+    await screen.findByText('None shown');
 });
 
 test('names the token type the viewer cannot read', async () => {
@@ -123,7 +121,7 @@ test('names the token type the viewer cannot read', async () => {
     await screen.findByText(
         "Frontend tokens are not shown: you don't have permission to read them.",
     );
-    within(await region('Production')).getByText('checkout-production');
+    await screen.findByRole('link', { name: '1 token in Production' });
 });
 
 test('when the linked tokens fail to load, still shows what the SDKs report', async () => {
@@ -131,5 +129,5 @@ test('when the linked tokens fail to load, still shows what the SDKs report', as
     renderPanels({ environments: [activity('production', 8)], projects: [] });
 
     await screen.findByText(/Could not load the API tokens/);
-    within(await region('Production')).getByText(/8 instances/);
+    await screen.findByRole('row', { name: /^Production 8/ });
 });

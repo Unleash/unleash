@@ -1,62 +1,61 @@
-import { useId } from 'react';
-import { Link, styled, Typography } from '@mui/material';
+import { useId, useMemo } from 'react';
+import {
+    Link,
+    styled,
+    Table,
+    TableBody,
+    TableCell,
+    TableHead,
+    TableRow,
+    Typography,
+} from '@mui/material';
+import {
+    createColumnHelper,
+    flexRender,
+    getCoreRowModel,
+    useReactTable,
+} from '@tanstack/react-table';
+import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import { Link as RouterLink } from 'react-router';
-import type { ApiTokenSchema } from 'openapi';
 import { Badge } from 'component/common/Badge/Badge';
-import { TimeAgo } from 'component/common/TimeAgo/TimeAgo';
-import { Truncator } from 'component/common/Truncator/Truncator';
 import { ScreenReaderOnly } from 'component/common/ScreenReaderOnly/ScreenReaderOnly';
+import { TimeAgo } from 'component/common/TimeAgo/TimeAgo';
 import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { CreateApplicationTokenButton } from '../../ApplicationApiTokens/CreateApplicationTokenButton/CreateApplicationTokenButton.tsx';
 import { pluralize } from '../../pluralize.ts';
-import { isTokenExpired } from '../../isTokenExpired.ts';
 import {
     ALL_PROJECTS,
     type IApplicationEnvironment,
 } from '../buildApplicationEnvironments.ts';
 
-const MAX_TOKENS_SHOWN = 5;
-
-const listFormat = new Intl.ListFormat('en', { type: 'conjunction' });
-
-const StyledGrid = styled('div')(({ theme }) => ({
-    display: 'grid',
-    gridTemplateColumns: `repeat(auto-fill, minmax(min(100%, ${theme.spacing(40)}), 1fr))`,
-    gap: theme.spacing(3),
-}));
-
-const StyledCard = styled('section', {
-    shouldForwardProp: (prop) => prop !== 'empty',
-})<{ empty: boolean }>(({ theme, empty }) => ({
-    display: 'grid',
-    gridTemplateColumns: 'minmax(0, 1fr)',
-    gridTemplateRows: 'subgrid',
-    gridRow: 'span 4',
-    rowGap: 0,
-    minWidth: 0,
-    border: `1px ${empty ? 'dashed' : 'solid'} ${theme.palette.divider}`,
+const StyledPanel = styled('section')(({ theme }) => ({
+    border: `1px solid ${theme.palette.divider}`,
     borderRadius: theme.shape.borderRadiusLarge,
     backgroundColor: theme.palette.background.paper,
+    overflowX: 'auto',
 }));
 
-const StyledCardHeader = styled('div')(({ theme }) => ({
+const StyledHeader = styled('div')(({ theme }) => ({
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'space-between',
     gap: theme.spacing(2),
     padding: theme.spacing(2, 3),
-    minHeight: theme.spacing(9),
+    borderBottom: `1px solid ${theme.palette.divider}`,
 }));
 
-const StyledTitle = styled('div')(({ theme }) => ({
-    display: 'flex',
+const StyledCell = styled(TableCell)(({ theme }) => ({
+    padding: theme.spacing(1.5, 3),
+    whiteSpace: 'nowrap',
+}));
+
+const StyledName = styled('span')(({ theme }) => ({
+    display: 'inline-flex',
     alignItems: 'center',
     gap: theme.spacing(1.5),
-    flex: '1 1 0',
-    minWidth: 0,
+    fontWeight: theme.typography.fontWeightBold,
 }));
 
-type Tone = 'success' | 'error' | 'warning' | 'info' | 'secondary';
+type Tone = 'warning' | 'info' | 'secondary';
 
 const StyledDot = styled('span', {
     shouldForwardProp: (prop) => prop !== 'tone',
@@ -78,329 +77,113 @@ const environmentTone = (type?: string): Tone => {
     return 'secondary';
 };
 
-const StyledSection = styled('div')(({ theme }) => ({
-    padding: theme.spacing(2, 3),
-    borderTop: `1px solid ${theme.palette.divider}`,
-    minWidth: 0,
-}));
-
-const StyledList = styled('ul')(({ theme }) => ({
+const StyledUnused = styled('div')(({ theme }) => ({
     display: 'flex',
+    alignItems: 'center',
     flexWrap: 'wrap',
     gap: theme.spacing(1),
-    margin: 0,
-    padding: 0,
-    listStyle: 'none',
-    '& > li': {
-        minWidth: 0,
-        overflowWrap: 'anywhere',
+    padding: theme.spacing(1, 3),
+    color: theme.palette.text.secondary,
+}));
+
+const StyledEmpty = styled('div')(({ theme }) => ({
+    display: 'flex',
+    flexDirection: 'column',
+    alignItems: 'center',
+    gap: theme.spacing(2),
+    padding: theme.spacing(7, 3),
+    textAlign: 'center',
+    // the shared button aligns itself to the start
+    '& button': {
+        alignSelf: 'center',
     },
 }));
 
-const StyledTokens = styled(StyledList)({
-    flexDirection: 'column',
-});
+const StyledEmptyIcon = styled('div')(({ theme }) => ({
+    display: 'flex',
+    padding: theme.spacing(1.5),
+    borderRadius: '50%',
+    color: theme.palette.primary.main,
+    backgroundColor: theme.palette.primary.container,
+}));
 
-const StyledToken = styled('li')(({ theme }) => ({
+const StyledEmptyText = styled(Typography)(({ theme }) => ({
+    maxWidth: theme.spacing(60),
+}));
+
+const StyledSteps = styled('ol')(({ theme }) => ({
     display: 'flex',
     alignItems: 'center',
-    justifyContent: 'space-between',
+    justifyContent: 'center',
+    flexWrap: 'wrap',
     gap: theme.spacing(2),
+    margin: theme.spacing(2, 0, 0),
+    padding: 0,
+    listStyle: 'none',
+    color: theme.palette.text.secondary,
+    fontSize: theme.fontSizes.smallBody,
+    '& li': {
+        display: 'flex',
+        alignItems: 'center',
+        gap: theme.spacing(1),
+    },
+    '& li:not(:last-of-type)::after': {
+        content: '""',
+        width: theme.spacing(4),
+        height: '1px',
+        backgroundColor: theme.palette.divider,
+    },
 }));
 
-const StyledTokenName = styled('span')(({ theme }) => ({
+const StyledStepNumber = styled('span')(({ theme }) => ({
     display: 'flex',
     alignItems: 'center',
-    gap: theme.spacing(1),
-    fontWeight: theme.typography.fontWeightBold,
+    justifyContent: 'center',
+    flexShrink: 0,
+    width: theme.spacing(2.5),
+    height: theme.spacing(2.5),
+    borderRadius: '50%',
+    border: `1px solid ${theme.palette.divider}`,
+    fontSize: theme.fontSizes.smallerBody,
 }));
 
-const StyledProjectsNote = styled(Typography)(({ theme }) => ({
-    marginTop: theme.spacing(1),
-    overflowWrap: 'anywhere',
-}));
+const SETUP_STEPS = [
+    'Choose environment',
+    'Add the token to your SDK',
+    'See it connect here',
+];
 
-interface ISectionTitleProps {
+interface INoneProps {
     children: string;
 }
 
-const SectionTitle = ({ children }: ISectionTitleProps) => (
-    <Typography
-        variant='overline'
-        component='h5'
-        color='text.secondary'
-        gutterBottom
-    >
-        {children}
+const None = ({ children }: INoneProps) => (
+    <Typography component='span' color='text.secondary'>
+        <span aria-hidden>—</span>
+        <ScreenReaderOnly as='span'>{children}</ScreenReaderOnly>
     </Typography>
 );
 
-type IEnvironmentTokensProps = Pick<IApplicationEnvironment, 'tokens'> &
-    Pick<IEnvironmentCardProps, 'allTokensVisible' | 'tokensPath'> & {
-        label: string;
-    };
+const isUsed = ({ instanceCount, tokens }: IApplicationEnvironment) =>
+    instanceCount > 0 || tokens.length > 0;
 
-const EnvironmentTokens = ({
-    tokens,
-    allTokensVisible,
-    tokensPath,
-    label,
-}: IEnvironmentTokensProps) => {
-    if (tokens.length === 0) {
-        return (
-            <Typography>
-                {allTokensVisible ? 'No linked token' : 'No token shown'}
-            </Typography>
-        );
+const projectsLabel = (projects: string[]) => {
+    if (projects.includes(ALL_PROJECTS)) {
+        return 'All projects';
     }
-
-    const shownTokens = [
-        ...tokens.filter((token) => !isTokenExpired(token)),
-        ...tokens.filter(isTokenExpired),
-    ].slice(0, MAX_TOKENS_SHOWN);
-    const hiddenCount = tokens.length - shownTokens.length;
-
-    return (
-        <StyledTokens>
-            {shownTokens.map((token, index) => (
-                <StyledToken
-                    // a viewer who can't see secrets may get two tokens with one name
-                    key={token.secret ?? `${token.tokenName}-${index}`}
-                >
-                    <StyledTokenName>
-                        <StyledDot
-                            aria-hidden
-                            tone={isTokenExpired(token) ? 'error' : 'success'}
-                        />
-                        {token.tokenName}
-                        {isTokenExpired(token) ? (
-                            <Badge color='error'>Expired</Badge>
-                        ) : null}
-                    </StyledTokenName>
-                    <Typography variant='body2' color='text.secondary' noWrap>
-                        <TimeAgo
-                            date={token.seenAt}
-                            fallback='Never used'
-                            refresh={false}
-                        />
-                    </Typography>
-                </StyledToken>
-            ))}
-            {hiddenCount > 0 ? (
-                <li>
-                    <Link component={RouterLink} to={tokensPath}>
-                        +{hiddenCount} more
-                        <ScreenReaderOnly as='span'>
-                            {' '}
-                            tokens in {label}
-                        </ScreenReaderOnly>
-                    </Link>
-                </li>
-            ) : null}
-        </StyledTokens>
-    );
+    return projects.length > 1
+        ? `${projects[0]} +${projects.length - 1}`
+        : projects[0];
 };
 
-const allProjectsNote = (
-    tokens: ApiTokenSchema[],
-    label: string,
-    allTokensVisible: boolean,
-) => {
-    const workingTokens = tokens.filter((token) => !isTokenExpired(token));
-    const namingTokens = workingTokens.filter(
-        (token) => !token.projects.includes(ALL_PROJECTS),
-    );
-    const readingAll = workingTokens.length - namingTokens.length;
-    if (!allTokensVisible || namingTokens.length === 0 || readingAll === 0) {
-        return `All projects available in ${label}`;
-    }
-    const namedProjects = [
-        ...new Set(namingTokens.flatMap((token) => token.projects)),
-    ].sort((a, b) => a.localeCompare(b));
+const columnHelper = createColumnHelper<IApplicationEnvironment>();
 
-    return `${
-        namingTokens.length === 1
-            ? 'One token reads'
-            : `${namingTokens.length} tokens read`
-    } ${listFormat.format(namedProjects)}, ${
-        readingAll === 1 ? 'another reads' : `${readingAll} others read`
-    } all projects, so the card shows “All projects”.`;
-};
-
-type IEnvironmentProjectsProps = Pick<
-    IApplicationEnvironment,
-    'tokens' | 'linkedProjects' | 'observedProjects'
-> &
-    Pick<IEnvironmentCardProps, 'allTokensVisible'> & { label: string };
-
-const EnvironmentProjects = ({
-    tokens,
-    linkedProjects,
-    observedProjects,
-    label,
-    allTokensVisible,
-}: IEnvironmentProjectsProps) => {
-    if (linkedProjects.length + observedProjects.length === 0) {
-        return (
-            <Typography color='text.secondary'>
-                <span aria-hidden>—</span>
-                <ScreenReaderOnly as='span'>No projects</ScreenReaderOnly>
-            </Typography>
-        );
-    }
-
-    if (linkedProjects.includes(ALL_PROJECTS)) {
-        return (
-            <>
-                <Badge color='secondary'>All projects</Badge>
-                <StyledProjectsNote variant='body2' color='text.secondary'>
-                    {allProjectsNote(tokens, label, allTokensVisible)}
-                </StyledProjectsNote>
-            </>
-        );
-    }
-
-    return (
-        <StyledList>
-            {linkedProjects.map((project) => (
-                <li key={project}>
-                    <Link
-                        component={RouterLink}
-                        to={`/projects/${project}`}
-                        underline='none'
-                    >
-                        <Badge color='secondary'>{project}</Badge>
-                    </Link>
-                </li>
-            ))}
-            {observedProjects.map((project) => (
-                <li key={project}>
-                    <Link
-                        component={RouterLink}
-                        to={`/projects/${project}`}
-                        underline='none'
-                    >
-                        {/* dashed: seen in SDK metrics, not in a linked token */}
-                        <Badge color='disabled' sx={{ borderStyle: 'dashed' }}>
-                            {project} observed
-                        </Badge>
-                    </Link>
-                </li>
-            ))}
-        </StyledList>
-    );
-};
-
-interface IEnvironmentCardProps {
-    environment: IApplicationEnvironment;
+interface IApplicationEnvironmentsProps {
+    environments: IApplicationEnvironment[];
     // false when the viewer can't read every token type, or the tokens failed to load
     allTokensVisible: boolean;
     tokensPath: string;
     onCreateToken: (environment: string) => void;
-}
-
-const EnvironmentCard = ({
-    environment: {
-        name,
-        enabled,
-        type,
-        instanceCount,
-        lastSeen,
-        tokens,
-        linked,
-        linkedProjects,
-        observedProjects,
-    },
-    allTokensVisible,
-    tokensPath,
-    onCreateToken,
-}: IEnvironmentCardProps) => {
-    const titleId = useId();
-    const label = capitalizeFirst(name);
-    // one action per card: a first working token, else the tokens there are
-    const canCreateToken = enabled && !linked;
-
-    return (
-        <StyledCard
-            aria-labelledby={titleId}
-            empty={instanceCount === 0 && tokens.length === 0}
-        >
-            <StyledCardHeader>
-                <StyledTitle>
-                    <StyledDot aria-hidden tone={environmentTone(type)} />
-                    <Typography variant='h3' component='h4' id={titleId}>
-                        <Truncator lines={2} title={label} arrow>
-                            {label}
-                        </Truncator>
-                    </Typography>
-                </StyledTitle>
-                {canCreateToken ? (
-                    <CreateApplicationTokenButton
-                        onClick={() => onCreateToken(name)}
-                    >
-                        Create token
-                        <ScreenReaderOnly as='span'>
-                            {' '}
-                            in {label}
-                        </ScreenReaderOnly>
-                    </CreateApplicationTokenButton>
-                ) : null}
-                {!canCreateToken && tokens.length > 0 ? (
-                    <Link component={RouterLink} to={tokensPath} noWrap>
-                        Manage tokens
-                    </Link>
-                ) : null}
-            </StyledCardHeader>
-            <StyledSection>
-                <SectionTitle>Instances</SectionTitle>
-                {instanceCount > 0 ? (
-                    <Typography>
-                        {pluralize(instanceCount, 'instance')}
-                        {lastSeen ? (
-                            <>
-                                {' · last seen '}
-                                <TimeAgo date={lastSeen} />
-                            </>
-                        ) : null}
-                    </Typography>
-                ) : (
-                    <Typography>No instances reporting</Typography>
-                )}
-                {/* only certain when every token is visible */}
-                {instanceCount > 0 &&
-                tokens.length === 0 &&
-                allTokensVisible ? (
-                    <Typography variant='body2' color='text.secondary'>
-                        Reported by the SDK's appName, without a linked token
-                    </Typography>
-                ) : null}
-            </StyledSection>
-            <StyledSection>
-                <SectionTitle>Tokens</SectionTitle>
-                <EnvironmentTokens
-                    tokens={tokens}
-                    allTokensVisible={allTokensVisible}
-                    tokensPath={tokensPath}
-                    label={label}
-                />
-            </StyledSection>
-            <StyledSection>
-                <SectionTitle>Projects</SectionTitle>
-                <EnvironmentProjects
-                    tokens={tokens}
-                    label={label}
-                    allTokensVisible={allTokensVisible}
-                    linkedProjects={linkedProjects}
-                    observedProjects={observedProjects}
-                />
-            </StyledSection>
-        </StyledCard>
-    );
-};
-
-interface IApplicationEnvironmentsProps
-    extends Omit<IEnvironmentCardProps, 'environment'> {
-    environments: IApplicationEnvironment[];
 }
 
 export const ApplicationEnvironments = ({
@@ -409,24 +192,211 @@ export const ApplicationEnvironments = ({
     tokensPath,
     onCreateToken,
 }: IApplicationEnvironmentsProps) => {
-    const headingId = useId();
+    const titleId = useId();
+    const used = useMemo(() => environments.filter(isUsed), [environments]);
+    // with hidden tokens, an environment that looks unused may have one
+    const unused = allTokensVisible
+        ? environments.filter((e) => e.enabled && !isUsed(e))
+        : [];
+    const columns = useMemo(
+        () => [
+            columnHelper.accessor('name', {
+                header: 'Environment',
+                cell: ({ getValue, row }) => (
+                    <StyledName>
+                        <StyledDot
+                            aria-hidden
+                            tone={environmentTone(row.original.type)}
+                        />
+                        {capitalizeFirst(getValue())}
+                    </StyledName>
+                ),
+            }),
+            columnHelper.accessor('instanceCount', {
+                header: 'Instances',
+                cell: ({ getValue }) =>
+                    getValue() > 0 ? getValue() : <None>No instances</None>,
+            }),
+            columnHelper.accessor('lastSeen', {
+                header: 'Last seen',
+                cell: ({ getValue }) => {
+                    const lastSeen = getValue();
+                    return lastSeen ? (
+                        <TimeAgo date={lastSeen} />
+                    ) : (
+                        <None>Not seen</None>
+                    );
+                },
+            }),
+            columnHelper.accessor('sdks', {
+                header: 'SDK',
+                cell: ({ getValue }) =>
+                    getValue().length > 0 ? (
+                        getValue().join(', ')
+                    ) : (
+                        <None>No SDK reported</None>
+                    ),
+            }),
+            columnHelper.accessor('tokens', {
+                header: 'Tokens',
+                cell: ({ getValue, row: { original: environment } }) => {
+                    if (getValue().length > 0) {
+                        return (
+                            <Link component={RouterLink} to={tokensPath}>
+                                {pluralize(getValue().length, 'token')}
+                                <ScreenReaderOnly as='span'>
+                                    {' '}
+                                    in {capitalizeFirst(environment.name)}
+                                </ScreenReaderOnly>
+                            </Link>
+                        );
+                    }
+                    if (!allTokensVisible) {
+                        return 'None shown';
+                    }
+                    return environment.enabled ? (
+                        <CreateApplicationTokenButton
+                            variant='text'
+                            onClick={() => onCreateToken(environment.name)}
+                        >
+                            Create token
+                            <ScreenReaderOnly as='span'>
+                                {' '}
+                                in {capitalizeFirst(environment.name)}
+                            </ScreenReaderOnly>
+                        </CreateApplicationTokenButton>
+                    ) : (
+                        <None>No tokens</None>
+                    );
+                },
+            }),
+            columnHelper.accessor(
+                ({ linkedProjects, observedProjects }) => [
+                    ...linkedProjects,
+                    ...observedProjects,
+                ],
+                {
+                    id: 'projects',
+                    header: 'Projects',
+                    cell: ({ getValue }) =>
+                        getValue().length > 0 ? (
+                            <span
+                                title={
+                                    getValue().length > 1
+                                        ? getValue().join(', ')
+                                        : undefined
+                                }
+                            >
+                                {projectsLabel(getValue())}
+                            </span>
+                        ) : (
+                            <None>No projects</None>
+                        ),
+                },
+            ),
+        ],
+        [allTokensVisible, tokensPath, onCreateToken],
+    );
+    const table = useReactTable({
+        columns,
+        data: used,
+        getRowId: (environment) => environment.name,
+        getCoreRowModel: getCoreRowModel(),
+    });
+
+    if (used.length === 0 && allTokensVisible) {
+        return (
+            <StyledPanel aria-labelledby={titleId}>
+                <StyledHeader>
+                    <Typography variant='h3' id={titleId}>
+                        Environments
+                    </Typography>
+                    <Badge>Not connected</Badge>
+                </StyledHeader>
+                <StyledEmpty>
+                    <StyledEmptyIcon>
+                        <LinkOutlined />
+                    </StyledEmptyIcon>
+                    <Typography variant='h2' component='h4'>
+                        Connect this application to an environment
+                    </Typography>
+                    <StyledEmptyText color='text.secondary'>
+                        Pick the environment it runs in. You get a token and the
+                        setup code for your SDK, and the application shows up
+                        here once it reports in.
+                    </StyledEmptyText>
+                    {unused.length > 0 ? (
+                        <CreateApplicationTokenButton
+                            onClick={() => onCreateToken(unused[0].name)}
+                        >
+                            Connect an environment
+                        </CreateApplicationTokenButton>
+                    ) : null}
+                    <StyledSteps>
+                        {SETUP_STEPS.map((step, index) => (
+                            <li key={step}>
+                                <StyledStepNumber aria-hidden>
+                                    {index + 1}
+                                </StyledStepNumber>
+                                {step}
+                            </li>
+                        ))}
+                    </StyledSteps>
+                </StyledEmpty>
+            </StyledPanel>
+        );
+    }
 
     return (
-        <section aria-labelledby={headingId}>
-            <ScreenReaderOnly>
-                <h3 id={headingId}>Environments</h3>
-            </ScreenReaderOnly>
-            <StyledGrid>
-                {environments.map((environment) => (
-                    <EnvironmentCard
-                        key={environment.name}
-                        environment={environment}
-                        allTokensVisible={allTokensVisible}
-                        tokensPath={tokensPath}
-                        onCreateToken={onCreateToken}
-                    />
-                ))}
-            </StyledGrid>
-        </section>
+        <StyledPanel aria-labelledby={titleId}>
+            <StyledHeader>
+                <Typography variant='h3' id={titleId}>
+                    Environments
+                </Typography>
+            </StyledHeader>
+            <Table>
+                <TableHead>
+                    <TableRow>
+                        {table.getFlatHeaders().map((header) => (
+                            <StyledCell key={header.id}>
+                                {flexRender(
+                                    header.column.columnDef.header,
+                                    header.getContext(),
+                                )}
+                            </StyledCell>
+                        ))}
+                    </TableRow>
+                </TableHead>
+                <TableBody>
+                    {table.getRowModel().rows.map((row) => (
+                        <TableRow key={row.id}>
+                            {row.getVisibleCells().map((cell) => (
+                                <StyledCell key={cell.id}>
+                                    {flexRender(
+                                        cell.column.columnDef.cell,
+                                        cell.getContext(),
+                                    )}
+                                </StyledCell>
+                            ))}
+                        </TableRow>
+                    ))}
+                </TableBody>
+            </Table>
+            {unused.length > 0 ? (
+                <StyledUnused>
+                    Not used in {pluralize(unused.length, 'other environment')}
+                    <CreateApplicationTokenButton
+                        variant='text'
+                        onClick={() => onCreateToken(unused[0].name)}
+                    >
+                        Create token
+                        <ScreenReaderOnly as='span'>
+                            {' '}
+                            in {capitalizeFirst(unused[0].name)}
+                        </ScreenReaderOnly>
+                    </CreateApplicationTokenButton>
+                </StyledUnused>
+            ) : null}
+        </StyledPanel>
     );
 };

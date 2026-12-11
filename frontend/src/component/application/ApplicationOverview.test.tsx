@@ -131,7 +131,7 @@ test('Display application with issues', async () => {
     await screen.findByText('strategy1');
 });
 
-test('with applicationOverview on, shows the issues and the environment cards, not the chart', async () => {
+test('with applicationOverview on, shows the issues and the environments, not the old chart', async () => {
     setupApi({
         environments: [
             {
@@ -164,7 +164,7 @@ test('with applicationOverview on, shows the issues and the environment cards, n
         { route: '/applications/my-app', permissions: [{ permission: ADMIN }] },
     );
 
-    await screen.findByRole('region', { name: 'Development' });
+    await screen.findByRole('row', { name: /^Development 999/ });
     screen.getByText('strategy1');
     expect(
         screen.queryByText('development environment'),

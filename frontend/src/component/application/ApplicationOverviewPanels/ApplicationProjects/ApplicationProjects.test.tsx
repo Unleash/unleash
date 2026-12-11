@@ -17,6 +17,7 @@ const environment = (
     enabled: true,
     instanceCount: 0,
     lastSeen: null,
+    sdks: [],
     tokens,
     linked: linkedProjects.length > 0,
     linkedProjects,

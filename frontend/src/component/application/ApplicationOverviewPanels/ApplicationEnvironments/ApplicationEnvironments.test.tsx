@@ -29,6 +29,7 @@ const environment = (
     enabled: true,
     instanceCount: 0,
     lastSeen: null,
+    sdks: [],
     tokens: [],
     linked: false,
     linkedProjects: [],
@@ -58,181 +59,113 @@ const renderEnvironments = (
     return onCreateToken;
 };
 
-const card = (name: string) => screen.getByRole('region', { name });
+const row = (name: string) =>
+    screen.getByRole('row', { name: new RegExp(`^${name}`) });
 
-test('shows the instances, tokens and projects of a linked environment', () => {
+const click = async (button: HTMLElement) => {
+    await waitFor(() => expect(button).not.toHaveAttribute('aria-disabled'));
+    await userEvent.click(button);
+};
+
+test('lists the environments the application uses, with what runs there', () => {
     renderEnvironments([
         environment('production', {
             instanceCount: 8,
             lastSeen: new Date().toISOString(),
-            tokens: [
-                token('checkout-production'),
-                token('checkout-old', {
-                    expiresAt: '2020-01-01T00:00:00.000Z',
-                }),
-            ],
+            sdks: ['unleash-client-node:6.2.0'],
+            tokens: [token('checkout-production'), token('checkout-old')],
             linked: true,
             linkedProjects: ['dx', 'eg'],
         }),
-        environment('staging', { linked: true, linkedProjects: ['*'] }),
+        environment('staging', {
+            tokens: [token('checkout-staging')],
+            linked: true,
+            linkedProjects: ['*'],
+        }),
     ]);
 
-    const production = card('Production');
-    within(production).getByText(/8 instances · last seen/);
-    within(production).getByText('checkout-production');
-    within(production).getByText('Expired');
-    expect(within(production).getAllByText('Never used')).toHaveLength(2);
+    const production = row('Production');
+    expect(production).toHaveTextContent('8');
+    within(production).getByText('unleash-client-node:6.2.0');
+    within(production).getByText('dx +1');
     expect(
-        within(production).getByRole('link', { name: 'Manage tokens' }),
+        within(production).getByRole('link', {
+            name: '2 tokens in Production',
+        }),
     ).toHaveAttribute('href', '/applications/checkout/tokens');
-    expect(
-        within(production)
-            .getAllByRole('link')
-            .map((link) => link.textContent),
-    ).toEqual(['Manage tokens', 'dx', 'eg']);
-    expect(within(production).queryByRole('button')).not.toBeInTheDocument();
-
-    within(card('Staging')).getByText('All projects');
+    const staging = row('Staging');
+    within(staging).getByText('No instances');
+    within(staging).getByText('Not seen');
+    within(staging).getByText('All projects');
 });
 
-test('offers a token where none is linked, reporting or not', async () => {
+test('offers a token where an environment reports without one', async () => {
     const onCreateToken = renderEnvironments([
         environment('development', {
             instanceCount: 3,
             observedProjects: ['mobile'],
         }),
-        environment('staging'),
     ]);
 
-    const development = card('Development');
-    within(development).getByText('3 instances');
-    within(development).getByText(
-        "Reported by the SDK's appName, without a linked token",
+    const development = row('Development');
+    within(development).getByText('mobile');
+    await click(
+        within(development).getByRole('button', {
+            name: 'Create token in Development',
+        }),
     );
-    within(development).getByText('No linked token');
-    within(development).getByRole('link', { name: 'mobile observed' });
 
-    const staging = card('Staging');
-    within(staging).getByText('No instances reporting');
-    within(staging).getByText('No projects');
+    expect(onCreateToken).toHaveBeenCalledWith('development');
+});
 
-    const create = within(staging).getByRole('button', {
-        name: 'Create token in Staging',
-    });
-    await waitFor(() => expect(create).not.toHaveAttribute('aria-disabled'));
-    await userEvent.click(create);
+test('keeps the environments the application does not use to one line', async () => {
+    const onCreateToken = renderEnvironments([
+        environment('production', { instanceCount: 8 }),
+        environment('staging'),
+        environment('development'),
+        environment('retired', { enabled: false }),
+    ]);
+
+    expect(screen.getAllByRole('row')).toHaveLength(2);
+    screen.getByText('Not used in 2 other environments');
+    await click(
+        screen.getByRole('button', { name: 'Create token in Staging' }),
+    );
+
     expect(onCreateToken).toHaveBeenCalledWith('staging');
 });
 
 test('claims nothing about tokens when not all of them are visible', () => {
     renderEnvironments(
-        [environment('production', { instanceCount: 8 })],
-        false,
-    );
-
-    const production = card('Production');
-    within(production).getByText('No token shown');
-    expect(
-        within(production).queryByText(/without a linked token/),
-    ).not.toBeInTheDocument();
-});
-
-test('lists up to five tokens, working ones first, and links to the rest', () => {
-    renderEnvironments([
-        environment('development', {
-            tokens: [
-                token('old', { expiresAt: '2020-01-01T00:00:00.000Z' }),
-                ...[1, 2, 3, 4, 5, 6].map((n) => token(`checkout-${n}`)),
-            ],
-            linked: true,
-            linkedProjects: ['dx'],
-        }),
-    ]);
-
-    const development = card('Development');
-    expect(within(development).getAllByText(/^checkout-\d$/)).toHaveLength(5);
-    expect(within(development).queryByText('old')).not.toBeInTheDocument();
-    expect(
-        within(development).getByRole('link', {
-            name: '+2 more tokens in Development',
-        }),
-    ).toHaveAttribute('href', '/applications/checkout/tokens');
-});
-
-test('says why a card shows all projects', () => {
-    const all = { projects: ['*'] };
-    renderEnvironments([
-        environment('development', {
-            tokens: [token('a', all), token('b', all)],
-            linked: true,
-            linkedProjects: ['*'],
-        }),
-        environment('staging', {
-            tokens: [
-                token('named', { projects: ['eg', 'dx'] }),
-                token('all', all),
-                // expired: its projects no longer count
-                token('old', {
-                    projects: ['sa'],
-                    expiresAt: '2020-01-01T00:00:00.000Z',
-                }),
-            ],
-            linked: true,
-            linkedProjects: ['*'],
-        }),
-        environment('production', {
-            tokens: [
-                token('one', { projects: ['dx'] }),
-                token('two', { projects: ['eg'] }),
-                token('a', all),
-                token('b', all),
-            ],
-            linked: true,
-            linkedProjects: ['*'],
-        }),
-    ]);
-
-    within(card('Development')).getByText(
-        'All projects available in Development',
-    );
-    within(card('Staging')).getByText(
-        'One token reads dx and eg, another reads all projects, so the card shows “All projects”.',
-    );
-    within(card('Production')).getByText(
-        '2 tokens read dx and eg, 2 others read all projects, so the card shows “All projects”.',
-    );
-});
-
-test('lists five tokens without a link to more', () => {
-    renderEnvironments([
-        environment('development', {
-            tokens: [1, 2, 3, 4, 5].map((n) => token(`checkout-${n}`)),
-            linked: true,
-            linkedProjects: ['dx'],
-        }),
-    ]);
-
-    const development = card('Development');
-    expect(within(development).getAllByText(/^checkout-\d$/)).toHaveLength(5);
-    expect(
-        within(development).queryByRole('link', { name: /more/ }),
-    ).not.toBeInTheDocument();
-});
-
-test('does not count tokens in the all-projects note when some are hidden', () => {
-    renderEnvironments(
         [
-            environment('staging', {
-                tokens: [
-                    token('named', { projects: ['dx'] }),
-                    token('all', { projects: ['*'] }),
-                ],
-                linked: true,
-                linkedProjects: ['*'],
-            }),
+            environment('production', { instanceCount: 8 }),
+            environment('staging'),
         ],
         false,
     );
 
-    within(card('Staging')).getByText('All projects available in Staging');
+    const production = row('Production');
+    within(production).getByText('None shown');
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Not used in/)).not.toBeInTheDocument();
+});
+
+test('invites to connect an application that nothing reports for', async () => {
+    const onCreateToken = renderEnvironments([environment('staging')]);
+
+    screen.getByRole('heading', {
+        name: 'Connect this application to an environment',
+    });
+    screen.getByText('Not connected');
+    expect(
+        screen.getAllByRole('listitem').map((step) => step.textContent),
+    ).toEqual([
+        '1Choose environment',
+        '2Add the token to your SDK',
+        '3See it connect here',
+    ]);
+    expect(screen.queryByRole('table')).not.toBeInTheDocument();
+    await click(screen.getByRole('button', { name: 'Connect an environment' }));
+
+    expect(onCreateToken).toHaveBeenCalledWith('staging');
 });

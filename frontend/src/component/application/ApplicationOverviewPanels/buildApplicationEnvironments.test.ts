@@ -20,7 +20,7 @@ const activity = (name: string, instanceCount: number) => ({
     name,
     instanceCount,
     lastSeen: '2026-11-25T10:00:00.000Z',
-    sdks: [],
+    sdks: ['unleash-client-node:6.2.0'],
     frontendSdks: [],
     backendSdks: [],
     issues: { missingFeatures: [], outdatedSdks: [] },
@@ -53,7 +53,12 @@ test('lists every enabled environment, and any other with a token or activity, i
     expect(result).toMatchObject([
         { name: 'development', instanceCount: 0, tokens: [], linked: false },
         { name: 'staging', instanceCount: 0, lastSeen: null, linked: true },
-        { name: 'production', instanceCount: 8, type: 'production' },
+        {
+            name: 'production',
+            instanceCount: 8,
+            type: 'production',
+            sdks: ['unleash-client-node:6.2.0'],
+        },
         { name: 'retired', instanceCount: 2, enabled: false },
         {
             name: 'legacy',

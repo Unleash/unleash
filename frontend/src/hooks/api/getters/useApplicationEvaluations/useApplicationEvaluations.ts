@@ -12,11 +12,12 @@ export const useApplicationEvaluations = (
     const path = formatApiPath(
         `api/admin/client-metrics/applications/${encodeURIComponent(application)}?hoursBack=${hoursBack}`,
     );
-    // hourly and daily numbers: not worth a query each time the tab gets focus
+    // hourly and daily numbers: not worth a query each time the tab gets focus.
+    // The numbers of the previous period stay up while another one loads.
     const { data, error } = useSWR<ApplicationEvaluationsSchema>(
         path,
         fetcher,
-        { revalidateOnFocus: false },
+        { revalidateOnFocus: false, keepPreviousData: true },
     );
 
     return {

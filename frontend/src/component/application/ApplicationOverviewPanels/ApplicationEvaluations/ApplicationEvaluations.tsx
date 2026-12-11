@@ -34,7 +34,6 @@ import {
     evaluatedEnvironments,
     pickEnvironment,
 } from '../../EvaluatedEnvironmentSelect/EvaluatedEnvironmentSelect.tsx';
-import { pluralize } from '../../pluralize.ts';
 import {
     buildApplicationEvaluations,
     HOURLY_LIMIT,
@@ -187,13 +186,10 @@ const EvaluationsChart = ({
 
 interface IApplicationEvaluationsProps {
     appName: string;
-    // how many different flags the application evaluated
-    flagCount: number;
 }
 
 export const ApplicationEvaluations = ({
     appName,
-    flagCount,
 }: IApplicationEvaluationsProps) => {
     const titleId = useId();
     // days are only kept when this is on
@@ -281,12 +277,11 @@ export const ApplicationEvaluations = ({
                     </Typography>
                 </StyledMessage>
             ) : null}
-            {total > 0 ? (
+            {environment && total > 0 ? (
                 <StyledSeries>
                     <StyledTotal>
                         <strong>{formatCount(total)}</strong> evaluations ·{' '}
-                        {range.label} ·{' '}
-                        {capitalizeFirst(environment?.name ?? '')}
+                        {range.label} · {capitalizeFirst(environment.name)}
                     </StyledTotal>
                     <StyledChart>
                         <EvaluationsChart
@@ -301,13 +296,15 @@ export const ApplicationEvaluations = ({
                     </StyledChartEnds>
                 </StyledSeries>
             ) : null}
-            {flagCount > 0 ? (
+            {/* the flags tab covers the last 24 hours only */}
+            {environment && hoursBack === DAY ? (
                 <StyledMessage>
                     <Link
                         component={RouterLink}
-                        to={`/applications/${encodeURIComponent(appName)}/flags`}
+                        to={`/applications/${encodeURIComponent(appName)}/flags?environment=${encodeURIComponent(environment.name)}`}
                     >
-                        {pluralize(flagCount, 'flag')} evaluated
+                        See the flags evaluated in{' '}
+                        {capitalizeFirst(environment.name)} in the last 24 hours
                     </Link>
                 </StyledMessage>
             ) : null}

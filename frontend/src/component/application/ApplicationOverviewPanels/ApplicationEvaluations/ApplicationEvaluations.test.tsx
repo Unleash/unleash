@@ -37,8 +37,7 @@ const setup = (
     });
 };
 
-const renderPanel = (flagCount = 0) =>
-    render(<ApplicationEvaluations appName='checkout' flagCount={flagCount} />);
+const renderPanel = () => render(<ApplicationEvaluations appName='checkout' />);
 
 test('charts production first, and another environment when it is picked', async () => {
     setup([evaluation('production', 1500), evaluation('development', 500)]);
@@ -49,7 +48,7 @@ test('charts production first, and another environment when it is picked', async
     screen.getByRole('img', {
         name: 'Flag evaluations over the last 24 hours',
     });
-    await userEvent.click(screen.getByRole('button', { name: 'Environment' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Environment/ }));
     await userEvent.click(
         screen.getByRole('option', { name: 'Development · 500 evaluations' }),
     );
@@ -65,6 +64,7 @@ test('offers two days of hours, and no days when daily metrics are not kept', as
     await userEvent.click(await screen.findByRole('button', { name: '48 h' }));
 
     await screen.findByText(/evaluations · last 48 hours · Production/);
+    expect(screen.queryByRole('link', { name: /See the flags/ })).toBeNull();
     expect(screen.queryByRole('button', { name: '7 days' })).toBeNull();
 });
 
@@ -115,11 +115,16 @@ test('says when the evaluations could not be loaded', async () => {
     await screen.findByText(/Could not load the flag evaluations/);
 });
 
-test('links to the flags the application evaluated, whatever the period shows', async () => {
-    setup([]);
-    renderPanel(12);
+test('links to the flags evaluated in the charted environment', async () => {
+    setup([evaluation('production', 1500)]);
+    renderPanel();
 
     expect(
-        await screen.findByRole('link', { name: '12 flags evaluated' }),
-    ).toHaveAttribute('href', '/applications/checkout/flags');
+        await screen.findByRole('link', {
+            name: 'See the flags evaluated in Production in the last 24 hours',
+        }),
+    ).toHaveAttribute(
+        'href',
+        '/applications/checkout/flags?environment=production',
+    );
 });

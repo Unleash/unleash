@@ -85,7 +85,8 @@ export const EvaluatedEnvironmentSelect = ({
                 variant='outlined'
                 color='inherit'
                 endIcon={<KeyboardArrowDownOutlined />}
-                aria-label='Environment'
+                // the visible text is the picked environment, so it stays in the name
+                aria-label={`Environment: ${environmentLabel(value)}`}
                 onClick={(event) => setAnchorEl(event.currentTarget)}
             >
                 {environmentLabel(value)}

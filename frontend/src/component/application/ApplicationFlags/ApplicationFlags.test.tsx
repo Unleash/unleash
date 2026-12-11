@@ -140,7 +140,7 @@ test('starts on production, with all its evaluations added up', async () => {
 
     await flagRow('checkout');
     expect(
-        screen.getByRole('button', { name: 'Environment' }),
+        screen.getByRole('button', { name: /^Environment/ }),
     ).toHaveTextContent('Production · 1.2M evaluations');
 });
 
@@ -154,7 +154,7 @@ test('shows another environment when it is picked', async () => {
     renderTab();
 
     await flagRow('checkout');
-    await userEvent.click(screen.getByRole('button', { name: 'Environment' }));
+    await userEvent.click(screen.getByRole('button', { name: /^Environment/ }));
     await userEvent.click(
         screen.getByRole('option', { name: 'Development · 44K evaluations' }),
     );
@@ -172,7 +172,7 @@ test('names the environment without a switch when there is only one', async () =
 
     await flagRow('new-search');
     screen.getByText('Development · 700 evaluations');
-    expect(screen.queryByRole('button', { name: 'Environment' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Environment/ })).toBeNull();
 });
 
 test('says when nothing was evaluated', async () => {
@@ -180,7 +180,7 @@ test('says when nothing was evaluated', async () => {
     renderTab();
 
     await screen.findByText(/No flag evaluations in the last 24 hours/);
-    expect(screen.queryByRole('button', { name: 'Environment' })).toBeNull();
+    expect(screen.queryByRole('button', { name: /^Environment/ })).toBeNull();
 });
 
 test('says when the evaluations could not be loaded', async () => {

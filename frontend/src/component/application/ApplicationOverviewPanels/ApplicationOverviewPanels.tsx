@@ -7,10 +7,10 @@ import { useRequiredPathParam } from 'hooks/useRequiredPathParam';
 import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import type { ApplicationOverviewSchema } from 'openapi';
+import { evaluatedEnvironments } from '../EvaluatedEnvironmentSelect/EvaluatedEnvironmentSelect.tsx';
 import { CreateTokenPanel } from '../ApplicationApiTokens/CreateTokenPanel/CreateTokenPanel.tsx';
 import { ApplicationEnvironments } from './ApplicationEnvironments/ApplicationEnvironments.tsx';
 import { ApplicationEvaluations } from './ApplicationEvaluations/ApplicationEvaluations.tsx';
-import { buildApplicationEvaluations } from './ApplicationEvaluations/buildApplicationEvaluations.ts';
 import { buildApplicationEnvironments } from './buildApplicationEnvironments.ts';
 import { buildIssueNotices } from './buildIssueNotices.ts';
 import { NeedsAttention } from './NeedsAttention/NeedsAttention.tsx';
@@ -27,10 +27,7 @@ const hiddenTokensNotice = (hiddenTokenTypes: string[], forbidden: boolean) => {
 };
 
 interface IApplicationOverviewPanelsProps {
-    overview: Pick<
-        ApplicationOverviewSchema,
-        'environments' | 'projects' | 'featureCount' | 'issues'
-    >;
+    overview: Pick<ApplicationOverviewSchema, 'environments' | 'issues'>;
 }
 
 export const ApplicationOverviewPanels = ({
@@ -57,8 +54,11 @@ export const ApplicationOverviewPanels = ({
                 overview,
                 tokens,
                 environments,
-                evaluations: buildApplicationEvaluations(evaluations, 24)
-                    .environments,
+                evaluations: new Map(
+                    evaluatedEnvironments(evaluations, environments).map(
+                        ({ name, count }) => [name, count],
+                    ),
+                ),
             }),
         [overview, tokens, environments, evaluations],
     );
@@ -109,10 +109,7 @@ export const ApplicationOverviewPanels = ({
                     />
                 </>
             )}
-            <ApplicationEvaluations
-                appName={name}
-                flagCount={overview.featureCount}
-            />
+            <ApplicationEvaluations appName={name} />
             {createTokenIn ? (
                 <CreateTokenPanel
                     appName={name}

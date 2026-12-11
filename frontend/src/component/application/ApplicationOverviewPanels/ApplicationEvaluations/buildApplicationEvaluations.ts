@@ -7,8 +7,6 @@ export const HOURLY_LIMIT = 48;
 export interface IApplicationEvaluations {
     total: number;
     series: { timestamp: number; count: number }[];
-    // evaluations by environment name
-    environments: Map<string, number>;
 }
 
 export const buildApplicationEvaluations = (
@@ -17,14 +15,9 @@ export const buildApplicationEvaluations = (
     now: number = Date.now(),
 ): IApplicationEvaluations => {
     let total = 0;
-    const byEnvironment = new Map<string, number>();
     const byBucket = new Map<number, number>();
-    for (const { environment, timestamp, count } of evaluations) {
+    for (const { timestamp, count } of evaluations) {
         total += count;
-        byEnvironment.set(
-            environment,
-            (byEnvironment.get(environment) ?? 0) + count,
-        );
         const bucket = new Date(timestamp).getTime();
         byBucket.set(bucket, (byBucket.get(bucket) ?? 0) + count);
     }
@@ -47,6 +40,5 @@ export const buildApplicationEvaluations = (
     return {
         total,
         series,
-        environments: byEnvironment,
     };
 };

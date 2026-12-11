@@ -8,7 +8,7 @@ import { ApplicationEvaluations } from './ApplicationEvaluations.tsx';
 
 // jsdom has no canvas to draw on
 vi.mock('react-chartjs-2', () => ({
-    Line: ({ 'aria-label': label }: { 'aria-label': string }) => (
+    Bar: ({ 'aria-label': label }: { 'aria-label': string }) => (
         <div role='img' aria-label={label} />
     ),
 }));
@@ -42,7 +42,16 @@ test('shows the total of all environments', async () => {
     screen.getByRole('img', {
         name: 'Flag evaluations over the last 24 hours',
     });
-    expect(screen.queryByRole('group', { name: 'Period' })).toBeNull();
+});
+
+test('offers two days of hours, and no days when daily metrics are not kept', async () => {
+    setup([evaluation('production', 1500)]);
+    renderPanel();
+
+    await userEvent.click(await screen.findByRole('button', { name: '48 h' }));
+
+    await screen.findByText(/evaluations · last 48 hours · all environments/);
+    expect(screen.queryByRole('button', { name: '7 days' })).toBeNull();
 });
 
 test('says when there are no evaluations in the period', async () => {

@@ -9,7 +9,7 @@ import { ADMIN, READ_CLIENT_API_TOKEN } from '@server/types/permissions';
 import { ApplicationOverviewPanels } from './ApplicationOverviewPanels.tsx';
 
 // jsdom has no canvas to draw on
-vi.mock('react-chartjs-2', () => ({ Line: () => null }));
+vi.mock('react-chartjs-2', () => ({ Bar: () => null }));
 
 const server = testServerSetup();
 

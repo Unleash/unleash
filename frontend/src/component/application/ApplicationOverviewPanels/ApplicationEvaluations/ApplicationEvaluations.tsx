@@ -4,22 +4,20 @@ import {
     alpha,
     LinearProgress,
     styled,
-    ToggleButton,
-    ToggleButtonGroup,
     Typography,
     useTheme,
 } from '@mui/material';
 import {
+    BarElement,
     CategoryScale,
     Chart as ChartJS,
     type ChartOptions,
-    Filler,
     LinearScale,
-    LineElement,
-    PointElement,
     Tooltip,
 } from 'chart.js';
-import { Line } from 'react-chartjs-2';
+import { Bar } from 'react-chartjs-2';
+// the segmented chips the change request filters use
+import { makeStyledChip } from 'component/changeRequest/ChangeRequests/ChangeRequestFilters/ChangeRequestFilters.styles';
 import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
 import { prettifyLargeNumber } from 'component/common/PrettifyLargeNumber/formatLargeNumber';
 import { useApplicationEvaluations } from 'hooks/api/getters/useApplicationEvaluations/useApplicationEvaluations';
@@ -33,21 +31,20 @@ import {
     type IApplicationEvaluations,
 } from './buildApplicationEvaluations.ts';
 
-ChartJS.register(
-    CategoryScale,
-    LinearScale,
-    PointElement,
-    LineElement,
-    Filler,
-    Tooltip,
-);
+ChartJS.register(CategoryScale, LinearScale, BarElement, Tooltip);
 
 const DAY = 24;
 const ranges = [
     { hoursBack: DAY, button: '24 h', label: 'last 24 hours' },
+    { hoursBack: 2 * DAY, button: '48 h', label: 'last 48 hours' },
     { hoursBack: 7 * DAY, button: '7 days', label: 'last 7 days' },
     { hoursBack: 30 * DAY, button: '30 days', label: 'last 30 days' },
 ];
+
+// the chips change what this panel shows
+const PANEL_ID = 'application-flag-evaluations';
+
+const StyledChip = makeStyledChip(PANEL_ID);
 
 const formatCount = prettifyLargeNumber(1000, 1);
 
@@ -72,6 +69,11 @@ const StyledTitle = styled('div')(({ theme }) => ({
     alignItems: 'center',
     gap: theme.spacing(0.5),
 }));
+
+const StyledPeriod = styled('div')({
+    display: 'flex',
+    alignItems: 'center',
+});
 
 const StyledMessage = styled('div')(({ theme }) => ({
     padding: theme.spacing(2, 3),
@@ -104,7 +106,7 @@ const StyledChartEnds = styled('div')(({ theme }) => ({
     color: theme.palette.text.secondary,
 }));
 
-const chartOptions: ChartOptions<'line'> = {
+const chartOptions: ChartOptions<'bar'> = {
     responsive: true,
     maintainAspectRatio: false,
     interaction: { mode: 'index', intersect: false },
@@ -143,7 +145,7 @@ const EvaluationsChart = ({
             : formatDateYMD(timestamp, locationSettings.locale, 'UTC');
 
     return (
-        <Line
+        <Bar
             aria-label={label}
             data={{
                 labels: series.map(({ timestamp }) => formatBucket(timestamp)),
@@ -151,11 +153,13 @@ const EvaluationsChart = ({
                     {
                         label: 'Evaluations',
                         data: series.map(({ count }) => count),
-                        borderColor: theme.palette.primary.main,
-                        backgroundColor: alpha(theme.palette.primary.main, 0.1),
-                        borderWidth: 2,
-                        pointRadius: 0,
-                        fill: true,
+                        // the last hour or day is still filling up
+                        backgroundColor: series.map((_, index) =>
+                            index === series.length - 1
+                                ? alpha(theme.palette.primary.main, 0.4)
+                                : theme.palette.primary.main,
+                        ),
+                        borderRadius: 2,
                     },
                 ],
             }}
@@ -174,9 +178,14 @@ export const ApplicationEvaluations = ({
     const titleId = useId();
     // days are only kept when this is on
     const daysAvailable = useUiFlag('extendedUsageMetrics');
+    const availableRanges = daysAvailable
+        ? ranges
+        : ranges.filter((r) => r.hoursBack <= HOURLY_LIMIT);
     const [selectedHoursBack, setHoursBack] = useState(DAY);
-    const hoursBack = daysAvailable ? selectedHoursBack : DAY;
-    const range = ranges.find((r) => r.hoursBack === hoursBack) ?? ranges[0];
+    const range =
+        availableRanges.find((r) => r.hoursBack === selectedHoursBack) ??
+        ranges[0];
+    const { hoursBack } = range;
     const { evaluations, loading, error } = useApplicationEvaluations(
         appName,
         hoursBack,
@@ -186,7 +195,7 @@ export const ApplicationEvaluations = ({
         [evaluations, hoursBack],
     );
     return (
-        <StyledPanel aria-labelledby={titleId}>
+        <StyledPanel id={PANEL_ID} aria-labelledby={titleId}>
             <StyledHeader>
                 <StyledTitle>
                     <Typography variant='h3' id={titleId}>
@@ -197,26 +206,17 @@ export const ApplicationEvaluations = ({
                         tooltip='Evaluations reported with a linked token always count toward this application. Others are matched by the appName the SDK sends.'
                     />
                 </StyledTitle>
-                {daysAvailable ? (
-                    <ToggleButtonGroup
-                        color='primary'
-                        size='small'
-                        exclusive
-                        aria-label='Period'
-                        value={hoursBack}
-                        onChange={(_, value) => {
-                            if (value !== null) {
-                                setHoursBack(value);
-                            }
-                        }}
-                    >
-                        {ranges.map((r) => (
-                            <ToggleButton key={r.hoursBack} value={r.hoursBack}>
-                                {r.button}
-                            </ToggleButton>
-                        ))}
-                    </ToggleButtonGroup>
-                ) : null}
+                <StyledPeriod role='group' aria-label='Period'>
+                    {availableRanges.map((r) => (
+                        <StyledChip
+                            key={r.hoursBack}
+                            label={r.button}
+                            aria-pressed={r.hoursBack === hoursBack}
+                            data-selected={r.hoursBack === hoursBack}
+                            onClick={() => setHoursBack(r.hoursBack)}
+                        />
+                    ))}
+                </StyledPeriod>
             </StyledHeader>
             {error ? (
                 <StyledMessage>

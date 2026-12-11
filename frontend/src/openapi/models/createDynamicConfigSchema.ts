@@ -17,7 +17,7 @@ export interface CreateDynamicConfigSchema {
     description?: string | null;
     /** The initial value per environment, keyed by environment name. An environment that is left out has no value: SDKs fall back to the default given in code until one is set. */
     environments?: CreateDynamicConfigSchemaEnvironments;
-    /** The name of the configuration. Unique within the project and used by SDKs to read it. */
+    /** The name of the configuration. Unique across all projects and used by SDKs to read it. */
     name: string;
     /** The JSON Schema, draft 2020-12, that every value of the configuration must conform to. */
     schema: CreateDynamicConfigSchemaSchema;

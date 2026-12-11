@@ -3,11 +3,11 @@
  * Do not edit manually.
  * See `gen:api` script in package.json
  */
-import type { DynamicConfigEnvironmentSchema } from './dynamicConfigEnvironmentSchema.ts';
+import type { CreateDynamicConfigEnvironmentSchema } from './createDynamicConfigEnvironmentSchema.ts';
 
 /**
  * The initial value per environment, keyed by environment name. An environment that is left out has no value: SDKs fall back to the default given in code until one is set.
  */
 export type CreateDynamicConfigSchemaEnvironments = {
-    [key: string]: DynamicConfigEnvironmentSchema;
+    [key: string]: CreateDynamicConfigEnvironmentSchema;
 };

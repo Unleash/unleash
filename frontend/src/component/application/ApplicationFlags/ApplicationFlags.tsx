@@ -1,11 +1,18 @@
 import { useMemo } from 'react';
 import { Link } from 'react-router';
-import { Alert, LinearProgress, styled, Typography } from '@mui/material';
+import {
+    Alert,
+    LinearProgress,
+    styled,
+    Tooltip,
+    Typography,
+} from '@mui/material';
 import { createColumnHelper, useReactTable } from '@tanstack/react-table';
 import { NumberParam, StringParam, withDefault } from 'use-query-params';
 import { Badge } from 'component/common/Badge/Badge';
 import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
 import { PageContent } from 'component/common/PageContent/PageContent';
+import { PrettifyLargeNumber } from 'component/common/PrettifyLargeNumber/PrettifyLargeNumber';
 import { PaginatedTable, TablePlaceholder } from 'component/common/Table';
 import { LinkCell } from 'component/common/Table/cells/LinkCell/LinkCell';
 import { TextCell } from 'component/common/Table/cells/TextCell/TextCell';
@@ -75,25 +82,23 @@ const StyledHeaderCell = styled('span')(({ theme }) => ({
     gap: theme.spacing(0.5),
 }));
 
-const StyledEvaluations = styled('div')(({ theme }) => ({
+const StyledEnabled = styled('div')(({ theme }) => ({
     display: 'flex',
     alignItems: 'center',
     gap: theme.spacing(1.5),
-    color: theme.palette.text.secondary,
-    '& strong': {
-        color: theme.palette.text.primary,
-    },
+}));
+
+// a text cell does not centre what it holds
+const StyledCount = styled('div')(({ theme }) => ({
+    padding: theme.spacing(1, 2),
+    textAlign: 'center',
+    fontWeight: theme.typography.fontWeightBold,
 }));
 
 const StyledBar = styled(LinearProgress)(({ theme }) => ({
     flexShrink: 0,
     width: theme.spacing(12),
     borderRadius: theme.shape.borderRadius,
-}));
-
-const StyledMuted = styled('span')(({ theme }) => ({
-    fontWeight: theme.typography.fontWeightRegular,
-    color: theme.palette.text.secondary,
 }));
 
 // starts the first column under the page content's title
@@ -119,6 +124,21 @@ const lastReported = (lastSeenAt: string) => {
     return hours < 1
         ? 'Within the last hour'
         : `Within the last ${hours + 1} hours`;
+};
+
+// whole percent, without calling a few "none" or nearly all "all"
+const formatEnabledShare = (yes: number, total: number) => {
+    if (yes === 0) {
+        return '0%';
+    }
+    if (yes === total) {
+        return '100%';
+    }
+    const percent = Math.round((yes / total) * 100);
+    if (percent < 1) {
+        return '<1%';
+    }
+    return percent > 99 ? '>99%' : `${percent}%`;
 };
 
 const columnHelper = createColumnHelper<Flag>();
@@ -178,7 +198,6 @@ const FlagsTable = ({
                             title={flag.name}
                             to={`/projects/${flag.project}/features/${flag.name}`}
                         />
-                        <Badge>{flag.project}</Badge>
                         {flag.archived ? <Badge>Archived</Badge> : null}
                         {flag.stale ? (
                             <Badge color='warning'>Stale</Badge>
@@ -194,36 +213,59 @@ const FlagsTable = ({
                         ) : null}
                     </StyledFlag>
                 ),
-                meta: { width: '40%' },
+                meta: { width: '35%' },
+            }),
+            columnHelper.accessor('project', {
+                header: 'Project',
+                cell: ({ getValue }) => <TextCell>{getValue()}</TextCell>,
+                enableSorting: false,
             }),
             columnHelper.accessor(({ yes, no }) => yes + no, {
                 id: 'total',
+                header: 'Evaluations',
+                cell: ({ getValue }) => (
+                    <StyledCount>
+                        <PrettifyLargeNumber value={getValue()} precision={1} />
+                    </StyledCount>
+                ),
+                meta: { align: 'center' },
+            }),
+            columnHelper.display({
+                id: 'enabled',
                 header: () => (
                     <StyledHeaderCell>
-                        Evaluations
-                        <StyledMuted>· returned enabled</StyledMuted>
+                        Returned enabled
                         <HelpIcon
                             size='16px'
-                            tooltip={`How often this application evaluated the flag in ${capitalizeFirst(environment)} in the last 24 hours, and how many of those evaluations returned enabled. These are evaluations, not users or requests, and not the flag's rollout percentage.`}
+                            tooltip={`How many of this application's evaluations of the flag in ${capitalizeFirst(environment)} in the last 24 hours returned enabled. These are evaluations, not users or requests, and not the flag's rollout percentage.`}
                         />
                     </StyledHeaderCell>
                 ),
-                cell: ({ row: { original: flag }, getValue }) => (
-                    <TextCell>
-                        <StyledEvaluations>
-                            <StyledBar
-                                aria-hidden
-                                variant='determinate'
-                                value={(flag.yes / getValue()) * 100}
-                            />
-                            <span>
-                                <strong>{flag.yes.toLocaleString()}</strong> of{' '}
-                                {getValue().toLocaleString()} enabled
-                            </span>
-                        </StyledEvaluations>
-                    </TextCell>
-                ),
-                meta: { width: '35%' },
+                cell: ({ row: { original: flag } }) => {
+                    const total = flag.yes + flag.no;
+                    return (
+                        <TextCell>
+                            <Tooltip
+                                arrow
+                                describeChild
+                                title={`${flag.yes.toLocaleString()} of ${total.toLocaleString()} evaluations returned enabled`}
+                            >
+                                <StyledEnabled>
+                                    <StyledBar
+                                        aria-hidden
+                                        variant='determinate'
+                                        value={
+                                            total > 0
+                                                ? (flag.yes / total) * 100
+                                                : 0
+                                        }
+                                    />
+                                    {formatEnabledShare(flag.yes, total)}
+                                </StyledEnabled>
+                            </Tooltip>
+                        </TextCell>
+                    );
+                },
             }),
             columnHelper.accessor('lastSeenAt', {
                 header: 'Last reported',

@@ -121,7 +121,12 @@ test('lists the evaluated flags with what they evaluated to', async () => {
 
     const checkout = await flagRow('checkout');
     within(checkout).getByText('dx');
-    expect(checkout).toHaveTextContent('760 of 1,000 enabled');
+    within(checkout).getByText('1,000');
+    within(checkout).getByText('76%');
+    await userEvent.hover(within(checkout).getByText('76%'));
+    await screen.findByRole('tooltip', {
+        name: '760 of 1,000 evaluations returned enabled',
+    });
     within(checkout).getByText('Within the last hour');
     within(checkout).getByText('Archived');
     within(checkout).getByText('Stale');
@@ -129,7 +134,8 @@ test('lists the evaluated flags with what they evaluated to', async () => {
         within(checkout).getByRole('link', { name: 'checkout' }),
     ).toHaveAttribute('href', '/projects/dx/features/checkout');
     const payments = await flagRow('payments');
-    expect(payments).toHaveTextContent('0 of 85,000 enabled');
+    within(payments).getByText('85,000');
+    within(payments).getByText('0%');
     within(payments).getByText('Within the last 4 hours');
     screen.getByText('Only flags in projects you can access are shown.');
 });
@@ -219,6 +225,23 @@ test('says when the flags could not be loaded', async () => {
 
     await screen.findByText(/Could not load the flags/);
     expect(screen.queryByText(/No flags to show/)).toBeNull();
+});
+
+test('does not round a few enabled evaluations down to none, or nearly all up to all', async () => {
+    setup({
+        flags: {
+            production: [
+                flag('rare', { yes: 1, no: 999 }),
+                flag('common', { yes: 999, no: 1 }),
+                flag('always', { yes: 5, no: 0 }),
+            ],
+        },
+    });
+    renderTab();
+
+    within(await flagRow('rare')).getByText('<1%');
+    within(await flagRow('common')).getByText('>99%');
+    within(await flagRow('always')).getByText('100%');
 });
 
 test('points out a flag the linked tokens of the environment do not cover', async () => {

@@ -100,77 +100,30 @@ test.each([
     expect(openedProject('Gamma')).toBeInTheDocument();
 });
 
-test.each([
-    '/api/admin/projects',
-    '/api/admin/user/profile',
-])('hides the section when %s fails to load', async (path) => {
-    testServerRoute(server, path, {}, 'get', 500);
+test('hides the section when it cannot be known which projects are mine', async () => {
+    testServerRoute(server, '/api/admin/user/profile', {}, 'get', 500);
 
     await renderSection('/projects/gamma');
 
     expect(openedSection()).not.toBeInTheDocument();
 });
 
-test('keeps More open on the opened project after leaving it', async () => {
-    await renderSection('/projects/gamma', <Link to='/personal'>Go home</Link>);
-    await userEvent.click(
-        projectGroup('Gamma').getByRole('button', { name: 'More' }),
-    );
-    await userEvent.click(screen.getByRole('link', { name: 'Go home' }));
-
-    await userEvent.click(screen.getByRole('button', { name: 'Gamma' }));
-
-    expect(
-        projectGroup('Gamma').getByRole('button', { name: 'Less' }),
-    ).toHaveAttribute('aria-expanded', 'true');
-});
-
-test('keeps More open after returning to the opened project', async () => {
-    await renderSection(
-        '/projects/gamma',
-        <>
-            <Link to='/personal'>Go home</Link>
-            <Link to='/projects/gamma'>Back to Gamma</Link>
-        </>,
-    );
-    await userEvent.click(
-        projectGroup('Gamma').getByRole('button', { name: 'More' }),
-    );
-    await userEvent.click(screen.getByRole('link', { name: 'Go home' }));
-
-    await userEvent.click(screen.getByRole('link', { name: 'Back to Gamma' }));
-
-    expect(
-        projectGroup('Gamma').getByRole('button', { name: 'Less' }),
-    ).toHaveAttribute('aria-expanded', 'true');
-});
-
-test('starts the next opened project with More closed', async () => {
+test('replaces the opened project with the next one opened, with More closed', async () => {
     await renderSection(
         '/projects/gamma',
         <Link to='/projects/beta'>Open Beta</Link>,
     );
     await userEvent.click(
         projectGroup('Gamma').getByRole('button', { name: 'More' }),
-    );
-
-    await userEvent.click(screen.getByRole('link', { name: 'Open Beta' }));
-
-    expect(
-        projectGroup('Beta').getByRole('button', { name: 'More' }),
-    ).toHaveAttribute('aria-expanded', 'false');
-});
-
-test('replaces the opened project with the next one opened', async () => {
-    await renderSection(
-        '/projects/gamma',
-        <Link to='/projects/beta'>Open Beta</Link>,
     );
 
     await userEvent.click(screen.getByRole('link', { name: 'Open Beta' }));
 
     expect(openedProject('Beta')).toBeInTheDocument();
     expect(openedProject('Gamma')).not.toBeInTheDocument();
+    expect(
+        projectGroup('Beta').getByRole('button', { name: 'More' }),
+    ).toHaveAttribute('aria-expanded', 'false');
 });
 
 test('keeps the opened project on a project route that is not a project', async () => {

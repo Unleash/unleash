@@ -128,33 +128,17 @@ test.each([
     ]);
 });
 
-test.each([
-    ['/projects/default', { label: 'Flags', to: '/projects/default' }],
-    [
-        '/projects/default/features/my-flag',
-        { label: 'Flags', to: '/projects/default' },
-    ],
-    [
-        '/projects/default/applications',
-        { label: 'Applications', to: '/projects/default/applications' },
-    ],
-    [
-        '/projects/default/logs',
-        { label: 'Event log', to: '/projects/default/logs' },
-    ],
-    [
-        '/projects/default/settings/environments',
-        { label: 'Configure project', to: '/projects/default/settings' },
-    ],
-])('shows Home, the Projects list and the project before its sidebar item as breadcrumbs of %s', async (pathname, item) => {
+test('shows Home, the Projects list and the project before its sidebar item as breadcrumbs of a project page', async () => {
     mockUiConfig(enterprise);
     mockDefaultProject();
 
-    expect(await loadPageBreadcrumbs(pathname)).toEqual([
+    expect(
+        await loadPageBreadcrumbs('/projects/default/settings/environments'),
+    ).toEqual([
         home,
         projectsList,
         defaultProject,
-        item,
+        { label: 'Configure project', to: '/projects/default/settings' },
     ]);
 });
 

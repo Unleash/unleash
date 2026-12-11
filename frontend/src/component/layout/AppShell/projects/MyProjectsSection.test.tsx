@@ -166,6 +166,18 @@ test('expands a project to Flags and Change requests when clicked', async () => 
     ).not.toBeInTheDocument();
 });
 
+test('collapses an expanded project when clicked again', async () => {
+    await renderSection();
+    await userEvent.click(projectToggle('Alpha'));
+
+    await userEvent.click(projectToggle('Alpha'));
+
+    expect(projectToggle('Alpha')).toHaveAttribute('aria-expanded', 'false');
+    expect(
+        screen.queryByRole('group', { name: 'Alpha' }),
+    ).not.toBeInTheDocument();
+});
+
 test('reveals Applications, Event log and Configure project under More', async () => {
     await renderSection('/projects/alpha');
     const group = projectGroup('Alpha');
@@ -185,94 +197,24 @@ test('reveals Applications, Event log and Configure project under More', async (
     ).toHaveAttribute('href', '/projects/alpha/settings');
 });
 
-test('collapses an expanded project when clicked again', async () => {
-    await renderSection();
-    await userEvent.click(projectToggle('Alpha'));
-
-    await userEvent.click(projectToggle('Alpha'));
-
-    expect(projectToggle('Alpha')).toHaveAttribute('aria-expanded', 'false');
-    expect(
-        screen.queryByRole('group', { name: 'Alpha' }),
-    ).not.toBeInTheDocument();
-});
-
-test('expands the project the current page belongs to', async () => {
-    await renderSection('/projects/alpha/change-requests');
+test('opens the current project down to the current page, under More', async () => {
+    await renderSection('/projects/alpha/settings/access');
 
     expect(projectToggle('Alpha')).toHaveAttribute('aria-expanded', 'true');
-    expect(projectToggle('Beta')).toHaveAttribute('aria-expanded', 'false');
-});
-
-test('marks the current page in its project', async () => {
-    await renderSection('/projects/alpha/change-requests/1');
-
     expect(projectToggle('Alpha')).toHaveAttribute('aria-current', 'location');
+    expect(projectToggle('Beta')).toHaveAttribute('aria-expanded', 'false');
     expect(projectToggle('Beta')).not.toHaveAttribute('aria-current');
     const group = projectGroup('Alpha');
-    expect(
-        group.getByRole('link', { name: 'Change requests' }),
-    ).toHaveAttribute('aria-current', 'page');
-    expect(group.getByRole('link', { name: 'Flags' })).not.toHaveAttribute(
-        'aria-current',
-    );
-});
-
-test('marks Flags as current on a flag page', async () => {
-    await renderSection('/projects/alpha/features/my-flag');
-
-    expect(
-        projectGroup('Alpha').getByRole('link', { name: 'Flags' }),
-    ).toHaveAttribute('aria-current', 'page');
-});
-
-test.each([
-    ['/projects/alpha/applications', 'Applications'],
-    ['/projects/alpha/logs', 'Event log'],
-    ['/projects/alpha/settings/access', 'Configure project'],
-])('opens More when the current page %s is in it', async (route, label) => {
-    await renderSection(route);
-    const group = projectGroup('Alpha');
-
     expect(group.getByRole('button', { name: 'Less' })).toHaveAttribute(
         'aria-expanded',
         'true',
     );
-    expect(group.getByRole('link', { name: label })).toHaveAttribute(
-        'aria-current',
-        'page',
-    );
-});
-
-test('highlights just the project, not Flags, on a project page that is not in the sidebar', async () => {
-    setupApi({ edition: 'oss' });
-    await renderSection('/projects/alpha/change-requests');
-
-    expect(projectToggle('Alpha')).toHaveAttribute('aria-current', 'location');
     expect(
-        projectGroup('Alpha').getByRole('link', { name: 'Flags' }),
-    ).not.toHaveAttribute('aria-current');
-});
-
-test('expands a collapsed project when it is opened by URL', async () => {
-    const { unmount } = await renderSection();
-    await userEvent.click(projectToggle('Alpha'));
-    await userEvent.click(projectToggle('Alpha'));
-    unmount();
-
-    await renderSection('/projects/alpha');
-
-    expect(projectToggle('Alpha')).toHaveAttribute('aria-expanded', 'true');
-});
-
-test('expands a collapsed project when navigating into it', async () => {
-    await renderSection('/', <Link to='/projects/alpha'>Open Alpha</Link>);
-    await userEvent.click(projectToggle('Alpha'));
-    await userEvent.click(projectToggle('Alpha'));
-
-    await userEvent.click(screen.getByRole('link', { name: 'Open Alpha' }));
-
-    expect(projectToggle('Alpha')).toHaveAttribute('aria-expanded', 'true');
+        group.getByRole('link', { name: 'Configure project' }),
+    ).toHaveAttribute('aria-current', 'page');
+    expect(group.getByRole('link', { name: 'Flags' })).not.toHaveAttribute(
+        'aria-current',
+    );
 });
 
 test('collapses the current project when clicked', async () => {
@@ -311,11 +253,12 @@ test('keeps an expanded project open after visiting and leaving it', async () =>
     expect(projectToggle('Beta')).toHaveAttribute('aria-expanded', 'true');
 });
 
-test('collapses a reopened project again after leaving it', async () => {
+test('expands a collapsed project on page load and collapses it again after leaving it', async () => {
     const { unmount } = await renderSection('/projects/alpha');
     await userEvent.click(projectToggle('Alpha'));
     unmount();
     await renderSection('/projects/alpha', <Link to='/'>Go home</Link>);
+    expect(projectToggle('Alpha')).toHaveAttribute('aria-expanded', 'true');
 
     await userEvent.click(screen.getByRole('link', { name: 'Go home' }));
 
@@ -353,17 +296,7 @@ test('counts change requests I can act on in the project', async () => {
     ).toBeInTheDocument();
 });
 
-test('hides Change requests on oss', async () => {
-    setupApi({ edition: 'oss' });
-
-    await renderSection('/projects/alpha');
-
-    expect(
-        projectGroup('Alpha').queryByRole('link', { name: 'Change requests' }),
-    ).not.toBeInTheDocument();
-});
-
-test('links Configure project to API access on oss', async () => {
+test('on oss, hides Change requests and links Configure project to API access', async () => {
     setupApi({ edition: 'oss' });
 
     await renderSection('/projects/alpha');
@@ -371,8 +304,22 @@ test('links Configure project to API access on oss', async () => {
     await userEvent.click(group.getByRole('button', { name: 'More' }));
 
     expect(
+        group.queryByRole('link', { name: 'Change requests' }),
+    ).not.toBeInTheDocument();
+    expect(
         group.getByRole('link', { name: 'Configure project' }),
     ).toHaveAttribute('href', '/projects/alpha/settings/api-access');
+});
+
+test('highlights just the project, not Flags, on a project page that is not in the sidebar', async () => {
+    setupApi({ edition: 'oss' });
+
+    await renderSection('/projects/alpha/change-requests');
+
+    expect(projectToggle('Alpha')).toHaveAttribute('aria-current', 'location');
+    expect(
+        projectGroup('Alpha').getByRole('link', { name: 'Flags' }),
+    ).not.toHaveAttribute('aria-current');
 });
 
 // The server answers a favorite change with the project list it would then

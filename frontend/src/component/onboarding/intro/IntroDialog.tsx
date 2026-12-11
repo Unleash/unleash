@@ -13,8 +13,6 @@ const StyledDialog = styled(Dialog)(({ theme }) => ({
         height: '90vh',
         maxHeight: `calc(100vh - ${theme.spacing(6)})`,
         overflow: 'hidden',
-        // On smaller screens the intro panel drops its two-column layout and
-        // stacks past the viewport - let the paper scroll instead of clipping.
         [theme.breakpoints.down('md')]: {
             height: '100%',
             maxHeight: '100vh',
@@ -46,21 +44,13 @@ interface IIntroDialogProps {
     onFinish: () => void;
 }
 
-/**
- * The intro as a large centered dialog floating over the dimmed app.
- * Backdrop click, Escape, the close button, and Skip/Finish all close it.
- * Rendered once at App level by {@link IntroProvider}; opened via
- * {@link useIntro}.
- */
-export const IntroDialog = ({
-    open,
+const IntroDialogContent = ({
     onClose,
-    onExited,
     onFinish,
-}: IIntroDialogProps) => {
+}: Pick<IIntroDialogProps, 'onClose' | 'onFinish'>) => {
     const navigate = useNavigate();
     const advancedStepsEnabled = useUiFlag('onboardingIntroTourAdvancedTopics');
-    const { projects } = useProjects({ isPaused: () => !open });
+    const { projects } = useProjects();
 
     const handleComplete = () => {
         onClose();
@@ -70,20 +60,29 @@ export const IntroDialog = ({
     };
 
     return (
-        <StyledDialog
-            open={open}
-            onClose={onClose}
-            maxWidth={false}
-            slotProps={{ transition: { onExited } }}
-        >
-            <StyledClose onClick={onClose} aria-label='Close' size='small'>
-                <CloseIcon fontSize='small' />
-            </StyledClose>
-            <Intro
-                onComplete={handleComplete}
-                onFinish={onFinish}
-                advancedStepsEnabled={advancedStepsEnabled}
-            />
-        </StyledDialog>
+        <Intro
+            onComplete={handleComplete}
+            onFinish={onFinish}
+            advancedStepsEnabled={advancedStepsEnabled}
+        />
     );
 };
+
+export const IntroDialog = ({
+    open,
+    onClose,
+    onExited,
+    onFinish,
+}: IIntroDialogProps) => (
+    <StyledDialog
+        open={open}
+        onClose={onClose}
+        maxWidth={false}
+        slotProps={{ transition: { onExited } }}
+    >
+        <StyledClose onClick={onClose} aria-label='Close' size='small'>
+            <CloseIcon fontSize='small' />
+        </StyledClose>
+        <IntroDialogContent onClose={onClose} onFinish={onFinish} />
+    </StyledDialog>
+);

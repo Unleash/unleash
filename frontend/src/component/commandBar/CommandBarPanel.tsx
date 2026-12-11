@@ -58,6 +58,14 @@ const CommandResultsPaper = styled(Paper)(({ theme }) => ({
     border: `1px solid ${theme.palette.neutral.containerBorder}`,
 }));
 
+const StyledDialogResults = styled('div')(({ theme }) => ({
+    overflowY: 'auto',
+    padding: theme.spacing(1.5, 0),
+    fontSize: theme.fontSizes.smallBody,
+    color: theme.palette.text.secondary,
+    wordBreak: 'break-word',
+}));
+
 type Variant = 'inline' | 'dialog';
 
 export const COMMAND_BAR_LABEL_ID = 'command-bar-label';
@@ -69,14 +77,14 @@ const StyledContainer = styled('div', {
     active: boolean;
     variant: Variant;
 }>(({ theme, active, variant }) => ({
-    border: `1px solid transparent`,
     display: 'flex',
     flexGrow: 1,
     alignItems: 'center',
     position: 'relative',
     ...(variant === 'dialog'
-        ? { backgroundColor: 'transparent' }
+        ? { flexDirection: 'column', alignItems: 'stretch', minHeight: 0 }
         : {
+              border: `1px solid transparent`,
               backgroundColor: theme.palette.background.default,
               maxWidth: active ? '100%' : '400px',
           }),
@@ -90,16 +98,21 @@ const StyledSearch = styled('div')<{ isOpen?: boolean; variant: Variant }>(
         // so the box never lands on a sub-pixel — that kept the dropdown, which
         // anchors to this box's bottom, from sitting flush.
         height: 40,
+        flexShrink: 0,
         backgroundColor: theme.palette.background.paper,
         border: `1px solid ${theme.palette.neutral.containerBorder}`,
-        borderRadius:
-            variant === 'dialog'
-                ? theme.shape.borderRadiusLarge
-                : theme.shape.borderRadiusExtraLarge,
+        borderRadius: theme.shape.borderRadiusExtraLarge,
         padding: '3px 5px 3px 12px',
         width: '100%',
         zIndex: 3,
-        ...(isOpen
+        ...(variant === 'dialog'
+            ? {
+                  border: 'none',
+                  borderBottom: `1px solid ${theme.palette.divider}`,
+                  borderRadius: 0,
+              }
+            : {}),
+        ...(variant === 'inline' && isOpen
             ? {
                   borderBottomLeftRadius: 0,
                   borderBottomRightRadius: 0,
@@ -389,6 +402,9 @@ export const CommandBarPanel = ({
         );
     }
 
+    const Results =
+        variant === 'dialog' ? StyledDialogResults : CommandResultsPaper;
+
     return (
         <StyledContainer
             ref={searchContainerRef}
@@ -436,7 +452,7 @@ export const CommandBarPanel = ({
             <ConditionallyRender
                 condition={Boolean(value) && showSuggestions}
                 show={
-                    <CommandResultsPaper onKeyDownCapture={onKeyDown}>
+                    <Results onKeyDownCapture={onKeyDown}>
                         {searchString !== undefined && (
                             <CommandSearchFeatures
                                 searchString={searchString}
@@ -463,14 +479,11 @@ export const CommandBarPanel = ({
                                 />
                             }
                         />
-                        {variant === 'dialog' ? (
-                            <CommandBarKeyboardHints />
-                        ) : null}
-                    </CommandResultsPaper>
+                    </Results>
                 }
                 elseShow={
                     showSuggestions && (
-                        <CommandResultsPaper onKeyDownCapture={onKeyDown}>
+                        <Results onKeyDownCapture={onKeyDown}>
                             <CommandQuickSuggestions
                                 routes={allRoutes}
                                 onClick={clearSearchValue}
@@ -479,13 +492,11 @@ export const CommandBarPanel = ({
                                 routes={allRoutes}
                                 onClick={clearSearchValue}
                             />
-                            {variant === 'dialog' ? (
-                                <CommandBarKeyboardHints />
-                            ) : null}
-                        </CommandResultsPaper>
+                        </Results>
                     )
                 }
             />
+            {variant === 'dialog' ? <CommandBarKeyboardHints /> : null}
         </StyledContainer>
     );
 };

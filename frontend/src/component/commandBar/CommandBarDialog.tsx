@@ -7,17 +7,20 @@ import {
 } from './CommandBarPanel.tsx';
 import { useCommandBarHotkey } from './useCommandBarHotkey.ts';
 
-const StyledDialog = styled(Dialog)(({ theme }) => ({
-    '& .MuiDialog-container': { alignItems: 'flex-start' },
-    '& .MuiDialog-paper': {
-        overflow: 'visible',
-        marginTop: theme.spacing(8),
-        marginLeft: theme.spacing(2),
-        marginRight: theme.spacing(2),
-        background: 'transparent',
-        boxShadow: 'none',
-    },
-}));
+const StyledDialog = styled(Dialog)(({ theme }) => {
+    const marginTop = theme.spacing(8);
+    const marginBottom = theme.spacing(2);
+    return {
+        '& .MuiDialog-container': { alignItems: 'flex-start' },
+        '& .MuiDialog-paper': {
+            margin: `${marginTop} ${theme.spacing(2)} ${marginBottom}`,
+            maxHeight: `calc(100% - ${marginTop} - ${marginBottom})`,
+            overflow: 'hidden',
+            border: `1px solid ${theme.palette.neutral.containerBorder}`,
+            borderRadius: theme.shape.borderRadiusLarge,
+        },
+    };
+});
 
 interface ICommandBarDialogProps {
     open: boolean;

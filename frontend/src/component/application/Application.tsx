@@ -1,7 +1,7 @@
 /* eslint react/no-multi-comp:off */
 import type React from 'react';
 import { displayApplicationName } from 'utils/displayApplicationName';
-import { Fragment, type ReactNode, useContext, useState } from 'react';
+import { Fragment, useContext, useState } from 'react';
 import {
     Box,
     IconButton,
@@ -33,12 +33,10 @@ import ApplicationOverview from './ApplicationOverview.tsx';
 import PermissionIconButton from 'component/common/PermissionIconButton/PermissionIconButton';
 import { ApplicationApiTokens } from './ApplicationApiTokens/ApplicationApiTokens.tsx';
 import { ApplicationFlags } from './ApplicationFlags/ApplicationFlags.tsx';
-import { ApplicationApiTokensTabLabel } from './ApplicationApiTokensTabLabel/ApplicationApiTokensTabLabel.tsx';
 import { useUiFlag } from 'hooks/useUiFlag';
 
 type Tab = {
     title: string;
-    label?: ReactNode;
     path: string;
     name: string;
 };
@@ -82,6 +80,10 @@ const StyledTab = styled(Tab)(({ theme }) => ({
         minWidth: 160,
     },
 }));
+
+const StyledCompactTab = styled(StyledTab)({
+    flexGrow: 0,
+});
 
 export const Application = () => {
     const navigate = useNavigate();
@@ -139,36 +141,29 @@ export const Application = () => {
         return <p>Application ({displayApplicationName(appName)}) not found</p>;
     }
 
-    const tabs: Tab[] = [
-        {
-            title: 'Overview',
-            path: basePath,
-            name: 'overview',
-        },
-        {
-            title: 'Last seen instances (24h)',
-            path: `${basePath}/instances`,
-            name: 'instances',
-        },
-        ...(applicationOverview
-            ? [
-                  {
-                      title: 'Tokens',
-                      label: <ApplicationApiTokensTabLabel />,
-                      path: `${basePath}/tokens`,
-                      name: 'tokens',
-                  },
-                  {
-                      title: 'Evaluated flags',
-                      path: `${basePath}/flags`,
-                      name: 'flags',
-                  },
-              ]
-            : []),
-    ];
+    const tabs: Tab[] = applicationOverview
+        ? [
+              { title: 'Overview', path: basePath, name: 'overview' },
+              { title: 'Flags', path: `${basePath}/flags`, name: 'flags' },
+              {
+                  title: 'Instances',
+                  path: `${basePath}/instances`,
+                  name: 'instances',
+              },
+              { title: 'Tokens', path: `${basePath}/tokens`, name: 'tokens' },
+          ]
+        : [
+              { title: 'Overview', path: basePath, name: 'overview' },
+              {
+                  title: 'Last seen instances (24h)',
+                  path: `${basePath}/instances`,
+                  name: 'instances',
+              },
+          ];
 
     const newActiveTab = tabs.find((tab) => tab.path === pathname);
     const Title = applicationOverview ? StyledTitle : Fragment;
+    const PageTab = applicationOverview ? StyledCompactTab : StyledTab;
 
     return (
         <>
@@ -230,9 +225,9 @@ export const Application = () => {
                     >
                         {tabs.map((tab) => {
                             return (
-                                <StyledTab
+                                <PageTab
                                     key={tab.title}
-                                    label={tab.label ?? tab.title}
+                                    label={tab.title}
                                     value={tab.path}
                                     onClick={() => navigate(tab.path)}
                                     data-testid={`TAB_${tab.title}`}

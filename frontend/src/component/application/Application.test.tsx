@@ -46,10 +46,16 @@ test('without the flag, the page has no Tokens tab and can delete the applicatio
     expect(screen.queryByRole('tab', { name: /Tokens/ })).toBeNull();
 });
 
-test('with the flag, the page adds a Tokens tab with the token count', async () => {
+test('with the flag, the tabs are Overview, Flags, Instances and Tokens, without counts', async () => {
     renderApplication(true);
 
-    await screen.findByRole('tab', { name: 'Tokens 0' });
+    await screen.findByRole('tab', { name: 'Tokens' });
+    expect(screen.getAllByRole('tab').map((tab) => tab.textContent)).toEqual([
+        'Overview',
+        'Flags',
+        'Instances',
+        'Tokens',
+    ]);
     screen.getByRole('button', { name: 'Delete application' });
     expect(screen.queryByRole('button', { name: 'Create token' })).toBeNull();
 });

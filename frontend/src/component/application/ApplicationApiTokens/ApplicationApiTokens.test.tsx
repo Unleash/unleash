@@ -13,7 +13,6 @@ import {
     READ_FRONTEND_API_TOKEN,
 } from '@server/types/permissions';
 import { ApplicationApiTokens } from './ApplicationApiTokens.tsx';
-import { ApplicationApiTokensTabLabel } from '../ApplicationApiTokensTabLabel/ApplicationApiTokensTabLabel.tsx';
 
 const server = testServerSetup();
 
@@ -77,20 +76,11 @@ const renderTab = (permissions = [{ permission: ADMIN }]) =>
         <Routes>
             <Route
                 path='/applications/:name/tokens'
-                element={
-                    <>
-                        <div data-testid='tab-label'>
-                            <ApplicationApiTokensTabLabel />
-                        </div>
-                        <ApplicationApiTokens />
-                    </>
-                }
+                element={<ApplicationApiTokens />}
             />
         </Routes>,
         { route: '/applications/checkout/tokens', permissions },
     );
-
-const tabLabel = () => screen.getByTestId('tab-label');
 
 const card = (name: string) => screen.findByRole('region', { name });
 
@@ -178,7 +168,6 @@ test('refreshes the list and the tab count while the new secret is shown', async
     await userEvent.click(screen.getByRole('button', { name: 'Create token' }));
 
     await screen.findByText('1 token');
-    expect(tabLabel()).toHaveTextContent('Tokens1');
     screen.getByText('new-secret');
     expect(requests).toMatchObject([
         { appName: 'checkout', environment: 'staging' },
@@ -210,7 +199,6 @@ test('tells a user without token read permission why there are no tokens', async
     renderTab([]);
 
     await screen.findByText(/You need permission to read API tokens/);
-    expect(tabLabel()).toHaveTextContent(/^Tokens$/);
 });
 
 test.each([
@@ -260,7 +248,6 @@ test('says when the tokens could not be loaded', async () => {
     renderTab();
 
     await screen.findByText(/Could not load the API tokens/);
-    expect(tabLabel()).toHaveTextContent(/^Tokens$/);
 });
 
 test('names the token types the user may not read, and claims nothing about them', async () => {

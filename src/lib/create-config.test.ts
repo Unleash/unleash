@@ -1,3 +1,4 @@
+import { vi } from 'vitest';
 import { createConfig, resolveIsOss } from './create-config.js';
 import { ApiTokenType } from './types/model.js';
 import { DEFAULT_SESSION_IDLE_TIMEOUT_MINUTES } from './sessions/session-limits.js';
@@ -29,8 +30,12 @@ test('should not use self-hosted fonts by default', async () => {
 
 test('should use self-hosted fonts when SELF_HOSTED_FONTS is true', async () => {
     process.env.SELF_HOSTED_FONTS = 'true';
+    vi.resetModules();
+    const { createConfig: createConfigWithEnv } = await import(
+        './create-config.js'
+    );
 
-    const config = createConfig(selfHostedFontsTestOptions);
+    const config = createConfigWithEnv(selfHostedFontsTestOptions);
 
     expect(config.server.selfHostedFonts).toBe(true);
 });
@@ -46,8 +51,12 @@ test('should use self-hosted fonts when server.selfHostedFonts option is true', 
 
 test('should let server.selfHostedFonts option override SELF_HOSTED_FONTS', async () => {
     process.env.SELF_HOSTED_FONTS = 'true';
+    vi.resetModules();
+    const { createConfig: createConfigWithEnv } = await import(
+        './create-config.js'
+    );
 
-    const config = createConfig({
+    const config = createConfigWithEnv({
         ...selfHostedFontsTestOptions,
         server: { selfHostedFonts: false },
     });

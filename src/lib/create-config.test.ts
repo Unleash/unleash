@@ -1,4 +1,4 @@
-import { vi } from 'vitest';
+import { afterEach, vi } from 'vitest';
 import { createConfig, resolveIsOss } from './create-config.js';
 import { ApiTokenType } from './types/model.js';
 import { DEFAULT_SESSION_IDLE_TIMEOUT_MINUTES } from './sessions/session-limits.js';
@@ -10,6 +10,11 @@ beforeEach(() => {
     delete process.env.ENABLED_ENVIRONMENTS;
     delete process.env.EXTERNAL_PROMETHEUS_IMPACT_METRICS_RESPONSE_BYTES_LIMIT;
     delete process.env.SELF_HOSTED_FONTS;
+});
+
+afterEach(() => {
+    delete process.env.SELF_HOSTED_FONTS;
+    vi.resetModules();
 });
 
 const selfHostedFontsTestOptions = {

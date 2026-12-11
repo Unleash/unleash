@@ -12,8 +12,8 @@ import { ApplicationEnvironments } from './ApplicationEnvironments/ApplicationEn
 import { ApplicationEvaluations } from './ApplicationEvaluations/ApplicationEvaluations.tsx';
 import { buildApplicationEvaluations } from './ApplicationEvaluations/buildApplicationEvaluations.ts';
 import { buildApplicationEnvironments } from './buildApplicationEnvironments.ts';
-import { NeedsAttention } from './NeedsAttention/NeedsAttention.tsx';
 import { buildIssueNotices } from './buildIssueNotices.ts';
+import { NeedsAttention } from './NeedsAttention/NeedsAttention.tsx';
 import { buildTokenNotices } from './buildTokenNotices.ts';
 
 const hiddenTokensNotice = (hiddenTokenTypes: string[], forbidden: boolean) => {
@@ -39,10 +39,17 @@ export const ApplicationOverviewPanels = ({
     const name = useRequiredPathParam('name');
     const { tokens, loading, error, forbidden, hiddenTokenTypes } =
         useApplicationApiTokens(name);
-    const { environments, loading: environmentsLoading } = useEnvironments();
+    const {
+        environments,
+        loading: environmentsLoading,
+        error: environmentsError,
+    } = useEnvironments();
     // the same request as the chart's first one, so it is made once
-    const { evaluations, loading: evaluationsLoading } =
-        useApplicationEvaluations(name, 24);
+    const {
+        evaluations,
+        loading: evaluationsLoading,
+        error: evaluationsError,
+    } = useApplicationEvaluations(name, 24);
     const [createTokenIn, setCreateTokenIn] = useState<string>();
     const applicationEnvironments = useMemo(
         () =>
@@ -83,6 +90,12 @@ export const ApplicationOverviewPanels = ({
                             {formatUnknownError(error)}
                         </Alert>
                     ) : null}
+                    {environmentsError ? (
+                        <Alert severity='error'>
+                            Could not load the environments:{' '}
+                            {formatUnknownError(environmentsError)}
+                        </Alert>
+                    ) : null}
                     {notice ? <Alert severity='info'>{notice}</Alert> : null}
                     {notices.length > 0 ? (
                         <NeedsAttention notices={notices} />
@@ -90,6 +103,7 @@ export const ApplicationOverviewPanels = ({
                     <ApplicationEnvironments
                         environments={applicationEnvironments}
                         allTokensVisible={allTokensVisible}
+                        evaluationsKnown={!evaluationsError}
                         tokensPath={tokensPath}
                         onCreateToken={setCreateTokenIn}
                     />

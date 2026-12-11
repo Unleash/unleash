@@ -109,6 +109,7 @@ test('shows a row per environment and creates a token from one', async () => {
     await screen.findByRole('link', { name: '1 token in Production' });
     within(screen.getByRole('row', { name: /^Production/ })).getByText('500');
     screen.getByRole('row', { name: /^Development 3/ });
+    screen.getByText(/1 of \d+ environments · 3 instances/);
 
     const create = await screen.findByRole('button', {
         name: 'Create token in Development',
@@ -153,7 +154,7 @@ test('when the linked tokens fail to load, still shows what the SDKs report', as
     await screen.findByRole('row', { name: /^Production 8/ });
 });
 
-test('lists what needs attention in one place: expiring tokens and what the SDKs report', async () => {
+test('lists what needs attention: expiring tokens and what the SDKs report', async () => {
     setup([
         token('checkout-production', 'production', ['dx'], {
             expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
@@ -164,7 +165,7 @@ test('lists what needs attention in one place: expiring tokens and what the SDKs
             {
                 ...activity('production', 8),
                 issues: {
-                    missingFeatures: ['gone'],
+                    missingFeatures: [],
                     outdatedSdks: ['unleash-client-node:5.1.0'],
                 },
             },
@@ -174,14 +175,73 @@ test('lists what needs attention in one place: expiring tokens and what the SDKs
 
     expect(
         await screen.findByRole('link', {
-            name: '1 token in Production expires within 14 days',
+            name: '1 token in Production expires within 1 day',
         }),
     ).toHaveAttribute('href', '/applications/checkout/tokens');
-    expect(
-        screen.getByRole('link', {
-            name: 'Outdated SDK unleash-client-node:5.1.0 runs in Production',
-        }),
-    ).toHaveAttribute('href', '/applications/checkout/instances');
-    screen.getByText('1 flag the SDKs ask for does not exist in Unleash: gone');
+    screen.getByText(
+        'Outdated SDK unleash-client-node:5.1.0 runs in Production',
+    );
+});
+
+test('shows nothing to attend to before anything connects', async () => {
+    setup([]);
+    testServerRoute(server, '/api/admin/client-metrics/applications/checkout', {
+        evaluations: [],
+    });
+    renderPanels({ environments: [], projects: [] });
+
+    await screen.findByText('Connect this application to an environment');
+    screen.getByText('Not connected');
+    expect(screen.queryByText('Needs attention')).toBeNull();
+});
+
+test('links nowhere from a notice there is no page to act on', async () => {
+    setup([]);
+    renderPanels({
+        environments: [
+            {
+                ...activity('production', 8),
+                issues: {
+                    missingFeatures: ['gone'],
+                    outdatedSdks: [],
+                },
+            },
+        ],
+        projects: [],
+    });
+
+    await screen.findByText(
+        '1 flag the SDKs ask for does not exist in Unleash: gone',
+    );
     expect(screen.queryByRole('link', { name: /does not exist/ })).toBeNull();
+});
+
+test('says when the environments could not be loaded', async () => {
+    setup([]);
+    testServerRoute(
+        server,
+        '/api/admin/environments',
+        { message: 'boom' },
+        'get',
+        500,
+    );
+    renderPanels({ environments: [activity('production', 8)], projects: [] });
+
+    await screen.findByText(/Could not load the environments/);
+});
+
+test('does not read failed evaluations as none', async () => {
+    setup([]);
+    testServerRoute(
+        server,
+        '/api/admin/client-metrics/applications/checkout',
+        { message: 'boom' },
+        'get',
+        500,
+    );
+    renderPanels({ environments: [activity('production', 8)], projects: [] });
+
+    within(await screen.findByRole('row', { name: /^Production 8/ })).getByText(
+        'Unknown',
+    );
 });

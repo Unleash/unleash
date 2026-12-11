@@ -7,7 +7,8 @@ export const ALL_PROJECTS = '*';
 export interface IApplicationEnvironment {
     name: string;
     enabled: boolean;
-    type?: string;
+    // an instance, a token or an evaluation there
+    used: boolean;
     instanceCount: number;
     lastSeen: string | null;
     sdks: string[];
@@ -16,18 +17,14 @@ export interface IApplicationEnvironment {
     tokens: ApiTokenSchema[];
     linked: boolean;
     linkedProjects: string[];
-    observedProjects: string[];
 }
 
 interface IBuildApplicationEnvironmentsInput {
-    overview: Pick<ApplicationOverviewSchema, 'environments' | 'projects'>;
+    overview: Pick<ApplicationOverviewSchema, 'environments'>;
     tokens: ApiTokenSchema[];
     // evaluations in the last 24 hours, by environment name
     evaluations: Map<string, number>;
-    environments: Pick<
-        IEnvironment,
-        'name' | 'sortOrder' | 'enabled' | 'type'
-    >[];
+    environments: Pick<IEnvironment, 'name' | 'sortOrder' | 'enabled'>[];
 }
 
 const mergeProjects = (tokens: ApiTokenSchema[]) => {
@@ -36,11 +33,6 @@ const mergeProjects = (tokens: ApiTokenSchema[]) => {
         ? [ALL_PROJECTS]
         : [...projects].sort((a, b) => a.localeCompare(b));
 };
-
-const canReadProject = (
-    { linkedProjects }: Pick<IApplicationEnvironment, 'linkedProjects'>,
-    project: string,
-) => linkedProjects.includes(ALL_PROJECTS) || linkedProjects.includes(project);
 
 export const buildApplicationEnvironments = ({
     overview,
@@ -71,30 +63,22 @@ export const buildApplicationEnvironments = ({
             const workingTokens = environmentTokens.filter(
                 (token) => !isTokenExpired(token),
             );
-            const linkedProjects = mergeProjects(workingTokens);
+            const instanceCount = activity.get(name)?.instanceCount ?? 0;
+            const evaluationCount = evaluations.get(name) ?? 0;
             return {
                 name,
                 enabled: known.get(name)?.enabled ?? false,
-                type: known.get(name)?.type,
-                instanceCount: activity.get(name)?.instanceCount ?? 0,
+                used:
+                    instanceCount > 0 ||
+                    environmentTokens.length > 0 ||
+                    evaluationCount > 0,
+                instanceCount,
                 lastSeen: activity.get(name)?.lastSeen ?? null,
                 sdks: activity.get(name)?.sdks ?? [],
-                evaluations: evaluations.get(name) ?? 0,
+                evaluations: evaluationCount,
                 tokens: environmentTokens,
                 linked: workingTokens.length > 0,
-                linkedProjects,
-                observedProjects:
-                    activity.size === 1 && activity.has(name)
-                        ? overview.projects
-                              .filter(
-                                  (project) =>
-                                      !canReadProject(
-                                          { linkedProjects },
-                                          project,
-                                      ),
-                              )
-                              .sort((a, b) => a.localeCompare(b))
-                        : [],
+                linkedProjects: mergeProjects(workingTokens),
             };
         });
 };

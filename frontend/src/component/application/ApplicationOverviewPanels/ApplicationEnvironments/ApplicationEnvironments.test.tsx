@@ -27,6 +27,7 @@ const environment = (
 ): IApplicationEnvironment => ({
     name,
     enabled: true,
+    used: true,
     instanceCount: 0,
     lastSeen: null,
     sdks: [],
@@ -34,13 +35,12 @@ const environment = (
     tokens: [],
     linked: false,
     linkedProjects: [],
-    observedProjects: [],
     ...extra,
 });
 
 const renderEnvironments = (
     environments: IApplicationEnvironment[],
-    allTokensVisible = true,
+    { allTokensVisible = true, evaluationsKnown = true } = {},
 ) => {
     // the Create token button checks the token limit
     testServerRoute(server, '/api/admin/ui-config', {
@@ -52,6 +52,7 @@ const renderEnvironments = (
         <ApplicationEnvironments
             environments={environments}
             allTokensVisible={allTokensVisible}
+            evaluationsKnown={evaluationsKnown}
             tokensPath='/applications/checkout/tokens'
             onCreateToken={onCreateToken}
         />,
@@ -73,7 +74,7 @@ test('lists the environments the application uses, with what runs there', () => 
         environment('production', {
             instanceCount: 8,
             lastSeen: new Date().toISOString(),
-            sdks: ['unleash-client-node:6.2.0'],
+            sdks: ['unleash-client-node:6.2.0', 'unleash-client-java:9.1.0'],
             evaluations: 1500,
             tokens: [token('checkout-production'), token('checkout-old')],
             linked: true,
@@ -84,18 +85,21 @@ test('lists the environments the application uses, with what runs there', () => 
             linked: true,
             linkedProjects: ['*'],
         }),
-        environment('development', {
-            instanceCount: 3,
-            lastSeen: '2026-11-25T10:00:00.000Z',
-        }),
     ]);
 
-    screen.getByText(/Connected in 2 environments · 11 instances · last seen/);
     const production = row('Production');
-    within(production).getByText('1.5K');
     expect(production).toHaveTextContent('8');
-    within(production).getByText('unleash-client-node:6.2.0');
-    within(production).getByText('dx +1');
+    within(production).getByText('1.5K');
+    expect(within(production).getByText('dx +1')).toHaveAttribute(
+        'title',
+        'dx, eg',
+    );
+    expect(
+        within(production).getByText('unleash-client-node:6.2.0 +1'),
+    ).toHaveAttribute(
+        'title',
+        'unleash-client-node:6.2.0, unleash-client-java:9.1.0',
+    );
     expect(
         within(production).getByRole('link', {
             name: '2 tokens in Production',
@@ -104,31 +108,18 @@ test('lists the environments the application uses, with what runs there', () => 
     const staging = row('Staging');
     within(staging).getByText('No instances');
     within(staging).getByText('Not seen');
+    within(staging).getByText('No SDK reported');
     within(staging).getByText('All projects');
     within(staging).getByText('No evaluations');
 });
 
-test('lists an environment that only reports evaluations', () => {
-    renderEnvironments([
-        environment('production', { evaluations: 500 }),
-        environment('staging'),
-    ]);
-
-    within(row('Production')).getByText('500');
-    screen.getByText('No instances reporting');
-    screen.getByText('Not used in 1 other environment');
-});
-
 test('offers a token where an environment reports without one', async () => {
     const onCreateToken = renderEnvironments([
-        environment('development', {
-            instanceCount: 3,
-            observedProjects: ['mobile'],
-        }),
+        environment('development', { instanceCount: 3 }),
     ]);
 
     const development = row('Development');
-    within(development).getByText('mobile');
+    within(development).getByText('No projects');
     await click(
         within(development).getByRole('button', {
             name: 'Create token in Development',
@@ -138,19 +129,28 @@ test('offers a token where an environment reports without one', async () => {
     expect(onCreateToken).toHaveBeenCalledWith('development');
 });
 
-test('keeps the environments the application does not use to one line', async () => {
+test('offers no token in a disabled environment', () => {
+    renderEnvironments([
+        environment('retired', { enabled: false, instanceCount: 1 }),
+    ]);
+
+    const retired = row('Retired');
+    within(retired).getByText('No tokens');
+    expect(within(retired).queryByRole('button')).not.toBeInTheDocument();
+});
+
+test('leaves out the environments the application does not use, and offers a token in the first of them', async () => {
     const onCreateToken = renderEnvironments([
         environment('production', { instanceCount: 8 }),
-        environment('staging'),
-        environment('development'),
-        environment('retired', { enabled: false }),
+        environment('staging', { used: false }),
+        environment('development', { used: false }),
+        environment('retired', { used: false, enabled: false }),
     ]);
 
     expect(screen.getAllByRole('row')).toHaveLength(2);
-    screen.getByText('Not used in 2 other environments');
-    await click(
-        screen.getByRole('button', { name: 'Create token in Staging' }),
-    );
+    screen.getByText('Connected');
+    screen.getByText(/1 of 4 environments · 8 instances/);
+    await click(screen.getByRole('button', { name: 'Create token' }));
 
     expect(onCreateToken).toHaveBeenCalledWith('staging');
 });
@@ -159,19 +159,28 @@ test('claims nothing about tokens when not all of them are visible', () => {
     renderEnvironments(
         [
             environment('production', { instanceCount: 8 }),
-            environment('staging'),
+            environment('staging', { used: false }),
         ],
-        false,
+        { allTokensVisible: false },
     );
 
     const production = row('Production');
     within(production).getByText('None shown');
-    expect(screen.queryByRole('button')).not.toBeInTheDocument();
-    expect(screen.queryByText(/Not used in/)).not.toBeInTheDocument();
+    expect(within(production).queryByRole('button')).not.toBeInTheDocument();
+});
+
+test('does not read failed evaluations as none', () => {
+    renderEnvironments([environment('production', { instanceCount: 8 })], {
+        evaluationsKnown: false,
+    });
+
+    within(row('Production')).getByText('Unknown');
 });
 
 test('invites to connect an application that nothing reports for', async () => {
-    const onCreateToken = renderEnvironments([environment('staging')]);
+    const onCreateToken = renderEnvironments([
+        environment('staging', { used: false }),
+    ]);
 
     screen.getByRole('heading', {
         name: 'Connect this application to an environment',
@@ -188,4 +197,24 @@ test('invites to connect an application that nothing reports for', async () => {
     await click(screen.getByRole('button', { name: 'Connect an environment' }));
 
     expect(onCreateToken).toHaveBeenCalledWith('staging');
+});
+
+test('offers no token to a viewer who cannot see them all', () => {
+    renderEnvironments([environment('staging', { used: false })], {
+        allTokensVisible: false,
+    });
+
+    screen.getByRole('heading', {
+        name: 'Connect this application to an environment',
+    });
+    expect(screen.queryByRole('button')).not.toBeInTheDocument();
+    expect(screen.queryByText(/Pick the environment/)).not.toBeInTheDocument();
+});
+
+test('says nothing about an idle application when the evaluations failed to load', () => {
+    renderEnvironments([environment('staging', { used: false })], {
+        evaluationsKnown: false,
+    });
+
+    expect(screen.queryByRole('heading')).not.toBeInTheDocument();
 });

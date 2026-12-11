@@ -15,22 +15,21 @@ const token = (expiresInDays?: number): ApiTokenSchema => ({
             : new Date(Date.now() + expiresInDays * DAY).toISOString(),
 });
 
-test('counts the working tokens of an environment that expire within 14 days', () => {
+test('counts the working tokens that expire within 14 days and says how soon the first does', () => {
     const notices = buildTokenNotices(
         [
             {
                 name: 'production',
-                linked: true,
                 tokens: [token(3), token(13), token(15), token(), token(-1)],
             },
-            { name: 'staging', linked: true, tokens: [token(1)] },
+            { name: 'staging', tokens: [token(1)] },
         ],
         true,
     );
 
     expect(notices).toEqual([
-        '2 tokens in Production expire within 14 days',
-        '1 token in Staging expires within 14 days',
+        '2 tokens in Production expire within 14 days, the first within 3 days',
+        '1 token in Staging expires within 1 day',
     ]);
 });
 
@@ -39,10 +38,9 @@ test('points out an environment whose tokens have all expired', () => {
         [
             {
                 name: 'production',
-                linked: false,
                 tokens: [token(-1), token(-2)],
             },
-            { name: 'staging', linked: false, tokens: [token(-1)] },
+            { name: 'staging', tokens: [token(-1)] },
         ],
         true,
     );
@@ -56,8 +54,8 @@ test('points out an environment whose tokens have all expired', () => {
 test('has nothing to say about tokens that keep working, or about no tokens', () => {
     const notices = buildTokenNotices(
         [
-            { name: 'production', linked: true, tokens: [token(), token(30)] },
-            { name: 'staging', linked: false, tokens: [] },
+            { name: 'production', tokens: [token(), token(30)] },
+            { name: 'staging', tokens: [] },
         ],
         true,
     );
@@ -68,11 +66,11 @@ test('has nothing to say about tokens that keep working, or about no tokens', ()
 test('does not call an environment tokenless when a hidden token may work', () => {
     const notices = buildTokenNotices(
         [
-            { name: 'production', linked: false, tokens: [token(-1)] },
-            { name: 'staging', linked: true, tokens: [token(3)] },
+            { name: 'production', tokens: [token(-1)] },
+            { name: 'staging', tokens: [token(3)] },
         ],
         false,
     );
 
-    expect(notices).toEqual(['1 token in Staging expires within 14 days']);
+    expect(notices).toEqual(['1 token in Staging expires within 3 days']);
 });

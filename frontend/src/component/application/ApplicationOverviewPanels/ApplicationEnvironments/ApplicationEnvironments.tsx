@@ -17,13 +17,13 @@ import {
 } from '@tanstack/react-table';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
 import { Link as RouterLink } from 'react-router';
-import { Badge } from 'component/common/Badge/Badge';
 import { ScreenReaderOnly } from 'component/common/ScreenReaderOnly/ScreenReaderOnly';
 import { prettifyLargeNumber } from 'component/common/PrettifyLargeNumber/formatLargeNumber';
 import { TimeAgo } from 'component/common/TimeAgo/TimeAgo';
 import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { CreateApplicationTokenButton } from '../../ApplicationApiTokens/CreateApplicationTokenButton/CreateApplicationTokenButton.tsx';
 import { pluralize } from '../../pluralize.ts';
+import { ApplicationStatus } from '../ApplicationStatus/ApplicationStatus.tsx';
 import {
     ALL_PROJECTS,
     type IApplicationEnvironment,
@@ -40,12 +40,16 @@ const StyledPanel = styled('section')(({ theme }) => ({
 
 const StyledHeader = styled('div')(({ theme }) => ({
     display: 'flex',
-    alignItems: 'baseline',
+    alignItems: 'center',
     flexWrap: 'wrap',
-    gap: theme.spacing(0.5, 2),
+    gap: theme.spacing(2),
     padding: theme.spacing(2, 3),
     borderBottom: `1px solid ${theme.palette.divider}`,
 }));
+
+const StyledAction = styled('div')({
+    marginLeft: 'auto',
+});
 
 const StyledCell = styled(TableCell)(({ theme }) => ({
     padding: theme.spacing(1.5, 3),
@@ -55,39 +59,22 @@ const StyledCell = styled(TableCell)(({ theme }) => ({
 const StyledName = styled('span')(({ theme }) => ({
     display: 'inline-flex',
     alignItems: 'center',
-    gap: theme.spacing(1.5),
+    gap: theme.spacing(1),
     fontWeight: theme.typography.fontWeightBold,
 }));
 
-type Tone = 'warning' | 'info' | 'secondary';
-
+// a colour per environment, by its place among all environments
 const StyledDot = styled('span', {
-    shouldForwardProp: (prop) => prop !== 'tone',
-})<{ tone: Tone }>(({ theme, tone }) => ({
+    shouldForwardProp: (prop) => prop !== 'position',
+})<{ position: number }>(({ theme, position }) => ({
+    flexShrink: 0,
     width: theme.spacing(1),
     height: theme.spacing(1),
     borderRadius: '50%',
-    flexShrink: 0,
-    backgroundColor: theme.palette[tone].main,
-}));
-
-const environmentTone = (type?: string): Tone => {
-    if (type === 'production') {
-        return 'warning';
-    }
-    if (type === 'development') {
-        return 'info';
-    }
-    return 'secondary';
-};
-
-const StyledUnused = styled('div')(({ theme }) => ({
-    display: 'flex',
-    alignItems: 'center',
-    flexWrap: 'wrap',
-    gap: theme.spacing(1),
-    padding: theme.spacing(1, 3),
-    color: theme.palette.text.secondary,
+    backgroundColor:
+        theme.palette.charts.series[
+            position % theme.palette.charts.series.length
+        ],
 }));
 
 const StyledEmpty = styled('div')(({ theme }) => ({
@@ -168,21 +155,19 @@ const None = ({ children }: INoneProps) => (
     </Typography>
 );
 
-const isUsed = ({
-    instanceCount,
-    tokens,
-    evaluations,
-}: IApplicationEnvironment) =>
-    instanceCount > 0 || tokens.length > 0 || evaluations > 0;
+interface INamesProps {
+    names: string[];
+}
 
-const projectsLabel = (projects: string[]) => {
-    if (projects.includes(ALL_PROJECTS)) {
-        return 'All projects';
-    }
-    return projects.length > 1
-        ? `${projects[0]} +${projects.length - 1}`
-        : projects[0];
-};
+// the first name and how many more there are; hovering lists them all
+const Names = ({ names }: INamesProps) =>
+    names.length > 1 ? (
+        <span title={names.join(', ')}>
+            {names[0]} +{names.length - 1}
+        </span>
+    ) : (
+        names[0]
+    );
 
 const columnHelper = createColumnHelper<IApplicationEnvironment>();
 
@@ -190,6 +175,8 @@ interface IApplicationEnvironmentsProps {
     environments: IApplicationEnvironment[];
     // false when the viewer can't read every token type, or the tokens failed to load
     allTokensVisible: boolean;
+    // false when the evaluations failed to load
+    evaluationsKnown: boolean;
     tokensPath: string;
     onCreateToken: (environment: string) => void;
 }
@@ -197,41 +184,36 @@ interface IApplicationEnvironmentsProps {
 export const ApplicationEnvironments = ({
     environments,
     allTokensVisible,
+    evaluationsKnown,
     tokensPath,
     onCreateToken,
 }: IApplicationEnvironmentsProps) => {
     const titleId = useId();
-    const used = useMemo(() => environments.filter(isUsed), [environments]);
-    // with hidden tokens, an environment that looks unused may have one
-    const unused = allTokensVisible
-        ? environments.filter((e) => e.enabled && !isUsed(e))
-        : [];
-    const connected = used.filter((e) => e.instanceCount > 0);
-    const instanceCount = connected.reduce(
-        (sum, e) => sum + e.instanceCount,
-        0,
+    const used = useMemo(
+        () => environments.filter((e) => e.used),
+        [environments],
     );
-    const lastSeen = connected
-        .map((e) => e.lastSeen)
-        .filter((seen) => seen !== null)
-        .sort()
-        .at(-1);
+    const enabled = environments.filter((e) => e.enabled);
+    // a new token most likely goes where the application has none yet
+    const createTokenIn = enabled.find((e) => !e.used) ?? enabled[0];
     const columns = useMemo(
         () => [
             columnHelper.accessor('name', {
                 header: 'Environment',
-                cell: ({ getValue, row }) => (
+                cell: ({ getValue }) => (
                     <StyledName>
                         <StyledDot
                             aria-hidden
-                            tone={environmentTone(row.original.type)}
+                            position={environments.findIndex(
+                                (e) => e.name === getValue(),
+                            )}
                         />
                         {capitalizeFirst(getValue())}
                     </StyledName>
                 ),
             }),
             columnHelper.accessor('instanceCount', {
-                header: 'Instances',
+                header: 'Instances (24 h)',
                 cell: ({ getValue }) =>
                     getValue() > 0 ? getValue() : <None>No instances</None>,
             }),
@@ -250,7 +232,7 @@ export const ApplicationEnvironments = ({
                 header: 'SDK',
                 cell: ({ getValue }) =>
                     getValue().length > 0 ? (
-                        getValue().join(', ')
+                        <Names names={getValue()} />
                     ) : (
                         <None>No SDK reported</None>
                     ),
@@ -288,41 +270,40 @@ export const ApplicationEnvironments = ({
                     );
                 },
             }),
-            columnHelper.accessor(
-                ({ linkedProjects, observedProjects }) => [
-                    ...linkedProjects,
-                    ...observedProjects,
-                ],
-                {
-                    id: 'projects',
-                    header: 'Projects',
-                    cell: ({ getValue }) =>
-                        getValue().length > 0 ? (
-                            <span
-                                title={
-                                    getValue().length > 1
-                                        ? getValue().join(', ')
-                                        : undefined
-                                }
-                            >
-                                {projectsLabel(getValue())}
-                            </span>
-                        ) : (
-                            <None>No projects</None>
-                        ),
+            columnHelper.accessor('linkedProjects', {
+                header: 'Projects',
+                cell: ({ getValue }) => {
+                    if (getValue().length === 0) {
+                        return <None>No projects</None>;
+                    }
+                    return getValue().includes(ALL_PROJECTS) ? (
+                        'All projects'
+                    ) : (
+                        <Names names={getValue()} />
+                    );
                 },
-            ),
+            }),
             columnHelper.accessor('evaluations', {
                 header: 'Evaluations (24 h)',
-                cell: ({ getValue }) =>
-                    getValue() > 0 ? (
+                cell: ({ getValue }) => {
+                    if (!evaluationsKnown) {
+                        return 'Unknown';
+                    }
+                    return getValue() > 0 ? (
                         formatCount(getValue())
                     ) : (
                         <None>No evaluations</None>
-                    ),
+                    );
+                },
             }),
         ],
-        [allTokensVisible, tokensPath, onCreateToken],
+        [
+            environments,
+            allTokensVisible,
+            evaluationsKnown,
+            tokensPath,
+            onCreateToken,
+        ],
     );
     const table = useReactTable({
         columns,
@@ -331,14 +312,15 @@ export const ApplicationEnvironments = ({
         getCoreRowModel: getCoreRowModel(),
     });
 
-    if (used.length === 0 && allTokensVisible) {
-        return (
+    if (used.length === 0) {
+        // without the evaluations, nothing can be said about the last 24 hours
+        return evaluationsKnown ? (
             <StyledPanel aria-labelledby={titleId}>
                 <StyledHeader>
                     <Typography variant='h3' id={titleId}>
                         Environments
                     </Typography>
-                    <Badge>Not connected</Badge>
+                    <ApplicationStatus environments={environments} />
                 </StyledHeader>
                 <StyledEmpty>
                     <StyledEmptyIcon>
@@ -347,14 +329,16 @@ export const ApplicationEnvironments = ({
                     <Typography variant='h2' component='h4'>
                         Connect this application to an environment
                     </Typography>
-                    <StyledEmptyText color='text.secondary'>
-                        Pick the environment it runs in. You get a token and the
-                        setup code for your SDK, and the application shows up
-                        here once it reports in.
-                    </StyledEmptyText>
-                    {unused.length > 0 ? (
+                    {allTokensVisible ? (
+                        <StyledEmptyText color='text.secondary'>
+                            Pick the environment it runs in. You get a token and
+                            the setup code for your SDK, and the application
+                            shows up here once it reports in.
+                        </StyledEmptyText>
+                    ) : null}
+                    {allTokensVisible && createTokenIn ? (
                         <CreateApplicationTokenButton
-                            onClick={() => onCreateToken(unused[0].name)}
+                            onClick={() => onCreateToken(createTokenIn.name)}
                         >
                             Connect an environment
                         </CreateApplicationTokenButton>
@@ -371,7 +355,7 @@ export const ApplicationEnvironments = ({
                     </StyledSteps>
                 </StyledEmpty>
             </StyledPanel>
-        );
+        ) : null;
     }
 
     return (
@@ -380,23 +364,17 @@ export const ApplicationEnvironments = ({
                 <Typography variant='h3' id={titleId}>
                     Environments
                 </Typography>
-                <Typography color='text.secondary'>
-                    {connected.length > 0 ? (
-                        <>
-                            Connected in{' '}
-                            {pluralize(connected.length, 'environment')} ·{' '}
-                            {pluralize(instanceCount, 'instance')}
-                            {lastSeen ? (
-                                <>
-                                    {' · last seen '}
-                                    <TimeAgo date={lastSeen} />
-                                </>
-                            ) : null}
-                        </>
-                    ) : (
-                        'No instances reporting'
-                    )}
-                </Typography>
+                <ApplicationStatus environments={environments} />
+                {createTokenIn ? (
+                    <StyledAction>
+                        <CreateApplicationTokenButton
+                            variant='outlined'
+                            onClick={() => onCreateToken(createTokenIn.name)}
+                        >
+                            Create token
+                        </CreateApplicationTokenButton>
+                    </StyledAction>
+                ) : null}
             </StyledHeader>
             <Table>
                 <TableHead>
@@ -426,21 +404,6 @@ export const ApplicationEnvironments = ({
                     ))}
                 </TableBody>
             </Table>
-            {unused.length > 0 ? (
-                <StyledUnused>
-                    Not used in {pluralize(unused.length, 'other environment')}
-                    <CreateApplicationTokenButton
-                        variant='text'
-                        onClick={() => onCreateToken(unused[0].name)}
-                    >
-                        Create token
-                        <ScreenReaderOnly as='span'>
-                            {' '}
-                            in {capitalizeFirst(unused[0].name)}
-                        </ScreenReaderOnly>
-                    </CreateApplicationTokenButton>
-                </StyledUnused>
-            ) : null}
         </StyledPanel>
     );
 };

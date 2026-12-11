@@ -41,7 +41,7 @@ describe('FeatureStrategySegmentList', () => {
             screen.getByText('Segment with constraints'),
         ).toBeInTheDocument();
         expect(
-            screen.queryByText(/userId has no constraints/i),
+            screen.queryByText(/this segment has no constraints/i),
         ).not.toBeInTheDocument();
     });
 
@@ -59,7 +59,7 @@ describe('FeatureStrategySegmentList', () => {
         );
 
         expect(
-            screen.getByText(/pre-access-demo-accounts has no constraints/i),
+            screen.getByText(/this segment has no constraints/i),
         ).toBeInTheDocument();
     });
 });

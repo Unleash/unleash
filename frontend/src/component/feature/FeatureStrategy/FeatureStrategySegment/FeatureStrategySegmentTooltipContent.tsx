@@ -1,5 +1,5 @@
 import type { FC } from 'react';
-import { alpha, styled } from '@mui/material';
+import { styled } from '@mui/material';
 import type { ISegment } from 'interfaces/segment';
 import { useLocationSettings } from 'hooks/useLocationSettings';
 import { formatConstraintText } from 'utils/formatConstraintText';
@@ -9,7 +9,6 @@ const StyledContent = styled('div')(({ theme }) => ({
     display: 'flex',
     flexDirection: 'column',
     gap: theme.spacing(1),
-    color: theme.palette.common.white,
     fontSize: '13px',
     lineHeight: 1.5,
 }));
@@ -24,7 +23,7 @@ const StyledConstraintsList = styled('ul')(({ theme }) => ({
     overflowY: 'auto',
     '& > li + li::before': {
         content: '"AND "',
-        color: alpha(theme.palette.common.white, 0.7),
+        color: theme.palette.text.secondary,
     },
 }));
 
@@ -44,7 +43,10 @@ export const FeatureStrategySegmentTooltipContent: FC<{
                     ))}
                 </StyledConstraintsList>
             ) : (
-                <p>This segment has no constraints.</p>
+                <p>
+                    This segment has no constraints, so it won't have any
+                    effect.
+                </p>
             )}
         </StyledContent>
     );

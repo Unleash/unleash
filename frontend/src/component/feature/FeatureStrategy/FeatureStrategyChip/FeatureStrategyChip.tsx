@@ -1,10 +1,12 @@
 import Clear from '@mui/icons-material/Clear';
-import { Chip, type ChipProps, styled } from '@mui/material';
+import WarningAmberIcon from '@mui/icons-material/WarningAmber';
+import { Chip, type ChipProps, chipClasses, styled } from '@mui/material';
 import type { SystemStyleObject, Theme } from '@mui/system';
 import { forwardRef } from 'react';
 
 interface IFeatureStrategyChipProps extends ChipProps {
     labelSx?: SystemStyleObject<Theme>;
+    hasWarning?: boolean;
 }
 
 const DeleteIcon = styled(Clear)(({ theme }) => ({
@@ -23,10 +25,11 @@ const DeleteIcon = styled(Clear)(({ theme }) => ({
 
 export const FeatureStrategyChip = styled(
     forwardRef<HTMLDivElement, IFeatureStrategyChipProps>(
-        ({ labelSx, ...props }, ref) => (
+        ({ labelSx, hasWarning, ...props }, ref) => (
             <Chip
                 size='small'
                 deleteIcon={<DeleteIcon />}
+                icon={hasWarning ? <WarningAmberIcon /> : undefined}
                 {...props}
                 ref={ref}
                 slotProps={{
@@ -42,7 +45,7 @@ export const FeatureStrategyChip = styled(
             />
         ),
     ),
-)(({ theme }) => ({
+)(({ theme, hasWarning }) => ({
     background: theme.palette.background.elevation1,
     color: theme.palette.text.primary,
     height: '30px',
@@ -56,4 +59,13 @@ export const FeatureStrategyChip = styled(
     '&.MuiChip-clickable:hover': {
         background: theme.palette.primary.container,
     },
+    ...(hasWarning && {
+        outlineColor: theme.palette.warning.containerBorder,
+        [`& .${chipClasses.icon}`]: {
+            color: theme.palette.warning.main,
+            marginLeft: theme.spacing(1),
+            marginRight: theme.spacing(-0.5),
+            fontSize: theme.typography.body1.fontSize,
+        },
+    }),
 }));

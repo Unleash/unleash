@@ -1,8 +1,8 @@
-import type { Ref } from 'react';
+import { type Ref, useId } from 'react';
 import type { ISegment } from 'interfaces/segment';
-import { Tooltip } from '@mui/material';
 import { FeatureStrategyChip } from 'component/feature/FeatureStrategy/FeatureStrategyChip/FeatureStrategyChip';
 import { FeatureStrategySegmentTooltipContent } from 'component/feature/FeatureStrategy/FeatureStrategySegment/FeatureStrategySegmentTooltipContent';
+import { HtmlTooltip } from 'component/common/HtmlTooltip/HtmlTooltip';
 
 interface IFeatureStrategySegmentChipProps {
     segment: ISegment;
@@ -14,33 +14,38 @@ export const FeatureStrategySegmentChip = ({
     segment,
     onRemove,
     ref,
-}: IFeatureStrategySegmentChipProps) => (
-    <FeatureStrategyChip
-        ref={ref}
-        label={
-            <Tooltip
-                title={
-                    <FeatureStrategySegmentTooltipContent segment={segment} />
+}: IFeatureStrategySegmentChipProps) => {
+    const hasNoConstraints =
+        !segment.constraints || segment.constraints.length === 0;
+    const noConstraintsWarningId = useId();
+
+    const warningDescription = hasNoConstraints
+        ? { 'aria-describedby': noConstraintsWarningId }
+        : {};
+
+    return (
+        <HtmlTooltip
+            title={<FeatureStrategySegmentTooltipContent segment={segment} />}
+            arrow
+            describeChild
+        >
+            <FeatureStrategyChip
+                ref={ref}
+                hasWarning={hasNoConstraints}
+                {...warningDescription}
+                label={
+                    <>
+                        {segment.name}
+                        {hasNoConstraints ? (
+                            <span id={noConstraintsWarningId} hidden>
+                                This segment has no constraints, so it won't
+                                have any effect.
+                            </span>
+                        ) : null}
+                    </>
                 }
-                arrow
-                slotProps={{
-                    tooltip: {
-                        sx: (theme) => ({
-                            bgcolor: theme.palette.neutral.dark,
-                            borderRadius: `${theme.shape.borderRadius}px`,
-                            padding: theme.spacing(1, 1.25),
-                        }),
-                    },
-                    arrow: {
-                        sx: (theme) => ({
-                            color: theme.palette.neutral.dark,
-                        }),
-                    },
-                }}
-            >
-                <span>{segment.name}</span>
-            </Tooltip>
-        }
-        onDelete={onRemove}
-    />
-);
+                onDelete={onRemove}
+            />
+        </HtmlTooltip>
+    );
+};

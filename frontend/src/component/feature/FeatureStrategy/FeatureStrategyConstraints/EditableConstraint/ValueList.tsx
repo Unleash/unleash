@@ -1,5 +1,4 @@
 import { chipClasses, styled } from '@mui/material';
-import WarningAmberIcon from '@mui/icons-material/WarningAmber';
 import { forwardRef, useImperativeHandle } from 'react';
 import { FeatureStrategyChip } from 'component/feature/FeatureStrategy/FeatureStrategyChip/FeatureStrategyChip';
 import { HtmlTooltip } from 'component/common/HtmlTooltip/HtmlTooltip';
@@ -15,27 +14,16 @@ const StyledList = styled('ul')({
 });
 
 const ValueChip = styled(FeatureStrategyChip, {
-    shouldForwardProp: (prop) => prop !== 'editable' && prop !== 'hasWarning',
-})<{ editable?: boolean; hasWarning?: boolean }>(
-    ({ theme, editable, hasWarning }) => ({
-        ...(editable && {
-            cursor: 'text',
-            [`&.${chipClasses.clickable}:hover`]: {
-                background: theme.palette.primary.container,
-                outlineColor: theme.palette.primary.light,
-            },
-        }),
-        ...(hasWarning && {
-            outlineColor: theme.palette.warning.containerBorder,
-            [`& .${chipClasses.icon}`]: {
-                color: theme.palette.warning.main,
-                marginLeft: theme.spacing(1),
-                marginRight: theme.spacing(-0.5),
-                fontSize: theme.typography.body1.fontSize,
-            },
-        }),
+    shouldForwardProp: (prop) => prop !== 'editable',
+})<{ editable?: boolean }>(({ theme, editable }) => ({
+    ...(editable && {
+        cursor: 'text',
+        [`&.${chipClasses.clickable}:hover`]: {
+            background: theme.palette.primary.container,
+            outlineColor: theme.palette.primary.light,
+        },
     }),
-);
+}));
 
 export type ValueListProps = {
     values?: string[];
@@ -94,9 +82,6 @@ export const ValueList = forwardRef<ValueListHandle, ValueListProps>(
                                 }}
                                 label={getValueLabel?.(value) ?? value}
                                 title={getValueTitle?.(value)}
-                                icon={
-                                    warning ? <WarningAmberIcon /> : undefined
-                                }
                                 onClick={
                                     onEditValue
                                         ? () => onEditValue(value)

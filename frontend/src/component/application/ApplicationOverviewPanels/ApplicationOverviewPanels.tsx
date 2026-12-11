@@ -12,6 +12,9 @@ import { ApplicationEnvironments } from './ApplicationEnvironments/ApplicationEn
 import { ApplicationEvaluations } from './ApplicationEvaluations/ApplicationEvaluations.tsx';
 import { buildApplicationEvaluations } from './ApplicationEvaluations/buildApplicationEvaluations.ts';
 import { buildApplicationEnvironments } from './buildApplicationEnvironments.ts';
+import { NeedsAttention } from './NeedsAttention/NeedsAttention.tsx';
+import { buildIssueNotices } from './buildIssueNotices.ts';
+import { buildTokenNotices } from './buildTokenNotices.ts';
 
 const hiddenTokensNotice = (hiddenTokenTypes: string[], forbidden: boolean) => {
     if (forbidden) {
@@ -24,7 +27,10 @@ const hiddenTokensNotice = (hiddenTokenTypes: string[], forbidden: boolean) => {
 };
 
 interface IApplicationOverviewPanelsProps {
-    overview: Pick<ApplicationOverviewSchema, 'environments' | 'projects'>;
+    overview: Pick<
+        ApplicationOverviewSchema,
+        'environments' | 'projects' | 'issues'
+    >;
 }
 
 export const ApplicationOverviewPanels = ({
@@ -52,6 +58,18 @@ export const ApplicationOverviewPanels = ({
 
     const allTokensVisible = !error && hiddenTokenTypes.length === 0;
     const notice = hiddenTokensNotice(hiddenTokenTypes, forbidden);
+    const tokensPath = `/applications/${encodeURIComponent(name)}/tokens`;
+    const tokenNotices = buildTokenNotices(
+        applicationEnvironments,
+        allTokensVisible,
+    );
+    const notices = [
+        ...tokenNotices.map((text) => ({ text, to: tokensPath })),
+        ...buildIssueNotices(
+            overview,
+            `/applications/${encodeURIComponent(name)}/instances`,
+        ),
+    ];
 
     return (
         <>
@@ -66,10 +84,13 @@ export const ApplicationOverviewPanels = ({
                         </Alert>
                     ) : null}
                     {notice ? <Alert severity='info'>{notice}</Alert> : null}
+                    {notices.length > 0 ? (
+                        <NeedsAttention notices={notices} />
+                    ) : null}
                     <ApplicationEnvironments
                         environments={applicationEnvironments}
                         allTokensVisible={allTokensVisible}
-                        tokensPath={`/applications/${encodeURIComponent(name)}/tokens`}
+                        tokensPath={tokensPath}
                         onCreateToken={setCreateTokenIn}
                     />
                 </>

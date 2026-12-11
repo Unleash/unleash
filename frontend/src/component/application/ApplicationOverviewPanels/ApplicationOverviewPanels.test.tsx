@@ -36,7 +36,10 @@ const activity = (name: string, instanceCount: number) => ({
     sdks: [],
     frontendSdks: [],
     backendSdks: [],
-    issues: { missingFeatures: [], outdatedSdks: [] },
+    issues: {
+        missingFeatures: [] as string[],
+        outdatedSdks: [] as string[],
+    },
 });
 
 const setup = (tokens: ApiTokenSchema[], status = 200) => {
@@ -85,7 +88,14 @@ const renderPanels = (
         <Routes>
             <Route
                 path='/applications/:name'
-                element={<ApplicationOverviewPanels overview={overview} />}
+                element={
+                    <ApplicationOverviewPanels
+                        overview={{
+                            ...overview,
+                            issues: { missingStrategies: [] },
+                        }}
+                    />
+                }
             />
         </Routes>,
         { route: '/applications/checkout', permissions },
@@ -140,4 +150,37 @@ test('when the linked tokens fail to load, still shows what the SDKs report', as
 
     await screen.findByText(/Could not load the API tokens/);
     await screen.findByRole('row', { name: /^Production 8/ });
+});
+
+test('lists what needs attention in one place: expiring tokens and what the SDKs report', async () => {
+    setup([
+        token('checkout-production', 'production', ['dx'], {
+            expiresAt: new Date(Date.now() + 60 * 60 * 1000).toISOString(),
+        }),
+    ]);
+    renderPanels({
+        environments: [
+            {
+                ...activity('production', 8),
+                issues: {
+                    missingFeatures: ['gone'],
+                    outdatedSdks: ['unleash-client-node:5.1.0'],
+                },
+            },
+        ],
+        projects: [],
+    });
+
+    expect(
+        await screen.findByRole('link', {
+            name: '1 token in Production expires within 14 days',
+        }),
+    ).toHaveAttribute('href', '/applications/checkout/tokens');
+    expect(
+        screen.getByRole('link', {
+            name: 'Outdated SDK unleash-client-node:5.1.0 runs in Production',
+        }),
+    ).toHaveAttribute('href', '/applications/checkout/instances');
+    screen.getByText('1 flag the SDKs ask for does not exist in Unleash: gone');
+    expect(screen.queryByRole('link', { name: /does not exist/ })).toBeNull();
 });

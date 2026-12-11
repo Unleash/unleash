@@ -111,7 +111,6 @@ const ApplicationOverview = () => {
         // an application can have linked tokens before any SDK reports
         return (
             <StyledLinkedOverview>
-                <ApplicationIssues application={data} />
                 <ApplicationOverviewPanels overview={data} />
             </StyledLinkedOverview>
         );

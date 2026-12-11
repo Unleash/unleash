@@ -165,7 +165,7 @@ test('with applicationOverview on, shows the issues and the environments, not th
     );
 
     await screen.findByRole('row', { name: /^Development 999/ });
-    screen.getByText('strategy1');
+    screen.getByText(/strategy1/);
     expect(
         screen.queryByText('development environment'),
     ).not.toBeInTheDocument();

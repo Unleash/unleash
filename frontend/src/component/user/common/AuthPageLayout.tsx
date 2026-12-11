@@ -24,13 +24,15 @@ const StyledHeader = styled('header')(({ theme }) => ({
     padding: theme.spacing(3),
 }));
 
-const StyledLogoDark = styled(UnleashLogoDark)({
+const StyledLogoDark = styled(UnleashLogoDark)(({ theme }) => ({
     width: 150,
-});
+    padding: theme.spacing(1.5),
+}));
 
-const StyledLogoWhite = styled(UnleashLogoWhite)({
+const StyledLogoWhite = styled(UnleashLogoWhite)(({ theme }) => ({
     width: 150,
-});
+    padding: theme.spacing(1.5),
+}));
 
 const StyledMain = styled('main')(({ theme }) => ({
     display: 'flex',

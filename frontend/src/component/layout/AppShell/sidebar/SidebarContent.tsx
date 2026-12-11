@@ -30,6 +30,7 @@ import { SearchButton } from './SearchButton.tsx';
 import { SettingsMenu } from './SettingsMenu.tsx';
 import { SidebarCountBadge } from './SidebarCountBadge.tsx';
 import { SidebarLink } from './SidebarLink.tsx';
+import { SIDEBAR_ITEM_PADDING_X } from './SidebarItem.styles.ts';
 import { useApprovalRequestedCount } from 'hooks/api/getters/useApprovalRequestedCount/useApprovalRequestedCount';
 import { SidebarList } from './SidebarList.tsx';
 import { SidebarMoreToggle } from './SidebarMoreToggle.tsx';
@@ -95,8 +96,8 @@ const StyledFooter = styled('div', {
 
 const StyledLogoLink = styled(Link)(({ theme }) => ({
     display: 'inline-flex',
-    padding: theme.spacing(0, 0.5),
-    '& svg': { width: 110, height: 'auto' },
+    padding: theme.spacing(0, SIDEBAR_ITEM_PADDING_X),
+    '& svg': { width: 94, height: 'auto' },
 }));
 
 const StyledNavBadge = styled(Badge)(({ theme }) => ({

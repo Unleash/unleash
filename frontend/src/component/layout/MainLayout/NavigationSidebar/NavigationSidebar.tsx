@@ -90,9 +90,15 @@ const BottomContainer = styled(Box, {
 
 const StyledLink = styled(Link)(({ theme }) => focusable(theme));
 
-const StyledUnleashLogoWhite = styled(UnleashLogoWhite)({ width: '150px' });
+const StyledUnleashLogoWhite = styled(UnleashLogoWhite)(({ theme }) => ({
+    width: '150px',
+    padding: theme.spacing(1.5),
+}));
 
-const StyledUnleashLogo = styled(UnleashLogo)({ width: '150px' });
+const StyledUnleashLogo = styled(UnleashLogo)(({ theme }) => ({
+    width: '150px',
+    padding: theme.spacing(1.5),
+}));
 
 const StyledCelebratoryLogo = styled(CelebratoryUnleashLogo)({
     width: '150px',

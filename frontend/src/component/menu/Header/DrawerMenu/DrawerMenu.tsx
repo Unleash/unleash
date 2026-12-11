@@ -18,7 +18,7 @@ const StyledDrawerHeader = styled('div')(({ theme }) => ({
         width: '100%',
         height: '100%',
         maxHeight: theme.spacing(8),
-        padding: theme.spacing(0.5),
+        padding: 14,
     },
 }));
 

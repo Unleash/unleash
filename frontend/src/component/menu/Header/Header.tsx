@@ -67,9 +67,15 @@ const StyledLogoLink = styled(Link)(({ theme }) => ({
     marginLeft: theme.spacing(1),
 }));
 
-const StyledUnleashLogo = styled(UnleashLogo)({ width: '120px' });
+const StyledUnleashLogo = styled(UnleashLogo)(({ theme }) => ({
+    width: '120px',
+    padding: theme.spacing(1),
+}));
 
-const StyledUnleashLogoWhite = styled(UnleashLogoWhite)({ width: '120px' });
+const StyledUnleashLogoWhite = styled(UnleashLogoWhite)(({ theme }) => ({
+    width: '120px',
+    padding: theme.spacing(1),
+}));
 
 const Header = () => {
     const theme = useTheme();

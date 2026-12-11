@@ -47,10 +47,12 @@ const StyledCloseButton = styled(IconButton)(({ theme }) => ({
 
 const StyledLogo = styled(UnleashLogo)(({ theme }) => ({
     height: theme.spacing(6),
+    padding: theme.spacing(1),
 }));
 
 const StyledLogoWhite = styled(UnleashLogoWhite)(({ theme }) => ({
     height: theme.spacing(6),
+    padding: theme.spacing(1),
 }));
 
 const ContentContainer = styled(Box)(({ theme }) => ({

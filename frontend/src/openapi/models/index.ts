@@ -1680,6 +1680,7 @@ export * from './setRolesForGroup404.ts';
 export * from './setRolesForUser401.ts';
 export * from './setRolesForUser403.ts';
 export * from './setRolesForUser404.ts';
+export * from './setRolesSchema.ts';
 export * from './setSamlSettings400.ts';
 export * from './setSamlSettings401.ts';
 export * from './setSamlSettings403.ts';

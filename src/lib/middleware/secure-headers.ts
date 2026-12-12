@@ -64,7 +64,7 @@ const secureHeaders: (config: IUnleashConfig) => RequestHandler = (config) => {
             : undefined;
         const flightRecorderSrc = flightRecorderConnectSrc(flightRecorderUrl);
         const workerSrc = logRocketEnabled ? ["'self'", 'blob:'] : ["'self'"];
-        const googleFontHosts = config.server.selfHostedFonts
+        const googleFontHosts = config.server.selfHostedFontsPath
             ? []
             : ['fonts.googleapis.com', 'fonts.gstatic.com'];
         const styleSrc = ["'self'"];

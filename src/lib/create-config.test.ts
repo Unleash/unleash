@@ -1,3 +1,4 @@
+import { afterEach, vi } from 'vitest';
 import { createConfig, resolveIsOss } from './create-config.js';
 import { ApiTokenType } from './types/model.js';
 import { DEFAULT_SESSION_IDLE_TIMEOUT_MINUTES } from './sessions/session-limits.js';
@@ -8,7 +9,78 @@ beforeEach(() => {
     delete process.env.INIT_CLIENT_API_TOKENS;
     delete process.env.ENABLED_ENVIRONMENTS;
     delete process.env.EXTERNAL_PROMETHEUS_IMPACT_METRICS_RESPONSE_BYTES_LIMIT;
+    delete process.env.SELF_HOSTED_FONTS_PATH;
 });
+
+afterEach(() => {
+    delete process.env.SELF_HOSTED_FONTS_PATH;
+    vi.resetModules();
+});
+
+const selfHostedFontsTestOptions = {
+    db: {
+        host: 'localhost',
+        port: 4242,
+        user: 'unleash',
+        password: 'password',
+        database: 'unleash_db',
+    },
+};
+
+test('should not set selfHostedFontsPath by default', async () => {
+    const config = createConfig(selfHostedFontsTestOptions);
+
+    expect(config.server.selfHostedFontsPath).toBeUndefined();
+});
+
+test('should set selfHostedFontsPath from SELF_HOSTED_FONTS_PATH', async () => {
+    process.env.SELF_HOSTED_FONTS_PATH = '/some/dir';
+    vi.resetModules();
+    const { createConfig: createConfigWithEnv } = await import(
+        './create-config.js'
+    );
+
+    const config = createConfigWithEnv(selfHostedFontsTestOptions);
+
+    expect(config.server.selfHostedFontsPath).toBe('/some/dir');
+});
+
+test('should leave selfHostedFontsPath undefined when SELF_HOSTED_FONTS_PATH is empty', async () => {
+    process.env.SELF_HOSTED_FONTS_PATH = '';
+    vi.resetModules();
+    const { createConfig: createConfigWithEnv } = await import(
+        './create-config.js'
+    );
+
+    const config = createConfigWithEnv(selfHostedFontsTestOptions);
+
+    expect(config.server.selfHostedFontsPath).toBeUndefined();
+});
+
+test('should set selfHostedFontsPath from the server.selfHostedFontsPath option', async () => {
+    const config = createConfig({
+        ...selfHostedFontsTestOptions,
+        server: { selfHostedFontsPath: '/option/dir' },
+    });
+
+    expect(config.server.selfHostedFontsPath).toBe('/option/dir');
+});
+
+test('should let server.selfHostedFontsPath option override SELF_HOSTED_FONTS_PATH', async () => {
+    process.env.SELF_HOSTED_FONTS_PATH = '/some/dir';
+    vi.resetModules();
+    const { createConfig: createConfigWithEnv } = await import(
+        './create-config.js'
+    );
+
+    const config = createConfigWithEnv({
+        ...selfHostedFontsTestOptions,
+        server: { selfHostedFontsPath: '/option/dir' },
+    });
+
+    expect(config.server.selfHostedFontsPath).toBe('/option/dir');
+});
+
 test('should create default config', async () => {
     const config = createConfig({
         db: {

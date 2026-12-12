@@ -64,14 +64,16 @@ const secureHeaders: (config: IUnleashConfig) => RequestHandler = (config) => {
             : undefined;
         const flightRecorderSrc = flightRecorderConnectSrc(flightRecorderUrl);
         const workerSrc = logRocketEnabled ? ["'self'", 'blob:'] : ["'self'"];
+        const googleFontHosts = config.server.selfHostedFontsPath
+            ? []
+            : ['fonts.googleapis.com', 'fonts.gstatic.com'];
         const styleSrc = ["'self'"];
         if (includeUnsafeInline) {
             styleSrc.push("'unsafe-inline'");
         }
         styleSrc.push(
             'cdn.getunleash.io',
-            'fonts.googleapis.com',
-            'fonts.gstatic.com',
+            ...googleFontHosts,
             'data:',
             ...config.additionalCspAllowedDomains.styleSrc,
         );
@@ -92,8 +94,7 @@ const secureHeaders: (config: IUnleashConfig) => RequestHandler = (config) => {
                     fontSrc: [
                         "'self'",
                         'cdn.getunleash.io',
-                        'fonts.googleapis.com',
-                        'fonts.gstatic.com',
+                        ...googleFontHosts,
                         ...config.additionalCspAllowedDomains.fontSrc,
                     ],
                     styleSrc,

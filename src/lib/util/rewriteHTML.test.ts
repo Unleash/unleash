@@ -75,7 +75,7 @@ test('rewriteHTML replaces the font links placeholder with Google links by defau
     expect(result).not.toContain('/fonts/');
 });
 
-test('rewriteHTML keeps Google font links with cdnPrefix when self-hosted fonts are off', () => {
+test('rewriteHTML keeps Google font links with cdnPrefix when selfHostedFontsPath is not set', () => {
     const result = rewriteHTML(
         input,
         '/unleash',
@@ -86,21 +86,21 @@ test('rewriteHTML keeps Google font links with cdnPrefix when self-hosted fonts 
     expect(result).not.toContain('/fonts/');
 });
 
-test('rewriteHTML replaces the font links placeholder with self-hosted links when selfHostedFonts is on', () => {
+test('rewriteHTML replaces the font links placeholder with /fonts links when selfHostedFontsPath is set', () => {
     const result = rewriteHTML(
         input,
-        '/unleash',
+        '/hosted',
         undefined,
         undefined,
         undefined,
-        true,
+        '/some/dir',
     );
     expect(result).not.toContain('::fontLinks::');
     expect(result).toContain(
-        '<link rel="stylesheet" href="/unleash/fonts/sen/v1/sen.css" />',
+        '<link rel="stylesheet" href="/hosted/fonts/sen.css" />',
     );
     expect(result).toContain(
-        '<link rel="stylesheet" href="/unleash/fonts/material-symbols-outlined/v1/material-symbols-outlined.css" />',
+        '<link rel="stylesheet" href="/hosted/fonts/material-symbols-outlined.css" />',
     );
     expect(result).not.toContain('googleapis');
     expect(result).not.toContain('gstatic');
@@ -114,9 +114,10 @@ test('rewriteHTML self-hosted font links use baseUriPath, not cdnPrefix', () => 
         'https://cdn.getunleash.io/v4.1.0',
         undefined,
         undefined,
-        true,
+        '/some/dir',
     );
-    expect(result).toContain('href="/fonts/sen/v1/sen.css"');
+    expect(result).toContain('href="/fonts/sen.css"');
+    expect(result).toContain('href="/fonts/material-symbols-outlined.css"');
     expect(result).not.toContain('cdn.getunleash.io/v4.1.0/fonts');
 });
 

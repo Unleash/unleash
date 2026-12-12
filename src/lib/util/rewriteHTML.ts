@@ -7,8 +7,8 @@ const googleFontLinks = [
 
 const selfHostedFontLinks = (baseUriPath: string): string =>
     [
-        `<link rel="stylesheet" href="${baseUriPath}/fonts/sen/v1/sen.css" />`,
-        `<link rel="stylesheet" href="${baseUriPath}/fonts/material-symbols-outlined/v1/material-symbols-outlined.css" />`,
+        `<link rel="stylesheet" href="${baseUriPath}/fonts/sen.css" />`,
+        `<link rel="stylesheet" href="${baseUriPath}/fonts/material-symbols-outlined.css" />`,
     ].join('\n        ');
 
 export const rewriteHTML = (
@@ -17,12 +17,12 @@ export const rewriteHTML = (
     cdnPrefix?: string,
     uiFlags?: string,
     unleashToken?: string,
-    selfHostedFonts = false,
+    selfHostedFontsPath?: string,
 ): string => {
     let result = input;
     result = result.replace(/::baseUriPath::/gi, rewriteValue);
 
-    const fontLinks = selfHostedFonts
+    const fontLinks = selfHostedFontsPath
         ? selfHostedFontLinks(rewriteValue)
         : googleFontLinks;
     result = result.replace(/::fontLinks::/gi, () => fontLinks);

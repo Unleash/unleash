@@ -27,6 +27,7 @@ import { sessionContextMiddleware } from './middleware/session-context.js';
 import { sessionTimeoutMiddleware } from './middleware/session-timeout-middleware.js';
 
 import { loadIndexHTML, findPublicFolder } from './util/index.js';
+import { warnAboutMissingSelfHostedFonts } from './util/self-hosted-fonts.js';
 import patMiddleware from './middleware/pat-middleware.js';
 import type { Knex } from 'knex';
 import maintenanceMiddleware from './features/maintenance/maintenance-middleware.js';
@@ -140,15 +141,16 @@ export default async function getApp(
     app.use(express.urlencoded({ extended: true }));
     app.use(favicon(path.join(publicFolder, 'favicon.ico')));
     app.use(baseUriPath, favicon(path.join(publicFolder, 'favicon.ico')));
-    // The versioned v1 path is what makes immutable caching safe.
-    app.use(
-        `${baseUriPath}/fonts`,
-        express.static(path.join(publicFolder, 'fonts'), {
-            index: false,
-            immutable: true,
-            maxAge: '365d',
-        }),
-    );
+    // The operator supplies the font files, and may replace them, so they are
+    // served with express.static defaults (no immutable, no long max-age).
+    const selfHostedFontsPath = config.server.selfHostedFontsPath;
+    if (selfHostedFontsPath) {
+        warnAboutMissingSelfHostedFonts(selfHostedFontsPath, logger);
+        app.use(
+            `${baseUriPath}/fonts`,
+            express.static(selfHostedFontsPath, { index: false }),
+        );
+    }
     app.use(baseUriPath, express.static(publicFolder, { index: false }));
 
     if (config.enableOAS && services.openApiService) {

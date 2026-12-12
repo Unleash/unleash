@@ -6,12 +6,13 @@ import { createTestConfig } from '../../test/config/test-config.js';
 const GOOGLE_FONT_HOSTS = ['fonts.googleapis.com', 'fonts.gstatic.com'];
 
 const getCspDirective = async (
-    selfHostedFonts: boolean | undefined,
+    selfHostedFontsPath: string | undefined,
     directive: string,
 ): Promise<string[]> => {
     const config = createTestConfig({
         secureHeaders: true,
-        server: selfHostedFonts === undefined ? {} : { selfHostedFonts },
+        server:
+            selfHostedFontsPath === undefined ? {} : { selfHostedFontsPath },
     });
     const app = express();
     app.use(secureHeaders(config));
@@ -47,17 +48,17 @@ test('should allow Google font hosts in font-src and style-src by default', asyn
     );
 });
 
-test('should allow Google font hosts in font-src and style-src when selfHostedFonts is false', async () => {
-    const fontSrc = await getCspDirective(false, 'font-src');
-    const styleSrc = await getCspDirective(false, 'style-src');
+test('should allow Google font hosts in font-src and style-src when selfHostedFontsPath is an empty string', async () => {
+    const fontSrc = await getCspDirective('', 'font-src');
+    const styleSrc = await getCspDirective('', 'style-src');
 
     expect(fontSrc).toEqual(expect.arrayContaining(GOOGLE_FONT_HOSTS));
     expect(styleSrc).toEqual(expect.arrayContaining(GOOGLE_FONT_HOSTS));
 });
 
-test('should leave Google font hosts out of font-src and style-src when selfHostedFonts is true', async () => {
-    const fontSrc = await getCspDirective(true, 'font-src');
-    const styleSrc = await getCspDirective(true, 'style-src');
+test('should leave Google font hosts out of font-src and style-src when selfHostedFontsPath is set', async () => {
+    const fontSrc = await getCspDirective('/some/dir', 'font-src');
+    const styleSrc = await getCspDirective('/some/dir', 'style-src');
 
     expect(fontSrc).toEqual(["'self'", 'cdn.getunleash.io']);
     for (const host of GOOGLE_FONT_HOSTS) {
@@ -69,9 +70,9 @@ test('should leave Google font hosts out of font-src and style-src when selfHost
     );
 });
 
-test('should keep the order of the other style-src entries when selfHostedFonts is true', async () => {
-    const withGoogle = await getCspDirective(false, 'style-src');
-    const withoutGoogle = await getCspDirective(true, 'style-src');
+test('should keep the order of the other style-src entries when selfHostedFontsPath is set', async () => {
+    const withGoogle = await getCspDirective(undefined, 'style-src');
+    const withoutGoogle = await getCspDirective('/some/dir', 'style-src');
 
     expect(withoutGoogle).toEqual(
         withGoogle.filter((entry) => !GOOGLE_FONT_HOSTS.includes(entry)),

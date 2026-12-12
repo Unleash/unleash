@@ -9,11 +9,11 @@ beforeEach(() => {
     delete process.env.INIT_CLIENT_API_TOKENS;
     delete process.env.ENABLED_ENVIRONMENTS;
     delete process.env.EXTERNAL_PROMETHEUS_IMPACT_METRICS_RESPONSE_BYTES_LIMIT;
-    delete process.env.SELF_HOSTED_FONTS;
+    delete process.env.SELF_HOSTED_FONTS_PATH;
 });
 
 afterEach(() => {
-    delete process.env.SELF_HOSTED_FONTS;
+    delete process.env.SELF_HOSTED_FONTS_PATH;
     vi.resetModules();
 });
 
@@ -27,14 +27,14 @@ const selfHostedFontsTestOptions = {
     },
 };
 
-test('should not use self-hosted fonts by default', async () => {
+test('should not set selfHostedFontsPath by default', async () => {
     const config = createConfig(selfHostedFontsTestOptions);
 
-    expect(config.server.selfHostedFonts).toBe(false);
+    expect(config.server.selfHostedFontsPath).toBeUndefined();
 });
 
-test('should use self-hosted fonts when SELF_HOSTED_FONTS is true', async () => {
-    process.env.SELF_HOSTED_FONTS = 'true';
+test('should set selfHostedFontsPath from SELF_HOSTED_FONTS_PATH', async () => {
+    process.env.SELF_HOSTED_FONTS_PATH = '/some/dir';
     vi.resetModules();
     const { createConfig: createConfigWithEnv } = await import(
         './create-config.js'
@@ -42,20 +42,32 @@ test('should use self-hosted fonts when SELF_HOSTED_FONTS is true', async () => 
 
     const config = createConfigWithEnv(selfHostedFontsTestOptions);
 
-    expect(config.server.selfHostedFonts).toBe(true);
+    expect(config.server.selfHostedFontsPath).toBe('/some/dir');
 });
 
-test('should use self-hosted fonts when server.selfHostedFonts option is true', async () => {
+test('should leave selfHostedFontsPath undefined when SELF_HOSTED_FONTS_PATH is empty', async () => {
+    process.env.SELF_HOSTED_FONTS_PATH = '';
+    vi.resetModules();
+    const { createConfig: createConfigWithEnv } = await import(
+        './create-config.js'
+    );
+
+    const config = createConfigWithEnv(selfHostedFontsTestOptions);
+
+    expect(config.server.selfHostedFontsPath).toBeUndefined();
+});
+
+test('should set selfHostedFontsPath from the server.selfHostedFontsPath option', async () => {
     const config = createConfig({
         ...selfHostedFontsTestOptions,
-        server: { selfHostedFonts: true },
+        server: { selfHostedFontsPath: '/option/dir' },
     });
 
-    expect(config.server.selfHostedFonts).toBe(true);
+    expect(config.server.selfHostedFontsPath).toBe('/option/dir');
 });
 
-test('should let server.selfHostedFonts option override SELF_HOSTED_FONTS', async () => {
-    process.env.SELF_HOSTED_FONTS = 'true';
+test('should let server.selfHostedFontsPath option override SELF_HOSTED_FONTS_PATH', async () => {
+    process.env.SELF_HOSTED_FONTS_PATH = '/some/dir';
     vi.resetModules();
     const { createConfig: createConfigWithEnv } = await import(
         './create-config.js'
@@ -63,10 +75,10 @@ test('should let server.selfHostedFonts option override SELF_HOSTED_FONTS', asyn
 
     const config = createConfigWithEnv({
         ...selfHostedFontsTestOptions,
-        server: { selfHostedFonts: false },
+        server: { selfHostedFontsPath: '/option/dir' },
     });
 
-    expect(config.server.selfHostedFonts).toBe(false);
+    expect(config.server.selfHostedFontsPath).toBe('/option/dir');
 });
 
 test('should create default config', async () => {

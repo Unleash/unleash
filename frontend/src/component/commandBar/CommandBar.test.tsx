@@ -9,12 +9,14 @@ import { resizeScreen } from 'utils/resizeScreen';
 import { CommandBar } from './CommandBar.tsx';
 import { CommandBarDialog } from './CommandBarDialog.tsx';
 import { SEARCH_ESC_HINT } from 'utils/testIds';
+import { enableNewNavigation } from 'utils/testNewNavigation';
 
 const server = testServerSetup();
 const BELOW_MD = 600;
 const DESKTOP = 1280;
 
 beforeEach(() => {
+    localStorage.clear();
     testServerRoute(server, '/api/admin/ui-config', {});
     testServerRoute(server, '/api/admin/projects', { projects: [] });
     testServerRoute(server, '/api/admin/search/features', {
@@ -103,6 +105,41 @@ test('keeps page results in place while flag results load', async () => {
     await dialog.findByRole('link', { name: 'segments-flag' });
 
     expect(pageResult).toBeVisible();
+});
+
+const searchPages = async (query: string) => {
+    render(<CommandBar />);
+    await userEvent.click(
+        screen.getByRole('button', { name: /command menu/i }),
+    );
+    const dialog = within(await screen.findByRole('dialog'));
+    await userEvent.type(dialog.getByRole('textbox'), query);
+    return dialog;
+};
+
+test('names the personal dashboard Dashboard with its dashboard icon in the old navigation', async () => {
+    const dialog = await searchPages('dashboard');
+
+    const link = await dialog.findByRole('link', { name: 'Dashboard' });
+
+    expect(link).toHaveAttribute('href', '/personal');
+    expect(
+        within(link).getByTestId('DashboardOutlinedIcon'),
+    ).toBeInTheDocument();
+});
+
+test('names the personal dashboard Home with the home icon in the new navigation, as the sidebar does', async () => {
+    testServerRoute(server, '/api/admin/ui-config', {
+        flags: { improvedSidebarNavigation: true },
+    });
+    enableNewNavigation();
+
+    const dialog = await searchPages('home');
+
+    const link = await dialog.findByRole('link', { name: 'Home' });
+
+    expect(link).toHaveAttribute('href', '/personal');
+    expect(within(link).getByTestId('HomeOutlinedIcon')).toBeInTheDocument();
 });
 
 test('shows keyboard hints alongside search results in the search dialog', async () => {

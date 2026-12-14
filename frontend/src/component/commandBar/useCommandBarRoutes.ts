@@ -1,6 +1,8 @@
 import { adminGroups } from 'component/admin/adminRoutes';
 import { useRoutes } from 'component/layout/MainLayout/NavigationSidebar/useRoutes';
 import type { INavigationMenuItem } from 'interfaces/route';
+import { useNewNavigation } from 'hooks/useNewNavigation';
+import { appNavigationLinks } from 'component/layout/AppShell/sidebar/appNavigationLinks';
 import { useMemo } from 'react';
 
 interface IPageRouteInfo {
@@ -11,6 +13,7 @@ interface IPageRouteInfo {
 
 export const useCommandBarRoutes = () => {
     const { routes } = useRoutes();
+    const newNavigation = useNewNavigation().navigation === 'new';
     const getSearchText = (route: INavigationMenuItem, title: string) => {
         if (route.group && adminGroups[route.group]) {
             return `${title} ${route.path} ${route.group} ${adminGroups[route.group]}`;
@@ -22,6 +25,9 @@ export const useCommandBarRoutes = () => {
     const getRouteTitle = (route: INavigationMenuItem) => {
         if (route.path === '/admin') {
             return 'Admin settings';
+        }
+        if (newNavigation && route.path === appNavigationLinks.home.to) {
+            return appNavigationLinks.home.label;
         }
 
         return route.title;
@@ -44,5 +50,5 @@ export const useCommandBarRoutes = () => {
         return {
             allRoutes,
         };
-    }, [routes]);
+    }, [routes, newNavigation]);
 };

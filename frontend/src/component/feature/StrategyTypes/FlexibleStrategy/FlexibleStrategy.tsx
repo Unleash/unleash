@@ -223,7 +223,7 @@ export const FlexibleStrategy = ({
                             )?.label ?? selected
                         }
                     >
-                        <OptionGroupHeader>Special</OptionGroupHeader>
+                        <OptionGroupHeader>Automatic</OptionGroupHeader>
                         {specialStickinessOptions.map(stickinessMenuItem)}
                         {contextFieldStickinessOptions.length > 0 ? (
                             <OptionGroupHeader>

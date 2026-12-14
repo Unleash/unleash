@@ -51,7 +51,10 @@ export interface IGroupStore extends Store<IGroup, number> {
 
     update(group: IGroupModel): Promise<IGroup>;
 
-    getAllUsersByGroups(groupIds: number[]): Promise<IGroupUser[]>;
+    getAllUsersByGroups(
+        groupIds: number[],
+        options?: { includeDeletedUsers?: boolean },
+    ): Promise<IGroupUser[]>;
 
     addUsersToGroup(
         groupId: number,

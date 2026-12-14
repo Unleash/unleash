@@ -166,8 +166,11 @@ export default class GroupStore implements IGroupStore {
         });
     }
 
-    async getAllUsersByGroups(groupIds: number[]): Promise<IGroupUser[]> {
-        const rows = await this.db
+    async getAllUsersByGroups(
+        groupIds: number[],
+        { includeDeletedUsers = false }: { includeDeletedUsers?: boolean } = {},
+    ): Promise<IGroupUser[]> {
+        const query = this.db
             .select(
                 'gu.group_id',
                 'u.id as user_id',
@@ -178,7 +181,12 @@ export default class GroupStore implements IGroupStore {
             .from(`${T.GROUP_USER} AS gu`)
             .join(`${T.USERS} AS u`, 'u.id', 'gu.user_id')
             .join(`${T.GROUPS} AS g`, 'g.id', 'gu.group_id')
-            .whereIn('gu.group_id', groupIds);
+            .whereIn('gu.group_id', groupIds)
+            .where('u.is_system', false);
+        if (!includeDeletedUsers) {
+            query.whereNull('u.deleted_at');
+        }
+        const rows = await query;
         return rows.map(rowToGroupUser);
     }
 

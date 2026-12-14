@@ -361,3 +361,40 @@ test('can modify a SCIM group description and root role', async () => {
         rootRole: 1,
     });
 });
+
+test('group memberships always exclude system accounts and optionally include soft-deleted users', async () => {
+    const group = await groupStore.create({
+        name: 'soft_deleted_member_group',
+    });
+    const deletedUser = await stores.userStore.insert({
+        name: 'Deleted Group Member',
+        email: 'deleted-group-member@getunleash.io',
+    });
+    const systemUser = await stores.userStore.insert({
+        name: 'System Group Member',
+        email: 'system-group-member@getunleash.io',
+    });
+    await db.rawDatabase('users').where({ id: systemUser.id }).update({
+        is_system: true,
+    });
+    await groupStore.addUsersToGroup(
+        group.id,
+        [
+            { user: { id: user.id } },
+            { user: { id: deletedUser.id } },
+            { user: { id: systemUser.id } },
+        ],
+        'test',
+    );
+    await stores.accountStore.delete(deletedUser.id);
+
+    await expect(
+        groupStore.getAllUsersByGroups([group.id]),
+    ).resolves.toMatchObject([{ userId: user.id }]);
+    const memberships = await groupStore.getAllUsersByGroups([group.id], {
+        includeDeletedUsers: true,
+    });
+    expect(new Set(memberships.map(({ userId }) => userId))).toEqual(
+        new Set([user.id, deletedUser.id]),
+    );
+});

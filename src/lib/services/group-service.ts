@@ -148,9 +148,10 @@ export class GroupService {
 
         const newGroup = await this.groupStore.update(group);
 
-        const existingUsers = await this.groupStore.getAllUsersByGroups([
-            group.id,
-        ]);
+        const existingUsers = await this.groupStore.getAllUsersByGroups(
+            [group.id],
+            { includeDeletedUsers: true },
+        );
         const existingUserIds = existingUsers.map((g) => g.userId);
 
         const deletableUsers = existingUsers.filter(
@@ -215,9 +216,10 @@ export class GroupService {
             /// Group was already deleted, or never existed, do nothing
             return;
         }
-        const existingUsers = await this.groupStore.getAllUsersByGroups([
-            group.id,
-        ]);
+        const existingUsers = await this.groupStore.getAllUsersByGroups(
+            [group.id],
+            { includeDeletedUsers: true },
+        );
         const existingUserIds = existingUsers.map((g) => g.userId);
 
         await this.groupStore.delete(id);
@@ -253,9 +255,10 @@ export class GroupService {
 
             const existingUsers = new Set(
                 (
-                    await this.groupStore.getAllUsersByGroups([
-                        existingGroup.id,
-                    ])
+                    await this.groupStore.getAllUsersByGroups(
+                        [existingGroup.id],
+                        { includeDeletedUsers: true },
+                    )
                 ).map((g) => g.userId),
             );
 

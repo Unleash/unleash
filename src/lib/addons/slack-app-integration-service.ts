@@ -9,6 +9,8 @@ import type AddonService from '../services/addon-service.js';
 import NotFoundError from '../error/notfound-error.js';
 import { randomId } from '../util/random-id.js';
 import slackAppDefinition from './slack-app-definition.js';
+import { BadDataError } from '../server-impl.js';
+import type SlackAppAddon from './slack-app.js';
 
 export class SlackAppInstallError extends Error {}
 
@@ -32,7 +34,10 @@ export interface ISlackAppPendingConnection {
 }
 
 export class SlackAppIntegrationService {
-    private addonService: Pick<AddonService, 'createAddon'>;
+    private addonService: Pick<
+        AddonService,
+        'createAddon' | 'getAddonRaw' | 'getProvider'
+    >;
 
     private flagResolver: IFlagResolver;
 
@@ -176,5 +181,43 @@ export class SlackAppIntegrationService {
         }
 
         return connection;
+    }
+
+    async fetchIntegrationChannels(id: number): Promise<string[]> {
+        const addonConfig = await this.addonService.getAddonRaw(id);
+        if (!addonConfig) {
+            throw new NotFoundError(`Could not find integration ${id}`);
+        }
+        if (addonConfig.provider !== slackAppDefinition.name) {
+            throw new BadDataError(
+                `Incorrect integration type ${addonConfig.provider} provided for Slack channel sync.`,
+            );
+        }
+
+        const addon = this.addonService.getProvider(
+            addonConfig.provider,
+        ) as SlackAppAddon;
+        if (!addon) {
+            throw new NotFoundError(
+                `Could not find integration ${addonConfig.provider}`,
+            );
+        }
+        const { parameters } = addonConfig;
+        if (!parameters.accessToken) {
+            throw new BadDataError('No access token provided.');
+        }
+
+        return addon.listChannels(parameters.accessToken as string);
+    }
+
+    async listChannels(accessToken: string): Promise<string[]> {
+        const addon = this.addonService.getProvider(
+            slackAppDefinition.name,
+        ) as SlackAppAddon;
+        if (!addon) {
+            throw new NotFoundError(`Could not find Slack integration`);
+        }
+
+        return addon.listChannels(accessToken as string);
     }
 }

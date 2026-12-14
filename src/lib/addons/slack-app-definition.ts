@@ -91,7 +91,7 @@ const slackAppDefinition: IAddonDefinition = {
             name: 'defaultChannels',
             displayName: 'Channels',
             description:
-                'A comma-separated list of channels to post the configured events to. These channels are always notified, regardless of the event type or the presence of a slack tag.',
+                'A list of channels to post the configured events to. These channels are always notified, regardless of the event type or the presence of a slack tag.',
             type: 'text',
             required: false,
             sensitive: false,

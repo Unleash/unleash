@@ -31,6 +31,12 @@ const createService = ({ enabled = true } = {}) => {
                         createdAt: new Date(now),
                     };
                 },
+                getAddonRaw: async () => {
+                    throw new NotFoundError();
+                },
+                getProvider: (name) => {
+                    throw new NotFoundError(`Could not find provider ${name}`);
+                },
             },
         },
         createTestConfig({

@@ -163,6 +163,13 @@ export default class AddonService {
         this.sensitiveParams = this.loadSensitiveParams(this.addonProviders);
     }
 
+    getProvider(name: string): Addon {
+        if (!this.addonProviders[name]) {
+            throw new NotFoundError(`Could not find provider ${name}`);
+        }
+        return this.addonProviders[name];
+    }
+
     registerEventHandler(): void {
         IEventTypes.forEach((eventName) => {
             const handler = this.handleEvent(eventName);
@@ -256,6 +263,14 @@ export default class AddonService {
             throw new NotFoundError();
         }
         return this.filterSensitiveFields(addonConfig);
+    }
+
+    async getAddonRaw(id: number): Promise<IAddon> {
+        const addonConfig = await this.addonStore.get(id);
+        if (addonConfig === undefined) {
+            throw new NotFoundError();
+        }
+        return addonConfig;
     }
 
     getProviderDefinitions(): IAddonDefinition[] {

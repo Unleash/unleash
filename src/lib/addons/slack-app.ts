@@ -273,6 +273,28 @@ export default class SlackAppAddon extends Addon {
         return messages.concat(this.getUniqueArray(otherErrors));
     }
 
+    async listChannels(accessToken: string): Promise<string[]> {
+        const client = this.clientProvider(accessToken);
+        const channels: string[] = [];
+        let cursor: string | undefined;
+        do {
+            const response = await client.conversations.list({
+                types: 'public_channel,private_channel',
+                exclude_archived: true,
+                limit: 200,
+                cursor,
+            });
+            for (const { name } of response.channels ?? []) {
+                if (name) {
+                    channels.push(name);
+                }
+            }
+            cursor = response.response_metadata?.next_cursor || undefined;
+        } while (cursor);
+
+        return channels.sort();
+    }
+
     parseError(error: Error | CodedError): string {
         if ('code' in error) {
             if (error.code === ErrorCode.PlatformError) {

@@ -5,6 +5,7 @@ import { IntegrationParameterTextField } from 'component/integrations/Integratio
 import { IntegrationParameterKeyValuePairs } from './IntegrationParameterKeyValuePairs.tsx';
 import { isKvpParam } from './KvpParameterUtils.ts';
 import { GithubAppNameRepoMap } from './GithubAppNameRepoMap.tsx';
+import { SlackAppChannelPicker } from './SlackAppChannelPicker.tsx';
 
 export interface IIntegrationParameterProps {
     parametersErrors: Record<string, string>;
@@ -17,6 +18,7 @@ export interface IIntegrationParameterProps {
 
 const customEditors: Record<string, FC<IIntegrationParameterProps>> = {
     'github:appNameRepoMap': GithubAppNameRepoMap,
+    'slack-app:defaultChannels': SlackAppChannelPicker,
 };
 
 const hiddenParameters: Record<string, (config: AddonSchema) => boolean> = {

@@ -209,6 +209,8 @@ export * from './session-keep-alive-schema.js';
 export * from './set-cors-schema.js';
 export * from './set-strategy-sort-order-schema.js';
 export * from './signup-data-schema.js';
+export * from './slack-app-channels-schema.js';
+export * from './slack-app-token-channels-schema.js';
 export * from './sort-order-schema.js';
 export * from './splash-request-schema.js';
 export * from './splash-response-schema.js';

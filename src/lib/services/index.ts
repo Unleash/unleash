@@ -132,6 +132,11 @@ import {
     createFakeInstanceStatsService,
     createInstanceStatsService,
 } from '../features/instance-stats/createInstanceStatsService.js';
+import {
+    createCdcService,
+    createFakeCdcService,
+} from '../features/cdc/createCdcService.js';
+import type { CdcService } from '../features/cdc/cdc-service.js';
 import { InactiveUsersService } from '../users/inactive/inactive-users-service.js';
 import {
     createFakeFrontendApiService,
@@ -532,6 +537,10 @@ export const createServices = (
         config.eventBus,
     );
 
+    const cdcService = db
+        ? createCdcService(db, config, configurationRevisionService, Date.now)
+        : createFakeCdcService(config, configurationRevisionService, Date.now);
+
     const eventAnnouncerService = new EventAnnouncerService(stores, config);
     const inactiveUsersService = new InactiveUsersService(stores, config, {
         userService,
@@ -677,6 +686,7 @@ export const createServices = (
         uiConfigService,
         resourceLimitsService,
         constraintValidator,
+        cdcService,
     };
 };
 
@@ -828,4 +838,5 @@ export interface IUnleashServices {
     uiConfigService: UiConfigService;
     resourceLimitsService: ResourceLimitsService;
     constraintValidator: IConstraintValidator;
+    cdcService: CdcService;
 }

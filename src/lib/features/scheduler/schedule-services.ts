@@ -42,6 +42,7 @@ export const scheduleServices = (
         transactionalApiTokenV2Service,
         transactionalFeatureToggleService,
         userSettingsService,
+        cdcService,
     } = services;
 
     schedulerService.schedule(
@@ -250,5 +251,10 @@ export const scheduleServices = (
         },
         minutesToMilliseconds(10),
         'deleteSystemCreatedTokensNotSeen',
+    );
+    schedulerService.schedule(
+        cdcService.tick.bind(cdcService),
+        secondsToMilliseconds(1),
+        'cdc',
     );
 };

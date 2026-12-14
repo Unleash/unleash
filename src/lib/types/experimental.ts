@@ -96,6 +96,7 @@ export type IFlagKey =
     | 'billingByProject'
     | 'dynamicConfiguration'
     | 'stripBodiesFromBodylessRequests'
+    | 'cdcEnabled'
     | keyof IFlagKeyOverrides;
 
 export type IFlags = Partial<{ [key in IFlagKey]: boolean | Variant }>;
@@ -436,6 +437,10 @@ const flags: IFlags = {
     ),
     stripBodiesFromBodylessRequests: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_STRIP_BODIES_FROM_BODYLESS_REQUESTS,
+        false,
+    ),
+    cdcEnabled: parseEnvVarBoolean(
+        process.env.UNLEASH_EXPERIMENTAL_CDC_ENABLED,
         false,
     ),
 };

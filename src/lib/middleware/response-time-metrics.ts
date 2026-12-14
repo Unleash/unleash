@@ -80,10 +80,15 @@ export function responseTimeMetrics(
             }
             pathname = pathname ?? collapse(reqPath);
 
-            // — derive appName (API-token requests only, feature‐flagged, capped) —
+            // — derive appName (feature‐flagged, capped) —
+            // Only requests authenticated with a token (API token, PAT or service account token). A session can
+            // send any Authorization header, and the UI's ?appName=IS:<name> token-list filter is not an app name.
             let appName: string | undefined;
             if (
-                user?.isAPI &&
+                ((user?.isAPI && 'type' in user) ||
+                    (user &&
+                        'accountToken' in user &&
+                        user.accountToken !== undefined)) &&
                 !flagResolver.isEnabled('responseTimeWithAppNameKillSwitch') &&
                 (instanceStatsService.getAppCountSnapshot('7d') ??
                     appNameReportingThreshold) < appNameReportingThreshold

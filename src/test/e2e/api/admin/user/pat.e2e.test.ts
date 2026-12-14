@@ -8,6 +8,7 @@ import type { IPatStore } from '../../../../../lib/features/pat/pat-store-type.j
 import { createPatService } from '../../../../../lib/features/pat/createPatService.js';
 import { createTestConfig } from '../../../../config/test-config.js';
 import { TEST_AUDIT_USER } from '../../../../../lib/types/index.js';
+import { REQUEST_TIME } from '../../../../../lib/metric-events.js';
 
 let app: IUnleashTest;
 let db: ITestDb;
@@ -371,15 +372,25 @@ test('should not fail creation of PAT when a description already exists for anot
 });
 
 test('should get user id 1', async () => {
+    const appNames: (string | undefined)[] = [];
+    const recordAppName = (data: { appName?: string }) =>
+        appNames.push(data.appName);
     await app.request.post('/logout').expect(302);
+    await app.services.instanceStatsService.getLabeledAppCounts();
+    app.config.eventBus.on(REQUEST_TIME, recordAppName);
+
     await app.request
         .get('/api/admin/user')
         .set('Authorization', firstSecret)
+        .set('unleash-appname', 'unleash-mcp')
         .expect(200)
         .expect((res) => {
             expect(res.body.user.email).toBe('user@getunleash.io');
             expect(res.body.user.id).toBe(1);
         });
+
+    app.config.eventBus.off(REQUEST_TIME, recordAppName);
+    expect(appNames).toEqual(['unleash-mcp']);
 });
 
 test('should be able to get projects', async () => {

@@ -7,6 +7,7 @@ import { vi } from 'vitest';
 import type { IFlagResolver } from '../server-impl.js';
 import EventEmitter from 'events';
 import type { RequestHandler } from 'express';
+import NoAuthUser from '../types/no-auth-user.js';
 
 const isDefined = async (timeInfo: any, limit = 10) => {
     let counter = 0;
@@ -218,7 +219,11 @@ describe('responseTimeMetrics new behavior', () => {
 describe('responseTimeMetrics app name', () => {
     const eventBus = new EventEmitter();
     const instanceStatsService = { getAppCountSnapshot: () => 0 };
-    const apiUser = { isAPI: true };
+    const apiTokenUser = { isAPI: true, type: 'backend' };
+    const apiTokenRequest = (appName: string) => ({
+        user: apiTokenUser,
+        headers: { 'x-unleash-appname': appName },
+    });
 
     afterEach(() => {
         eventBus.removeAllListeners();
@@ -226,7 +231,7 @@ describe('responseTimeMetrics app name', () => {
 
     const reportedAppName = (
         middleware: RequestHandler,
-        req: { user?: { isAPI: boolean }; headers: Record<string, string> },
+        req: { user?: object; headers: Record<string, string> },
     ): string | undefined => {
         let appName: string | undefined;
         eventBus.once(REQUEST_TIME, (data) => {
@@ -243,10 +248,7 @@ describe('responseTimeMetrics app name', () => {
 
     const reportAppNames = (middleware: RequestHandler, appNames: string[]) => {
         for (const appName of appNames) {
-            reportedAppName(middleware, {
-                user: apiUser,
-                headers: { 'x-unleash-appname': appName },
-            });
+            reportedAppName(middleware, apiTokenRequest(appName));
         }
     };
 
@@ -257,15 +259,27 @@ describe('responseTimeMetrics app name', () => {
             instanceStatsService,
         );
 
+        const appName = reportedAppName(middleware, apiTokenRequest('my-app'));
+
+        expect(appName).toBe('my-app');
+    });
+
+    test('reports the app name of requests made with a personal access token', () => {
+        const middleware = responseTimeMetrics(
+            eventBus,
+            flagResolver,
+            instanceStatsService,
+        );
+
         const appName = reportedAppName(middleware, {
-            user: apiUser,
+            user: { isAPI: false, accountToken: { id: 1, type: 'mcp' } },
             headers: { 'x-unleash-appname': 'my-app' },
         });
 
         expect(appName).toBe('my-app');
     });
 
-    test('does not report an app name for requests without an API token', () => {
+    test('does not report an app name for requests that are not signed in', () => {
         const middleware = responseTimeMetrics(
             eventBus,
             flagResolver,
@@ -279,7 +293,7 @@ describe('responseTimeMetrics app name', () => {
         expect(appName).toBeUndefined();
     });
 
-    test('shortens a long app name to 255 characters', () => {
+    test('does not report an app name for session requests, even with an authorization header', () => {
         const middleware = responseTimeMetrics(
             eventBus,
             flagResolver,
@@ -287,9 +301,39 @@ describe('responseTimeMetrics app name', () => {
         );
 
         const appName = reportedAppName(middleware, {
-            user: apiUser,
-            headers: { 'x-unleash-appname': 'a'.repeat(300) },
+            user: { isAPI: false, accountToken: undefined },
+            headers: { authorization: 'token', 'x-unleash-appname': 'my-app' },
         });
+
+        expect(appName).toBeUndefined();
+    });
+
+    test('does not report an app name when authentication is turned off', () => {
+        const middleware = responseTimeMetrics(
+            eventBus,
+            flagResolver,
+            instanceStatsService,
+        );
+
+        const appName = reportedAppName(middleware, {
+            user: new NoAuthUser(),
+            headers: { 'x-unleash-appname': 'my-app' },
+        });
+
+        expect(appName).toBeUndefined();
+    });
+
+    test('shortens a long app name to 255 characters', () => {
+        const middleware = responseTimeMetrics(
+            eventBus,
+            flagResolver,
+            instanceStatsService,
+        );
+
+        const appName = reportedAppName(
+            middleware,
+            apiTokenRequest('a'.repeat(300)),
+        );
 
         expect(appName).toBe('a'.repeat(255));
     });
@@ -305,14 +349,14 @@ describe('responseTimeMetrics app name', () => {
             Array.from({ length: 1000 }, (_, index) => `app-${index}`),
         );
 
-        const newAppName = reportedAppName(middleware, {
-            user: apiUser,
-            headers: { 'x-unleash-appname': 'app-1000' },
-        });
-        const knownAppName = reportedAppName(middleware, {
-            user: apiUser,
-            headers: { 'x-unleash-appname': 'app-0' },
-        });
+        const newAppName = reportedAppName(
+            middleware,
+            apiTokenRequest('app-1000'),
+        );
+        const knownAppName = reportedAppName(
+            middleware,
+            apiTokenRequest('app-0'),
+        );
 
         expect(newAppName).toBeUndefined();
         expect(knownAppName).toBe('app-0');

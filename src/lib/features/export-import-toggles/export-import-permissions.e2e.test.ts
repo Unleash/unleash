@@ -498,7 +498,7 @@ test('project member cannot overwrite variants of a feature in another project v
         } satisfies ImportTogglesSchema)
         .set('Content-Type', 'application/json');
 
-    expect(status).toBe(404);
+    expect(status).toBe(400);
 
     const targetedVariants = await featureToggleService.getVariantsForEnv(
         targetFeature,

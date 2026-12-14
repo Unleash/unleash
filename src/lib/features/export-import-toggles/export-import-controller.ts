@@ -104,7 +104,7 @@ class ExportImportController extends Controller {
                     requestBody: createRequestSchema('importTogglesSchema'),
                     responses: {
                         200: emptyResponse,
-                        ...getStandardResponses(404),
+                        ...getStandardResponses(400, 404),
                     },
                     summary: 'Import feature flags',
                     description: `[Import feature flags](https://docs.getunleash.io/concepts/import-export#import-feature-flags) into a specific project and environment.`,

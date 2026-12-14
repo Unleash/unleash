@@ -103,7 +103,7 @@ export const exportResultSchema = {
                             weightType: 'variable',
                         },
                     ],
-                    name: 'variant-testing',
+                    name: 'my-feature',
                 },
             ],
             items: {

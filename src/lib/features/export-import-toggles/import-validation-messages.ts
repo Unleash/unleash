@@ -16,6 +16,7 @@ export interface IErrorsParams {
     featureLimitResult: ProjectFeaturesLimit;
     segments: string[];
     dependencies: string[];
+    featuresMissingFromImport: string[];
 }
 
 export interface IWarningParams {
@@ -50,6 +51,7 @@ export class ImportValidationMessages {
         featureLimitResult,
         segments,
         dependencies,
+        featuresMissingFromImport,
     }: IErrorsParams): ImportTogglesValidateItemSchema[] {
         const errors: ImportTogglesValidateItemSchema[] = [];
 
@@ -123,6 +125,14 @@ export class ImportValidationMessages {
                 message:
                     'We detected the following dependencies that need to be created first:',
                 affectedItems: dependencies,
+            });
+        }
+
+        if (featuresMissingFromImport.length > 0) {
+            errors.push({
+                message:
+                    'We detected data for the following features that are not part of the import:',
+                affectedItems: featuresMissingFromImport,
             });
         }
 

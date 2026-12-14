@@ -10,6 +10,7 @@ export interface IImportTogglesStore {
     deleteStrategiesForFeatures(
         featureNames: string[],
         environment: string,
+        project: string,
     ): Promise<WithRequired<IStrategyConfig, 'featureName'>[]>;
 
     getArchivedFeatures(featureNames: string[]): Promise<string[]>;
@@ -29,8 +30,8 @@ export interface IImportTogglesStore {
         project: string,
     ): Promise<ProjectFeaturesLimit>;
 
-    deleteTagsForFeatures(features: string[]): Promise<void>;
-    deleteLinksForFeatures(features: string[]): Promise<void>;
+    deleteTagsForFeatures(features: string[], project: string): Promise<void>;
+    deleteLinksForFeatures(features: string[], project: string): Promise<void>;
 
     strategiesExistForFeatures(
         featureNames: string[],

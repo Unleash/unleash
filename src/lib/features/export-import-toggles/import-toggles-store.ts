@@ -34,10 +34,14 @@ export class ImportTogglesStore implements IImportTogglesStore {
     async deleteStrategiesForFeatures(
         featureNames: string[],
         environment: string,
+        project: string,
     ): Promise<WithRequired<IStrategyConfig, 'featureName'>[]> {
         return this.db(T.featureStrategies)
             .where({ environment })
-            .whereIn('feature_name', featureNames)
+            .whereIn(
+                'feature_name',
+                this.featuresInProject(featureNames, project),
+            )
             .whereNull('milestone_id')
             .del()
             .returning([
@@ -135,11 +139,28 @@ export class ImportTogglesStore implements IImportTogglesStore {
         };
     }
 
-    async deleteTagsForFeatures(features: string[]): Promise<void> {
-        return this.db(T.featureTag).whereIn('feature_name', features).del();
+    async deleteTagsForFeatures(
+        features: string[],
+        project: string,
+    ): Promise<void> {
+        return this.db(T.featureTag)
+            .whereIn('feature_name', this.featuresInProject(features, project))
+            .del();
     }
 
-    async deleteLinksForFeatures(features: string[]): Promise<void> {
-        return this.db(T.links).whereIn('feature_name', features).del();
+    async deleteLinksForFeatures(
+        features: string[],
+        project: string,
+    ): Promise<void> {
+        return this.db(T.links)
+            .whereIn('feature_name', this.featuresInProject(features, project))
+            .del();
+    }
+
+    private featuresInProject(features: string[], project: string) {
+        return this.db(T.features)
+            .select('name')
+            .whereIn('name', features)
+            .andWhere({ project });
     }
 }

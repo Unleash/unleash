@@ -653,6 +653,96 @@ test('returns all project features', async () => {
     expect(otherProject.features).toHaveLength(0);
 });
 
+test('an exported project re-exports unchanged after every import into another project', async () => {
+    const targetProject = 'restored_project';
+    await createProjects([DEFAULT_PROJECT, targetProject]);
+    const segment = await createSegment({
+        name: 'exported-segment',
+        constraints: [],
+    });
+    const strategy = {
+        name: 'default',
+        parameters: {
+            rollout: '100',
+            stickiness: 'default',
+        },
+        constraints: [
+            {
+                contextName: 'appName',
+                values: ['test'],
+                operator: 'IN' as const,
+            },
+        ],
+        segments: [segment.id],
+    };
+    await createFlag(
+        {
+            name: defaultFeatureName,
+            description: 'the #1 feature',
+        },
+        strategy,
+        ['tag1'],
+    );
+    await createFlag({ name: 'second_feature' }, strategy);
+    await createVariants(defaultFeatureName, [
+        {
+            name: 'variantA',
+            weight: 1000,
+            weightType: 'variable',
+            stickiness: 'default',
+        },
+    ]);
+    await app.enableFeature(defaultFeatureName, DEFAULT_ENV);
+    await app.addDependency(defaultFeatureName, 'second_feature');
+    await addLink(defaultFeatureName, {
+        url: 'http://example1.com',
+        title: 'link title 1',
+    });
+    const exportProject = async (project: string) => {
+        const { body } = await app.request
+            .post('/api/admin/features-batch/export')
+            .send({ environment: DEFAULT_ENV, project })
+            .set('Content-Type', 'application/json')
+            .expect(200);
+        return body;
+    };
+
+    const exported = await exportProject(DEFAULT_PROJECT);
+    await toggleStore.deleteAll();
+    const importExported = () =>
+        app.importToggles({
+            data: exported,
+            project: targetProject,
+            environment: DEFAULT_ENV,
+        });
+    const expectedReExport = {
+        ...exported,
+        features: exported.features.map((feature) => ({
+            ...feature,
+            project: targetProject,
+        })),
+        featureStrategies: exported.featureStrategies.map(
+            (featureStrategy) => ({
+                ...featureStrategy,
+                id: expect.any(String),
+            }),
+        ),
+        links: exported.links.map((featureLinks) => ({
+            ...featureLinks,
+            links: featureLinks.links.map((link) => ({
+                ...link,
+                id: expect.any(String),
+            })),
+        })),
+    };
+
+    await importExported();
+    expect(await exportProject(targetProject)).toEqual(expectedReExport);
+
+    await importExported();
+    expect(await exportProject(targetProject)).toEqual(expectedReExport);
+});
+
 const variants: VariantsSchema = [
     {
         name: 'variantA',
@@ -1158,6 +1248,193 @@ test('reject import with duplicate features', async () => {
     );
 });
 
+test('reject import with links for features outside the import', async () => {
+    await createProjects([DEFAULT_PROJECT, 'other_project']);
+    await createFlag(
+        { name: 'other_feature' },
+        defaultStrategy,
+        [],
+        'other_project',
+    );
+    await app.services.transactionalFeatureLinkService.createLink(
+        'other_project',
+        { featureName: 'other_feature', url: 'http://example.com' },
+        TEST_AUDIT_USER,
+    );
+    const importPayload: ImportTogglesSchema = {
+        ...defaultImportPayload,
+        data: {
+            ...defaultImportPayload.data,
+            links: [{ feature: 'other_feature', links: [] }],
+        },
+    };
+
+    const { body } = await app.importToggles(importPayload, 400);
+
+    expect(body.details[0].message).toMatch(/\bother_feature\b/);
+    expect(await featureLinkStore.getAll()).toMatchObject([
+        { featureName: 'other_feature', url: 'http://example.com' },
+    ]);
+});
+
+test('deleting import data leaves features in other projects untouched', async () => {
+    await createProjects([DEFAULT_PROJECT, 'other_project']);
+    await createFlag(
+        { name: 'other_feature' },
+        defaultStrategy,
+        ['original'],
+        'other_project',
+    );
+    await app.services.transactionalFeatureLinkService.createLink(
+        'other_project',
+        { featureName: 'other_feature', url: 'http://example.com' },
+        TEST_AUDIT_USER,
+    );
+
+    await db.stores.importTogglesStore.deleteStrategiesForFeatures(
+        ['other_feature'],
+        DEFAULT_ENV,
+        DEFAULT_PROJECT,
+    );
+    await db.stores.importTogglesStore.deleteTagsForFeatures(
+        ['other_feature'],
+        DEFAULT_PROJECT,
+    );
+    await db.stores.importTogglesStore.deleteLinksForFeatures(
+        ['other_feature'],
+        DEFAULT_PROJECT,
+    );
+
+    expect(
+        await db.stores.featureStrategiesStore.getStrategiesForFeatureEnv(
+            'other_project',
+            'other_feature',
+            DEFAULT_ENV,
+        ),
+    ).toMatchObject([{ strategyName: defaultStrategy.name }]);
+    const { body: otherTags } = await getTags('other_feature');
+    expect(otherTags.tags).toMatchObject([
+        { type: 'simple', value: 'original' },
+    ]);
+    expect(await featureLinkStore.getAll()).toMatchObject([
+        { featureName: 'other_feature' },
+    ]);
+});
+
+test("deleting strategies for an import goes by the flag's project, not the strategy's", async () => {
+    await createProjects([DEFAULT_PROJECT, 'other_project']);
+    await createFlag(
+        { name: 'other_feature' },
+        defaultStrategy,
+        [],
+        'other_project',
+    );
+    const otherStrategies = () =>
+        db.rawDatabase('feature_strategies').where({
+            feature_name: 'other_feature',
+        });
+    await otherStrategies().update({ project_name: DEFAULT_PROJECT });
+
+    await db.stores.importTogglesStore.deleteStrategiesForFeatures(
+        ['other_feature'],
+        DEFAULT_ENV,
+        DEFAULT_PROJECT,
+    );
+
+    expect(await otherStrategies()).toMatchObject([
+        { strategy_name: defaultStrategy.name },
+    ]);
+});
+
+test('reject import with tags for features outside the import', async () => {
+    await createProjects([DEFAULT_PROJECT, 'other_project']);
+    await createFlag(
+        { name: 'other_feature' },
+        defaultStrategy,
+        ['original'],
+        'other_project',
+    );
+    const importPayload: ImportTogglesSchema = {
+        ...defaultImportPayload,
+        data: {
+            ...defaultImportPayload.data,
+            featureTags: [
+                ...tags,
+                {
+                    featureName: 'other_feature',
+                    tagType: 'simple',
+                    tagValue: 'injected',
+                },
+            ],
+        },
+    };
+
+    const { body } = await app.importToggles(importPayload, 400);
+    expect(body.details[0].message).toMatch(/\bother_feature\b/);
+    const { body: otherTags } = await getTags('other_feature');
+    expect(otherTags.tags).toMatchObject([
+        { type: 'simple', value: 'original' },
+    ]);
+});
+
+test.each<[string, Partial<ImportTogglesSchema['data']>]>([
+    [
+        'strategies',
+        {
+            featureStrategies: [
+                { ...exportedStrategy, featureName: 'other_feature' },
+            ],
+        },
+    ],
+    [
+        'environment status',
+        {
+            featureEnvironments: [
+                {
+                    name: 'other_feature',
+                    featureName: defaultFeatureName,
+                    enabled: false,
+                },
+            ],
+        },
+    ],
+    [
+        'environment variants',
+        {
+            featureEnvironments: [
+                {
+                    name: defaultFeatureName,
+                    featureName: 'other_feature',
+                    enabled: true,
+                    variants,
+                },
+            ],
+        },
+    ],
+    [
+        'dependencies',
+        {
+            dependencies: [
+                {
+                    feature: 'other_feature',
+                    dependencies: [{ feature: defaultFeatureName }],
+                },
+            ],
+        },
+    ],
+])('reject import with %s for features outside the import', async (_, data) => {
+    await createProjects();
+    await createFlag({ name: 'other_feature' }, defaultStrategy);
+    const importPayload: ImportTogglesSchema = {
+        ...defaultImportPayload,
+        data: { ...defaultImportPayload.data, ...data },
+    };
+
+    const { body } = await app.importToggles(importPayload, 400);
+
+    expect(body.details[0].message).toMatch(/\bother_feature\b/);
+});
+
 test('validate import data', async () => {
     const featureLimit = 1;
     await createProjects([DEFAULT_PROJECT], featureLimit);
@@ -1262,6 +1539,11 @@ test('validate import data', async () => {
                 message:
                     'We detected the following dependencies that need to be created first:',
             },
+            {
+                message:
+                    'We detected data for the following features that are not part of the import:',
+                affectedItems: ['childFeature'],
+            },
         ],
         warnings: [
             {
@@ -1294,8 +1576,9 @@ test('should create new context', async () => {
     expect(body).toMatchObject(context);
 });
 
-test('should not import archived features tags', async () => {
+test('should not import data of archived features', async () => {
     await createProjects();
+    await app.createFeature('parent');
     await app.importToggles(defaultImportPayload);
 
     await app.archiveFeature(defaultFeatureName);
@@ -1311,6 +1594,18 @@ test('should not import archived features tags', async () => {
                     tagValue: 'tag2',
                 },
             ],
+            links: [
+                {
+                    feature: defaultFeatureName,
+                    links: [{ url: 'http://example.com' }],
+                },
+            ],
+            dependencies: [
+                {
+                    feature: defaultFeatureName,
+                    dependencies: [{ feature: 'parent' }],
+                },
+            ],
         },
     });
     await unArchiveFeature(defaultFeatureName);
@@ -1319,6 +1614,7 @@ test('should not import archived features tags', async () => {
     expect(importedTags).toMatchObject({
         tags: resultTags,
     });
+    expect(await featureLinkStore.getAll()).toEqual([]);
 });
 
 test('should not import archived parent', async () => {
@@ -1418,6 +1714,9 @@ test(`should give errors with flag names if the flags don't match the project pa
                         type: 'release',
                     },
                 ],
+                featureStrategies: [],
+                featureEnvironments: [],
+                featureTags: [],
             },
         },
         400,

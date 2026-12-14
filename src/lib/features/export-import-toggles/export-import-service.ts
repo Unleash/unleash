@@ -91,6 +91,8 @@ export type IExportService = {
     ): Promise<ExportResultSchema>;
 };
 
+type ImportData = ImportTogglesSchema['data'];
+
 export default class ExportImportService
     implements IExportService, IImportService
 {
@@ -235,6 +237,7 @@ export default class ExportImportService
             featureLimitResult,
             unsupportedSegments,
             unsupportedDependencies,
+            featuresMissingFromImport,
         ] = await Promise.all([
             this.getUnsupportedStrategies(dto),
             this.getUsedCustomStrategies(dto),
@@ -252,6 +255,7 @@ export default class ExportImportService
             this.getFeatureLimit(dto),
             this.getUnsupportedSegments(dto),
             this.getMissingDependencies(dto),
+            this.getFeaturesMissingFromImport(dto),
         ]);
 
         const errors = ImportValidationMessages.compileErrors({
@@ -264,6 +268,7 @@ export default class ExportImportService
             featureLimitResult,
             segments: unsupportedSegments,
             dependencies: unsupportedDependencies,
+            featuresMissingFromImport,
         });
         const warnings = ImportValidationMessages.compileWarnings({
             archivedFeatures,
@@ -292,6 +297,7 @@ export default class ExportImportService
             this.verifyContextFields(dto),
             this.importPermissionsService.verifyPermissions(dto, user, mode),
             this.verifyFeatures(dto),
+            this.verifyFeaturesMissingFromImport(dto),
             this.verifySegments(dto),
             this.verifyDependencies(dto),
         ]);
@@ -302,6 +308,7 @@ export default class ExportImportService
             this.verifyStrategies(dto),
             this.verifyContextFields(dto),
             this.verifyFeatures(dto),
+            this.verifyFeaturesMissingFromImport(dto),
             this.verifySegments(dto),
             this.verifyDependencies(dto),
         ]);
@@ -378,6 +385,7 @@ export default class ExportImportService
     private async importLinks(dto: ImportTogglesSchema, auditUser: IAuditUser) {
         await this.importTogglesStore.deleteLinksForFeatures(
             (dto.data.links ?? []).map((featureLink) => featureLink.feature),
+            dto.project,
         );
 
         const links = dto.data.links || [];
@@ -479,6 +487,7 @@ export default class ExportImportService
             await this.importTogglesStore.deleteStrategiesForFeatures(
                 dto.data.features.map((feature) => feature.name),
                 dto.environment,
+                dto.project,
             );
         await this.eventService.storeEventsOrThrow(
             strategies.map(
@@ -497,6 +506,7 @@ export default class ExportImportService
     private async importTags(dto: ImportTogglesSchema, auditUser: IAuditUser) {
         await this.importTogglesStore.deleteTagsForFeatures(
             dto.data.features.map((feature) => feature.name),
+            dto.project,
         );
 
         const featureTags = dto.data.featureTags || [];
@@ -702,6 +712,18 @@ export default class ExportImportService
         }
     }
 
+    private async verifyFeaturesMissingFromImport(dto: ImportTogglesSchema) {
+        const featuresMissingFromImport =
+            this.getFeaturesMissingFromImport(dto);
+        if (featuresMissingFromImport.length > 0) {
+            throw new BadDataError(
+                `Everything in an import must belong to a feature in the import. These features are not in the import: ${featuresMissingFromImport.join(
+                    ', ',
+                )}`,
+            );
+        }
+    }
+
     private async cleanData(dto: ImportTogglesSchema) {
         const removedFeaturesDto = await this.removeArchivedFeatures(dto);
         return this.remapSegments(removedFeaturesDto);
@@ -739,35 +761,44 @@ export default class ExportImportService
         dto: ImportTogglesSchema,
     ): Promise<ImportTogglesSchema> {
         const archivedFeatures = await this.getArchivedFeatures(dto);
-        const featureTags =
+        const tagsOfLiveFeatures =
             dto.data.featureTags?.filter(
                 (tag) => !archivedFeatures.includes(tag.featureName),
             ) || [];
-        return {
-            ...dto,
-            data: {
-                ...dto.data,
-                features: dto.data.features.filter(
-                    (feature) => !archivedFeatures.includes(feature.name),
-                ),
-                featureEnvironments: dto.data.featureEnvironments?.filter(
+        const data: Required<ImportData> = {
+            features: dto.data.features.filter(
+                (feature) => !archivedFeatures.includes(feature.name),
+            ),
+            featureEnvironments:
+                dto.data.featureEnvironments?.filter(
                     (environment) =>
                         environment.featureName &&
                         !archivedFeatures.includes(environment.featureName),
-                ),
-                featureStrategies: dto.data.featureStrategies.filter(
-                    (strategy) =>
-                        strategy.featureName &&
-                        !archivedFeatures.includes(strategy.featureName),
-                ),
-                featureTags,
-                tagTypes: dto.data.tagTypes?.filter((tagType) =>
-                    featureTags
-                        .map((tag) => tag.tagType)
-                        .includes(tagType.name),
-                ),
-            },
+                ) || [],
+            featureStrategies: dto.data.featureStrategies.filter(
+                (strategy) =>
+                    strategy.featureName &&
+                    !archivedFeatures.includes(strategy.featureName),
+            ),
+            featureTags: tagsOfLiveFeatures,
+            links:
+                dto.data.links?.filter(
+                    (link) => !archivedFeatures.includes(link.feature),
+                ) || [],
+            dependencies:
+                dto.data.dependencies?.filter(
+                    (dependency) =>
+                        !archivedFeatures.includes(dependency.feature),
+                ) || [],
+            tagTypes: (dto.data.tagTypes ?? []).filter((tagType) =>
+                tagsOfLiveFeatures
+                    .map((tag) => tag.tagType)
+                    .includes(tagType.name),
+            ),
+            contextFields: dto.data.contextFields || [],
+            segments: dto.data.segments || [],
         };
+        return { ...dto, data };
     }
 
     private async verifyStrategies(dto: ImportTogglesSchema) {
@@ -885,6 +916,38 @@ export default class ExportImportService
         return this.importTogglesStore.getFeaturesInProject(
             dto.data.features.map((feature) => feature.name),
             dto.project,
+        );
+    }
+
+    private getFeaturesMissingFromImport(dto: ImportTogglesSchema) {
+        const importedFeatures = dto.data.features.map(
+            (feature) => feature.name,
+        );
+        const {
+            featureStrategies,
+            featureEnvironments = [],
+            featureTags = [],
+            links = [],
+            dependencies = [],
+        } = dto.data;
+        const referencedFeatures: Record<keyof ImportData, string[]> = {
+            features: [],
+            featureStrategies: featureStrategies.flatMap(({ featureName }) =>
+                featureName ? [featureName] : [],
+            ),
+            featureEnvironments: featureEnvironments.flatMap(
+                ({ name, featureName }) =>
+                    featureName ? [name, featureName] : [name],
+            ),
+            featureTags: featureTags.map(({ featureName }) => featureName),
+            links: links.map(({ feature }) => feature),
+            dependencies: dependencies.map(({ feature }) => feature),
+            contextFields: [],
+            segments: [],
+            tagTypes: [],
+        };
+        return [...new Set(Object.values(referencedFeatures).flat())].filter(
+            (feature) => !importedFeatures.includes(feature),
         );
     }
 

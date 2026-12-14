@@ -15,7 +15,7 @@ export interface DynamicConfigEnvironmentSchema {
     /** The complete value served when no override matches. An object or an array, as the JSON Schema of the configuration requires. */
     value: DynamicConfigEnvironmentSchemaValue;
     /**
-     * The version of the value and overrides in this environment. An environment starts at version 1 when the configuration is created.
+     * The version of the value and overrides in this environment. An environment starts at version 1 when it first gets a value.
      * @minimum 1
      */
     version: number;

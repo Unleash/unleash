@@ -35,6 +35,7 @@ import {
 } from './logger.js';
 import { defaultCustomAuthDenyAll } from './default-custom-auth-deny-all.js';
 import { formatBaseUri } from './util/format-base-uri.js';
+import { assertSelfHostedFontsPath } from './util/self-hosted-fonts.js';
 import {
     hoursToMilliseconds,
     minutesToMilliseconds,
@@ -630,6 +631,21 @@ export function createConfig(options: IUnleashOptions): IUnleashConfig {
         defaultServerOption,
         formatServerOptions(options.server) || {},
     ]);
+
+    // The option wins over the environment variable, and `undefined` counts as
+    // not set. An empty variable counts as set, so it is checked and rejected.
+    // This runs before any database connection is made.
+    const selfHostedFontsOption = options.server?.selfHostedFontsPath;
+    const selfHostedFontsSetting =
+        selfHostedFontsOption !== undefined
+            ? 'server.selfHostedFontsPath'
+            : 'SELF_HOSTED_FONTS_PATH';
+    server.selfHostedFontsPath =
+        selfHostedFontsOption ?? process.env.SELF_HOSTED_FONTS_PATH;
+    assertSelfHostedFontsPath(
+        server.selfHostedFontsPath,
+        selfHostedFontsSetting,
+    );
 
     const versionCheck: IVersionOption = mergeAll([
         defaultVersionOption,

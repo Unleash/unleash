@@ -775,6 +775,39 @@ test('starts the main content at the breadcrumbs', () => {
     expect(isBefore(startOfMainContent, breadcrumbsNavigation)).toBe(true);
 });
 
+test('shows the edition, build and instance ID below the page content', async () => {
+    testServerRoute(server, '/api/admin/ui-config', {
+        name: 'Unleash',
+        environment: 'Enterprise',
+        versionInfo: {
+            current: { enterprise: '7.4.0+8674.de86c36' },
+            instanceId: '902e2e68-ab1d-4e35-9cd0-896618db603d',
+        },
+    });
+    render(<AppShell>content</AppShell>);
+
+    const footer = screen.getByRole('contentinfo');
+    await waitFor(() =>
+        expect(footer).toHaveTextContent(
+            'Unleash Enterprise build 8674.de86c36 · 902e2e68-ab1d-4e35-9cd0-896618db603d',
+        ),
+    );
+    expect(isBefore(screen.getByRole('main'), footer)).toBe(true);
+});
+
+test('shows the version when the instance has no build number or instance ID', async () => {
+    testServerRoute(server, '/api/admin/ui-config', {
+        versionInfo: { current: { oss: '7.4.0' } },
+    });
+    render(<AppShell>content</AppShell>);
+
+    await waitFor(() =>
+        expect(screen.getByRole('contentinfo')).toHaveTextContent(
+            /^Unleash 7\.4\.0$/,
+        ),
+    );
+});
+
 const mainNavigation = () => screen.queryByRole('navigation', { name: 'Main' });
 
 const openNavigationDrawer = async (route?: string) => {

@@ -13,7 +13,7 @@ import QueryStatsOutlinedIcon from '@mui/icons-material/QueryStatsOutlined';
 import { ChangeRequestIcon } from 'component/common/ChangeRequestIcon/ChangeRequestIcon';
 import { Badge } from 'component/common/Badge/Badge';
 import { useLocalStorageState } from 'hooks/useLocalStorageState';
-import { TOP_ROW_HEIGHT } from '../topRowHeight.ts';
+import { TOP_ROW_HEIGHT } from '../appShellStyles.ts';
 import { useHiddenScrollContent } from './useHiddenScrollContent.ts';
 import {
     ConfigureWorkspaceNavigation,

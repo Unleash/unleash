@@ -15,6 +15,8 @@ import { DesktopSidebar } from './DesktopSidebar.tsx';
 import { SidebarContent } from './sidebar/SidebarContent.tsx';
 import { PageHeaderRow } from './header/PageHeaderRow.tsx';
 import { SwitchBackPopup } from './SwitchBackPopup.tsx';
+import { BuildInfo } from './BuildInfo.tsx';
+import { CONTENT_MAX_WIDTH } from './appShellStyles.ts';
 
 const LazySearchDocsChat = lazy(() =>
     import('component/menu/Header/SearchDocs/SearchDocs.tsx').then(
@@ -40,16 +42,16 @@ const StyledMainColumn = styled('div')({
 const StyledContent = styled('main')(({ theme }) => ({
     flex: 1,
     width: '100%',
-    maxWidth: 1512,
+    maxWidth: CONTENT_MAX_WIDTH,
     margin: '0 auto',
-    padding: theme.spacing(0, 3, 6),
+    padding: theme.spacing(0, 3, 3),
     // Pages use high z-indexes (e.g. theme.zIndex.sticky) for sticky headers.
     // Isolating the <main> element into its own stacking context keeps those
     // z-indexes inside the page content, so modals and drawers rendered at the
     // end of the body still paint above the sticky headers.
     isolation: 'isolate',
     [theme.breakpoints.down('md')]: {
-        padding: theme.spacing(0, 2, 6),
+        padding: theme.spacing(0, 2, 3),
     },
 }));
 
@@ -121,6 +123,7 @@ export const AppShell: FC<{ children: ReactNode }> = ({ children }) => {
                                 />
                                 {children}
                             </StyledContent>
+                            <BuildInfo />
                         </StyledMainColumn>
                     </StyledRoot>
                     <FloatingOnboardingChecklistVisibilityGate />

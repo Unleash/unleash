@@ -9,9 +9,7 @@ exports[`renders correctly with empty version 1`] = `
       <h2
         class="mui-rbwvza"
       >
-        Unleash
-         
-        test
+        Unleash test
          
       </h2>
       <br />
@@ -39,9 +37,7 @@ exports[`renders correctly with ui-config 1`] = `
       <h2
         class="mui-rbwvza"
       >
-        Unleash
-         
-        test
+        Unleash test
          
         1.1.0
       </h2>
@@ -71,7 +67,6 @@ exports[`renders correctly with versionInfo 1`] = `
         class="mui-rbwvza"
       >
         Unleash
-         
          
         1.2.3
       </h2>
@@ -106,7 +101,6 @@ exports[`renders correctly without uiConfig 1`] = `
         class="mui-rbwvza"
       >
         Unleash
-         
          
         1.1.0
       </h2>

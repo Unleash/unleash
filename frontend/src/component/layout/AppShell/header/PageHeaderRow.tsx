@@ -2,7 +2,7 @@ import { type FC, useState } from 'react';
 import { IconButton, styled } from '@mui/material';
 import MenuIcon from '@mui/icons-material/Menu';
 import { NavigationMenuHint } from 'component/layout/NavigationMenuHint/NavigationMenuHint';
-import { TOP_ROW_HEIGHT } from '../topRowHeight.ts';
+import { TOP_ROW_HEIGHT } from '../appShellStyles.ts';
 import { PageBreadcrumbs } from './PageBreadcrumbs.tsx';
 
 const StyledRow = styled('div')(({ theme }) => ({

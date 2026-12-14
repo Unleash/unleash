@@ -2,9 +2,10 @@ import type { ReactElement } from 'react';
 import { ConditionallyRender } from 'component/common/ConditionallyRender/ConditionallyRender';
 import {
     formatCurrentVersion,
+    formatEdition,
     formatUpdateNotification,
     type IPartialUiConfig,
-} from './apidetails.helpers';
+} from 'utils/formatVersion';
 import { FooterTitle } from 'component/menu/Footer/FooterTitle';
 
 interface IApiDetailsProps {
@@ -13,8 +14,7 @@ interface IApiDetailsProps {
 
 export const ApiDetails = (props: IApiDetailsProps): ReactElement => {
     const instanceId = props.uiConfig.versionInfo?.instanceId;
-    const { name, version, buildNumber } = formatCurrentVersion(props.uiConfig);
-    const { environment, billing } = props.uiConfig;
+    const { version, buildNumber } = formatCurrentVersion(props.uiConfig);
     const updateNotification = formatUpdateNotification(props.uiConfig);
 
     const displayVersion = buildNumber ? (
@@ -25,9 +25,7 @@ export const ApiDetails = (props: IApiDetailsProps): ReactElement => {
     return (
         <section title='API details'>
             <FooterTitle>
-                {name} {environment ? environment : ''}
-                {billing === 'pay-as-you-go' ? ' Pay-as-You-Go' : ''}{' '}
-                {displayVersion}
+                {formatEdition(props.uiConfig)} {displayVersion}
             </FooterTitle>
             <ConditionallyRender
                 condition={Boolean(updateNotification)}

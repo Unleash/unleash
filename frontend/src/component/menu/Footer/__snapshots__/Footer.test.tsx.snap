@@ -21,7 +21,7 @@ exports[`should render DrawerMenu 1`] = `
             <h2
               class="mui-rbwvza"
             >
-              Unleash  7.3.0
+              Unleash 7.3.0
             </h2>
             <br />
             <small>
@@ -522,7 +522,7 @@ exports[`should render DrawerMenu with "features" selected 1`] = `
             <h2
               class="mui-rbwvza"
             >
-              Unleash  7.3.0
+              Unleash 7.3.0
             </h2>
             <br />
             <small>

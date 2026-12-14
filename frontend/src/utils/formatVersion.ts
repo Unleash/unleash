@@ -11,7 +11,7 @@ export interface IPartialUiConfig {
 
 export const formatCurrentVersion = (
     uiConfig: IPartialUiConfig,
-): { name: string; version: string; buildNumber?: string } => {
+): { version: string; buildNumber?: string } => {
     const current = uiConfig.versionInfo?.current;
     const [version, buildNumber] = (
         current?.enterprise ||
@@ -19,12 +19,17 @@ export const formatCurrentVersion = (
         uiConfig.version ||
         ''
     ).split('+');
-    return {
-        name: uiConfig.name,
-        version,
-        buildNumber,
-    };
+    return { version, buildNumber };
 };
+
+export const formatEdition = (uiConfig: IPartialUiConfig): string =>
+    [
+        uiConfig.name,
+        uiConfig.environment,
+        uiConfig.billing === 'pay-as-you-go' ? 'Pay-as-You-Go' : undefined,
+    ]
+        .filter(Boolean)
+        .join(' ');
 
 export const formatUpdateNotification = (
     uiConfig: IPartialUiConfig,

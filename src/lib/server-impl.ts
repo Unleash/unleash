@@ -233,6 +233,10 @@ import {
 } from './features/feature-toggle/default-strategy.js';
 import { getDbConfig } from '../test/e2e/helpers/database-config.js';
 import { testDbPrefix } from '../test/e2e/helpers/database-init.js';
+import {
+    createTestDbName,
+    dropAbandonedTestDbs,
+} from '../test/e2e/helpers/test-db-cleanup.js';
 import type { RequestHandler } from 'express';
 import { UPDATE_REVISION } from './features/feature-toggle/configuration-revision-service.js';
 import type {
@@ -518,6 +522,8 @@ export {
     resetDb,
     getDbConfig,
     testDbPrefix,
+    createTestDbName,
+    dropAbandonedTestDbs,
     Controller,
     LogLevel,
     withRollbackTransaction,

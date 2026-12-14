@@ -3,8 +3,14 @@ const { Client } = postgresPkg;
 import { migrateDb } from './migrator.js';
 import { getDbConfig } from './test/e2e/helpers/database-config.js';
 import { testDbPrefix } from './test/e2e/helpers/database-init.js';
+import {
+    createTestDbName,
+    dropAbandonedTestDbs,
+} from './test/e2e/helpers/test-db-cleanup.js';
 import type { IUnleashConfig } from './lib/types/option.js';
 import { installPromLastWins } from './test/prom-last-wins.js';
+
+const legacyTemplateDbName = 'unleash_template_db';
 
 let initializationPromise: Promise<void> | null = null;
 
@@ -21,14 +27,9 @@ const initializeTemplateDb = (db: IUnleashConfig['db']): Promise<void> => {
             const client = new Client(db);
             await client.connect();
             console.log(`Initializing template database ${testDBTemplateName}`);
-            // first clean up databases from previous runs
-            const result = await client.query(
-                `select datname from pg_database where datname like '${testDbPrefix}%';`,
-            );
-            await Promise.all(
-                result.rows.map((row) => {
-                    return client.query(`DROP DATABASE ${row.datname}`);
-                }),
+            await dropAbandonedTestDbs(client, testDbPrefix);
+            await client.query(
+                `DROP DATABASE IF EXISTS ${legacyTemplateDbName}`,
             );
             await client.query(`DROP DATABASE IF EXISTS ${testDBTemplateName}`);
             await client.query(`CREATE DATABASE ${testDBTemplateName}`);
@@ -47,6 +48,9 @@ export default async function globalSetup() {
     // its imports re-execute app modules that register prom-client metrics.
     installPromLastWins();
     process.env.TZ = 'UTC';
-    process.env.TEST_DB_TEMPLATE_NAME = 'unleash_template_db';
+    process.env.TEST_DB_TEMPLATE_NAME = createTestDbName(
+        testDbPrefix,
+        'template',
+    );
     await initializeTemplateDb(getDbConfig());
 }

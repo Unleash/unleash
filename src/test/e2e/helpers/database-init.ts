@@ -14,6 +14,7 @@ import postgresPkg from 'pg';
 const { Client } = postgresPkg;
 import type { Knex } from 'knex';
 import { randomUUID } from 'crypto';
+import { createTestDbName } from './test-db-cleanup.js';
 
 // require('db-migrate-shared').log.silence(false);
 
@@ -39,7 +40,10 @@ export default async function init(
     getLogger: LogProvider = noLoggerProvider,
     configOverride: Partial<IUnleashOptions & DBTestOptions> = {},
 ): Promise<ITestDb> {
-    const testDbName = `${testDbPrefix}${randomUUID().replace(/-/g, '')}`;
+    const testDbName = createTestDbName(
+        testDbPrefix,
+        randomUUID().replace(/-/g, ''),
+    );
     const testDBTemplateName = process.env.TEST_DB_TEMPLATE_NAME;
     const config = createTestConfig({
         db: {

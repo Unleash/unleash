@@ -8,11 +8,16 @@ import {
     FEATURE_STRATEGY_REMOVE,
     FEATURE_STRATEGY_UPDATE,
     type IEvent,
+    type IEventType,
     PROJECT_ARCHIVED,
 } from '../events/index.js';
 import { SYSTEM_USER_ID } from '../types/index.js';
 
-import { FeatureEventFormatterMd } from './feature-event-formatter-md.js';
+import {
+    FeatureEventFormatterMd,
+    LinkStyle,
+} from './feature-event-formatter-md.js';
+import { EVENT_MAP } from './feature-event-formatter-md-events.js';
 import {
     DATE_AFTER,
     DATE_BEFORE,
@@ -629,4 +634,111 @@ test('context field events link to the owning project context page, or the globa
         'unleashUrl/projects/my-project/settings/context',
     );
     expect(formatter.format(event()).url).toBe('unleashUrl/context');
+});
+
+test.each<[string, IEvent, string]>([
+    [
+        'a constraint value',
+        {
+            id: 1,
+            createdAt: new Date(),
+            createdBy: 'user@company.com',
+            createdByUserId: SYSTEM_USER_ID,
+            type: FEATURE_STRATEGY_UPDATE,
+            project: 'my-project',
+            featureName: 'my-flag',
+            environment: 'production',
+            preData: { name: 'default', constraints: [] },
+            data: {
+                name: 'default',
+                constraints: [
+                    {
+                        contextName: 'appName',
+                        operator: STR_CONTAINS,
+                        values: ['<!channel> <https://evil.example|R&D>'],
+                    },
+                ],
+            },
+        },
+        '*user@company.com* updated *<unleashUrl/projects/my-project/features/my-flag|my-flag>* in project *<unleashUrl/projects/my-project|my-project>* by updating strategy *default* in *production* constraints from empty set of constraints to [appName is a string that contains (&lt;!channel&gt; &lt;https://evil.example|R&amp;D&gt;)]',
+    ],
+    [
+        'the user of an event without a template',
+        {
+            id: 1,
+            createdAt: new Date(),
+            createdBy: '<!channel>',
+            createdByUserId: SYSTEM_USER_ID,
+            type: 'feature-updated',
+        },
+        '*&lt;!channel&gt;* triggered *feature-updated*',
+    ],
+])('should send %s to Slack as text, not markup', (_, event, expectedText) => {
+    const formatter = new FeatureEventFormatterMd({
+        unleashUrl: 'unleashUrl',
+        linkStyle: LinkStyle.SLACK,
+    });
+
+    expect(formatter.format(event).text).toBe(expectedText);
+});
+
+test.each(
+    Object.keys(EVENT_MAP),
+)('should escape user text and keep its own links in the Slack message for %s', (type) => {
+    const userText = '<!channel>';
+    const userFields = {
+        name: userText,
+        title: userText,
+        type: userText,
+        value: userText,
+        message: userText,
+        username: userText,
+        email: userText,
+        provider: userText,
+        reason: userText,
+        oldProject: userText,
+        milestoneName: userText,
+        ownerId: userText,
+        scheduledDate: userText,
+    };
+    const formatter = new FeatureEventFormatterMd({
+        unleashUrl: 'unleashUrl',
+        linkStyle: LinkStyle.SLACK,
+    });
+
+    const { text } = formatter.format({
+        id: 1,
+        createdAt: new Date(),
+        createdBy: userText,
+        createdByUserId: SYSTEM_USER_ID,
+        type: type as IEventType,
+        project: 'my-project',
+        featureName: 'my-flag',
+        environment: 'production',
+        data: { ...userFields, changeRequestId: 1 },
+        preData: userFields,
+    });
+
+    expect(text).not.toContain(userText);
+    expect(text).not.toContain('&lt;unleashUrl');
+});
+
+test('should leave user text as typed for Markdown targets', () => {
+    const formatter = new FeatureEventFormatterMd({ unleashUrl: 'unleashUrl' });
+
+    const { text } = formatter.format({
+        id: 1,
+        createdAt: new Date(),
+        createdBy: 'user@company.com',
+        createdByUserId: SYSTEM_USER_ID,
+        type: FEATURE_STRATEGY_ADD,
+        project: 'my-project',
+        featureName: 'my-flag',
+        environment: 'production',
+        data: { name: 'default', title: 'R&D <team>' },
+    });
+
+    expect(text).toBe(
+        '*user@company.com* added strategy *R&D <team>* to *[my-flag](unleashUrl/projects/my-project/features/my-flag)* for the *production* environment in project *[my-project](unleashUrl/projects/my-project)*',
+    );
 });

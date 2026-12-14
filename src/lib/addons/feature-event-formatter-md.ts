@@ -23,6 +23,14 @@ export enum LinkStyle {
 
 type FormatStyle = 'simple' | 'markdown';
 
+const escapeSlackMrkdwn = (text: string): string =>
+    text
+        .replaceAll('&', '&amp;')
+        .replaceAll('<', '&lt;')
+        .replaceAll('>', '&gt;');
+
+const withoutEscaping = { escape: (text: string) => text };
+
 interface IFeatureEventFormatterMdArgs {
     unleashUrl: string;
     linkStyle?: LinkStyle;
@@ -333,11 +341,18 @@ export class FeatureEventFormatterMd implements FeatureEventFormatter {
             : ` segments from ${oldSegmentsText} to ${newSegmentsText}`;
     }
 
+    private escapeText(value: unknown): string {
+        const text = String(value);
+        return this.linkStyle === LinkStyle.SLACK
+            ? escapeSlackMrkdwn(text)
+            : text;
+    }
+
     format(event: IEvent): IFormattedEventData {
         const { createdBy, type } = event;
         const { label, action, path } = EVENT_MAP[type] || {
             label: type,
-            action: `${this.bold(createdBy)} triggered ${this.bold(type)}`,
+            action: '{{b}}{{user}}{{b}} triggered {{b}}{{event.type}}{{b}}',
         };
 
         const formatting = {
@@ -355,10 +370,11 @@ export class FeatureEventFormatterMd implements FeatureEventFormatter {
             ...formatting,
         };
 
-        const renderContext = { escape: (text: string) => text };
-        const text = Mustache.render(action, context, undefined, renderContext);
+        const text = Mustache.render(action, context, undefined, {
+            escape: (value: unknown) => this.escapeText(value),
+        });
         const url = path
-            ? `${this.unleashUrl}${Mustache.render(path, context, undefined, renderContext)}`
+            ? `${this.unleashUrl}${Mustache.render(path, context, undefined, withoutEscaping)}`
             : undefined;
 
         return {

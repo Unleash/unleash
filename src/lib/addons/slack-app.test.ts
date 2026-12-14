@@ -101,8 +101,15 @@ describe('SlackAppAddon', () => {
             INTEGRATION_ID,
         );
 
-        expect(slackApiCalls.length).toBe(1);
-        expect(slackApiCalls[0].channel).toBe('general');
+        expect(slackApiCalls).toMatchObject([
+            {
+                channel: 'general',
+                blocks: [
+                    { text: { type: 'mrkdwn', verbatim: true } },
+                    { type: 'actions' },
+                ],
+            },
+        ]);
     });
 
     it('should post to all channels in defaultChannels', async () => {

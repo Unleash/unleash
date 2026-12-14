@@ -133,6 +133,7 @@ export default class SlackAppAddon extends Addon {
                     text: {
                         type: 'mrkdwn',
                         text,
+                        verbatim: true,
                     },
                 },
             ];

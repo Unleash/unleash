@@ -23,9 +23,25 @@ export type SlotStatus = {
     activity: SlotActivity;
 };
 
-export type Checkpoint = {
+export const positionLossReasons = [
+    'slot-missing',
+    'slot-invalidated',
+    'slot-ahead',
+    'publication-missing',
+    'publication-changed',
+    'checkpoint-missing',
+    'checkpoint-ahead',
+    'undecodable-record',
+] as const;
+
+export type PositionLossReason = (typeof positionLossReasons)[number];
+
+type CheckpointBase = {
     position: string;
     maxEventId: number | null;
+    epoch?: number;
+    claimedAt?: number;
+    repairedAt?: number;
     streamStart?: string;
     pendingStreamStart?: {
         position: string;
@@ -33,6 +49,24 @@ export type Checkpoint = {
         storedAt: number;
     };
 };
+
+export type ActiveCheckpoint = CheckpointBase & {
+    repairAfterLsn?: undefined;
+    repairAttemptedAt?: undefined;
+};
+
+export type RepairingCheckpoint = CheckpointBase & {
+    epoch: number;
+    claimedAt: number;
+    repairAfterLsn: string;
+    repairAttemptedAt?: number;
+};
+
+export type Checkpoint = ActiveCheckpoint | RepairingCheckpoint;
+
+export const isRepairing = (
+    checkpoint: Checkpoint,
+): checkpoint is RepairingCheckpoint => checkpoint.repairAfterLsn !== undefined;
 
 export type PublicationStatus =
     | { state: 'missing' }
@@ -55,10 +89,13 @@ export interface ICdcStore {
     dropPublication(): Promise<void>;
     createSlot(): Promise<void>;
     dropSlot(): Promise<void>;
+    dropStaleSlot(repairAfterLsn: string): Promise<void>;
     getSlot(): Promise<SlotStatus>;
     peekChanges(uptoLsn?: string): Promise<SlotChange[]>;
     advanceSlot(position: string): Promise<void>;
     getWalFlushLsn(): Promise<string>;
+    getWalInsertLsn(): Promise<string>;
+    assignTransactionId(): Promise<string>;
     haveTransactionsBeforeEnded(xid: string): Promise<boolean>;
     getCheckpoint(): Promise<Checkpoint | undefined>;
     initializeCheckpoint(storedAt: number): Promise<string | undefined>;

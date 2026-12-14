@@ -226,6 +226,18 @@ export class CdcStore implements ICdcStore {
         );
     }
 
+    async dropStaleSlot(repairAfterLsn: string): Promise<void> {
+        // Skips healthy slots that started above repairAfterLsn, or are still
+        // being created (no confirmed_flush_lsn yet) so a stale repair never
+        // drops another instance's new slot.
+        await this.db.raw(
+            `SELECT pg_drop_replication_slot(slot_name) FROM pg_replication_slots
+                WHERE slot_name = ? AND database = current_database()
+                    AND (wal_status = 'lost' OR confirmed_flush_lsn <= ?::pg_lsn)`,
+            [await this.getSlotName(), repairAfterLsn],
+        );
+    }
+
     async getSlot(): Promise<SlotStatus> {
         this.serverVersionNum ??= (
             await this.getServerSettings()
@@ -333,6 +345,20 @@ export class CdcStore implements ICdcStore {
             'SELECT pg_current_wal_flush_lsn()::text AS position',
         );
         return rows[0].position;
+    }
+
+    async getWalInsertLsn(): Promise<string> {
+        const { rows } = await this.db.raw(
+            'SELECT pg_current_wal_insert_lsn()::text AS position',
+        );
+        return rows[0].position;
+    }
+
+    async assignTransactionId(): Promise<string> {
+        const { rows } = await commitLocally(this.db, (trx) =>
+            trx.raw('SELECT pg_current_xact_id()::text AS xid'),
+        );
+        return rows[0].xid;
     }
 
     async haveTransactionsBeforeEnded(xid: string): Promise<boolean> {

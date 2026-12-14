@@ -83,6 +83,10 @@ export class FakeCdcStore implements ICdcStore {
         this.slot = undefined;
     }
 
+    async dropStaleSlot(): Promise<void> {
+        this.calls.push('dropStaleSlot');
+    }
+
     async getSlot(): Promise<SlotStatus> {
         this.calls.push('getSlot');
         return {
@@ -109,6 +113,16 @@ export class FakeCdcStore implements ICdcStore {
     async getWalFlushLsn(): Promise<string> {
         this.calls.push('getWalFlushLsn');
         return this.walFlushLsn;
+    }
+
+    async getWalInsertLsn(): Promise<string> {
+        this.calls.push('getWalInsertLsn');
+        return this.walInsertLsn;
+    }
+
+    async assignTransactionId(): Promise<string> {
+        this.calls.push('assignTransactionId');
+        return '1';
     }
 
     async haveTransactionsBeforeEnded(): Promise<boolean> {

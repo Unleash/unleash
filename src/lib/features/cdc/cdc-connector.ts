@@ -1,6 +1,10 @@
 import type { Logger } from '../../logger.js';
-import { OBJECT_IN_USE } from '../../error/db-error.js';
-import { createCounter, createHistogram } from '../../util/metrics/index.js';
+import { OBJECT_IN_USE, UNDEFINED_OBJECT } from '../../error/db-error.js';
+import {
+    createCounter,
+    createGauge,
+    createHistogram,
+} from '../../util/metrics/index.js';
 import {
     type CommittedTransaction,
     type CdcDecoder,
@@ -9,24 +13,23 @@ import {
     parseLsn,
     UndecodableRecordError,
 } from './cdc-decoder.js';
-import type {
-    Checkpoint,
-    ICdcStore,
-    SlotStatus,
-    SlotState,
+import {
+    isRepairing,
+    type ActiveCheckpoint,
+    type RepairingCheckpoint,
+    type Checkpoint,
+    type ICdcStore,
+    type SlotStatus,
+    type PositionLossReason,
+    positionLossReasons,
+    type SlotState,
 } from './cdc-store-type.js';
 import { omitKeys } from '../../util/omit-keys.js';
 
-const positionLossReasons = [
-    'slot-missing',
-    'slot-invalidated',
-    'slot-ahead',
-    'publication-missing',
-    'checkpoint-missing',
-    'undecodable-record',
-] as const;
-
-type PositionLossReason = (typeof positionLossReasons)[number];
+export type RepairPlan = {
+    repairAfterLsn: string;
+    hasValidPublication: boolean;
+};
 
 export type ReadRequest = { checkReplication: boolean } & (
     | { kind: 'safety'; continuing: boolean }
@@ -37,9 +40,11 @@ export type CycleResult =
     | { kind: 'committed' }
     | { kind: 'nothing-new' }
     | { kind: 'skipped' }
+    | { kind: 'repaired' }
     | { kind: 'another-instance' }
     | { kind: 'no-checkpoint' }
-    | { kind: 'stopped'; reason: PositionLossReason };
+    | { kind: 'repair-needed'; plan: RepairPlan }
+    | { kind: 'repairing' };
 
 const walSegmentSize = 16n * 1024n * 1024n;
 
@@ -49,6 +54,9 @@ export const peekStepBytes = 1024n * 1024n * 1024n;
 
 export const safetyReadIntervalMs = 30_000;
 
+const minRepairIntervalMs = 30_000;
+const repairRetryIntervalMs = 10_000;
+
 const lossReasonBySlotState: Partial<Record<SlotState, PositionLossReason>> = {
     missing: 'slot-missing',
     lost: 'slot-invalidated',
@@ -57,6 +65,16 @@ const lossReasonBySlotState: Partial<Record<SlotState, PositionLossReason>> = {
 const changesReadCounter = createCounter({
     name: 'cdc_changes_read_total',
     help: 'Changes read, counted when the checkpoint commits',
+});
+
+const repairingGauge = createGauge({
+    name: 'cdc_repairing',
+    help: '1 while CDC is repairing a lost position, 0 otherwise',
+});
+
+const streamStartPendingGauge = createGauge({
+    name: 'cdc_stream_start_pending',
+    help: '1 while a new CDC stream start waits for older transactions to end, 0 otherwise',
 });
 
 const streamStartWaitHistogram = createHistogram({
@@ -82,6 +100,12 @@ const checkpointsCreatedCounter = createCounter({
     help: 'Number of times CDC stored a new starting position because none was stored',
 });
 
+const repairHistogram = createHistogram({
+    name: 'cdc_repair_seconds',
+    help: 'Seconds from claiming a repair of a lost CDC position to storing the repaired position, including the wait after a recent repair',
+    buckets: [1, 2, 5, 10, 30, 60, 120, 300, 600, 1800, 3600],
+});
+
 // After the experiment, remove cdc_late_commits_total and the trigger label
 // from cdc_read_delay_seconds (the metric stays).
 const lateCommitsCounter = createCounter({
@@ -101,7 +125,7 @@ type ReadResult =
     | { kind: 'advance-slot-only' }
     | {
           kind: 'advance';
-          checkpoint: Checkpoint;
+          checkpoint: ActiveCheckpoint;
           lateCommits: number;
           transactions: CommittedTransaction[];
           // The read may have stopped at the batch limit or step bound, so
@@ -131,7 +155,7 @@ const isReadByAnotherInstance = (
 };
 
 export class CdcConnector {
-    private hasSeenCheckpoint = false;
+    private lastSeenCheckpoint?: Checkpoint;
 
     private eventsTableOid?: string;
 
@@ -143,22 +167,22 @@ export class CdcConnector {
     ) {}
 
     forgetSeenCheckpoint(): void {
-        this.hasSeenCheckpoint = false;
+        this.lastSeenCheckpoint = undefined;
+        repairingGauge.set(0);
+        streamStartPendingGauge.set(0);
     }
 
     async runCycle(read: ReadRequest): Promise<CycleResult> {
         // Read the slot before the checkpoint, or another instance advancing
         // both in between looks like the slot ran ahead.
         const slot = await this.store.getSlot();
-        const checkpoint =
-            (await this.store.getCheckpoint()) ?? (await this.initCheckpoint());
-        if (!checkpoint && this.hasSeenCheckpoint) {
-            return this.stop('checkpoint-missing', 'no checkpoint stored');
-        }
+        const checkpoint = await this.loadCheckpoint();
         if (!checkpoint) {
             return { kind: 'no-checkpoint' };
         }
-        this.hasSeenCheckpoint = true;
+        if (isRepairing(checkpoint)) {
+            return this.advanceRepair(slot, checkpoint);
+        }
         if (isReadByAnotherInstance(slot, read)) {
             return { kind: 'skipped' };
         }
@@ -184,11 +208,36 @@ export class CdcConnector {
         );
     }
 
+    private async loadCheckpoint(): Promise<Checkpoint | undefined> {
+        const stored = await this.store.getCheckpoint();
+        const checkpoint = stored ?? (await this.initCheckpoint());
+        const repairing = checkpoint !== undefined && isRepairing(checkpoint);
+        const waitingToPublish =
+            !repairing && checkpoint?.pendingStreamStart !== undefined;
+        repairingGauge.set(repairing ? 1 : 0);
+        streamStartPendingGauge.set(waitingToPublish ? 1 : 0);
+        const held = this.lastSeenCheckpoint;
+        const heldPositionLost =
+            !stored &&
+            held !== undefined &&
+            (!checkpoint || isLsnAfter(checkpoint.position, held.position));
+        if (heldPositionLost) {
+            this.lastSeenCheckpoint = undefined;
+            this.logLoss('checkpoint-missing', held, 'no checkpoint stored');
+            return undefined;
+        }
+        if (checkpoint) {
+            this.lastSeenCheckpoint = checkpoint;
+        }
+        return checkpoint;
+    }
+
     private async readAndCommit(
-        checkpoint: Checkpoint,
+        checkpoint: ActiveCheckpoint,
         eventsTableOid: string,
         read: ReadRequest,
     ): Promise<CycleResult> {
+        let storedCheckpoint = checkpoint;
         try {
             const result = await this.read(checkpoint, eventsTableOid);
             if (result.kind === 'nothing-new') {
@@ -212,6 +261,8 @@ export class CdcConnector {
                         .labels({ trigger: read.kind })
                         .observe(secondsSinceCommit);
                 }
+                this.lastSeenCheckpoint = result.checkpoint;
+                storedCheckpoint = result.checkpoint;
             }
             // Move the slot after the checkpoint write, or it could pass events
             // no checkpoint recorded.
@@ -224,11 +275,29 @@ export class CdcConnector {
             return readAgain ? { kind: 'committed' } : { kind: 'nothing-new' };
         } catch (error) {
             if (error instanceof UndecodableRecordError) {
-                return this.stop(
+                if (!read.checkReplication) {
+                    // The cached table id goes stale when the events table is
+                    // replaced and another instance repaired the publication.
+                    this.eventsTableOid = undefined;
+                    return this.runCycle({ ...read, checkReplication: true });
+                }
+                return this.claimRepair(
+                    checkpoint,
                     'undecodable-record',
-                    `record at ${error.position}: ${error.message}, checkpoint at ${checkpoint.position}`,
+                    `record at ${error.position}: ${error.message}`,
                     error,
                 );
+            }
+            if (error.code === UNDEFINED_OBJECT) {
+                const slotLoss =
+                    lossReasonBySlotState[(await this.store.getSlot()).state];
+                if (slotLoss) {
+                    return this.claimRepair(
+                        storedCheckpoint,
+                        slotLoss,
+                        await this.store.getSlotName(),
+                    );
+                }
             }
             if (error.code === OBJECT_IN_USE) {
                 return { kind: 'another-instance' };
@@ -250,22 +319,39 @@ export class CdcConnector {
 
     private async checkReplicationHealth(
         slot: SlotStatus,
-        checkpoint: Checkpoint,
+        checkpoint: ActiveCheckpoint,
         checkReplication: boolean,
     ): Promise<CycleResult | ReadableTarget> {
-        const slotLoss = lossReasonBySlotState[slot.state];
-        if (slotLoss) {
-            const slotName = await this.store.getSlotName();
-            return this.stop(
-                slotLoss,
-                `${slotName}, checkpoint at ${checkpoint.position}`,
-            );
+        if (checkReplication) {
+            const walInsertLsn = await this.store.getWalInsertLsn();
+            if (isLsnAfter(checkpoint.position, walInsertLsn)) {
+                return this.claimRepair(
+                    checkpoint,
+                    'checkpoint-ahead',
+                    `checkpoint at ${checkpoint.position} (epoch ${checkpoint.epoch ?? 0}), WAL at ${walInsertLsn}`,
+                );
+            }
+        }
+        if (lossReasonBySlotState[slot.state]) {
+            // Re-read the slot. The first read happened before reading the
+            // checkpoint, so another instance may have already finished a
+            // repair since then. Claiming here would start a second epoch.
+            const loss =
+                lossReasonBySlotState[(await this.store.getSlot()).state];
+            return loss
+                ? this.claimRepair(
+                      checkpoint,
+                      loss,
+                      await this.store.getSlotName(),
+                  )
+                : { kind: 'repaired' };
         }
         if (
             slot.position !== null &&
             isLsnAfter(slot.position, checkpoint.position)
         ) {
-            return this.stop(
+            return this.claimRepair(
+                checkpoint,
                 'slot-ahead',
                 `slot at ${slot.position}, checkpoint at ${checkpoint.position}`,
             );
@@ -273,10 +359,12 @@ export class CdcConnector {
         if (checkReplication || this.eventsTableOid === undefined) {
             const publication = await this.store.getPublication();
             if (publication.state !== 'valid') {
-                const publicationName = await this.store.getPublicationName();
-                return this.stop(
-                    'publication-missing',
-                    `${publicationName}, checkpoint at ${checkpoint.position}`,
+                return this.claimRepair(
+                    checkpoint,
+                    publication.state === 'invalid'
+                        ? 'publication-changed'
+                        : 'publication-missing',
+                    await this.store.getPublicationName(),
                 );
             }
             this.eventsTableOid = publication.eventsTableOid;
@@ -284,21 +372,95 @@ export class CdcConnector {
         return { kind: 'readable', eventsTableOid: this.eventsTableOid };
     }
 
-    private stop(
+    private async claimRepair(
+        checkpoint: ActiveCheckpoint,
         reason: PositionLossReason,
         detail: string,
         error?: Error,
-    ): CycleResult {
-        this.logLoss(reason, detail, error);
-        return { kind: 'stopped', reason };
+    ): Promise<CycleResult> {
+        // Read the current WAL position after the checkpoint, so any slot
+        // created after this claim commits will start above it.
+        const repairAfterLsn = await this.store.getWalInsertLsn();
+        const now = this.now();
+        const epoch = (checkpoint.epoch ?? 0) + 1;
+        const claimed = await this.store.compareAndSetCheckpoint(checkpoint, {
+            ...checkpoint,
+            epoch,
+            repairAfterLsn,
+            claimedAt: now,
+        });
+        if (!claimed) {
+            return { kind: 'another-instance' };
+        }
+        this.logLoss(reason, checkpoint, detail, error);
+        return { kind: 'repairing' };
+    }
+
+    private async advanceRepair(
+        slot: SlotStatus,
+        checkpoint: RepairingCheckpoint,
+    ): Promise<CycleResult> {
+        const { repairAfterLsn } = checkpoint;
+        const { state, position } = slot;
+        // A slot with no position is still being created (by this instance or
+        // another). We never drop it, so just wait.
+        if (state !== 'missing' && position === null) {
+            return { kind: 'repairing' };
+        }
+        const hasValidPublication =
+            (await this.store.getPublication()).state === 'valid';
+        const hasNewSlot =
+            state !== 'lost' &&
+            position !== null &&
+            isLsnAfter(position, repairAfterLsn);
+        if (hasNewSlot && hasValidPublication) {
+            return this.completeRepair(checkpoint, position);
+        }
+        const walInsertLsn = await this.store.getWalInsertLsn();
+        // Slots created before the publication was fixed must be replaced, and
+        // a repairAfterLsn ahead of the server's WAL (like a restore from
+        // another cluster) would keep the repair from ever finishing.
+        if (hasNewSlot || isLsnAfter(repairAfterLsn, walInsertLsn)) {
+            const moved = await this.store.compareAndSetCheckpoint(checkpoint, {
+                ...checkpoint,
+                repairAfterLsn: walInsertLsn,
+            });
+            return moved ? { kind: 'repairing' } : { kind: 'another-instance' };
+        }
+        const { repairedAt } = checkpoint;
+        if (
+            repairedAt !== undefined &&
+            this.now() < repairedAt + minRepairIntervalMs
+        ) {
+            return { kind: 'repairing' };
+        }
+        const attemptedAt = this.now();
+        const { repairAttemptedAt } = checkpoint;
+        if (
+            repairAttemptedAt !== undefined &&
+            attemptedAt < repairAttemptedAt + repairRetryIntervalMs
+        ) {
+            return { kind: 'repairing' };
+        }
+        const wonAttempt = await this.store.compareAndSetCheckpoint(
+            checkpoint,
+            { ...checkpoint, repairAttemptedAt: attemptedAt },
+        );
+        if (!wonAttempt) {
+            return { kind: 'repairing' };
+        }
+        return {
+            kind: 'repair-needed',
+            plan: { repairAfterLsn, hasValidPublication },
+        };
     }
 
     // afterXid is taken once the new stream start exists. A transaction with a
     // lower id can commit below it while still counting as running. So a table
     // read would miss that transaction.
     private async publishStreamStart(
-        checkpoint: Checkpoint,
-    ): Promise<Checkpoint | undefined> {
+        checkpoint: ActiveCheckpoint,
+    ): Promise<ActiveCheckpoint | undefined> {
         const pending = checkpoint.pendingStreamStart;
         if (
             !pending ||
@@ -317,23 +479,52 @@ export class CdcConnector {
         if (!written) {
             return undefined;
         }
+        streamStartPendingGauge.set(0);
         const waitMs = Math.max(0, this.now() - pending.storedAt);
         streamStartWaitHistogram.observe(waitMs / 1000);
         return published;
     }
 
+    private async completeRepair(
+        checkpoint: RepairingCheckpoint,
+        position: string,
+    ): Promise<CycleResult> {
+        const afterXid = await this.store.assignTransactionId();
+        const repairedAt = this.now();
+        const repaired = await this.store.compareAndSetCheckpoint(checkpoint, {
+            ...omitKeys(checkpoint, 'repairAfterLsn', 'repairAttemptedAt'),
+            position,
+            repairedAt,
+            pendingStreamStart: { position, afterXid, storedAt: repairedAt },
+        });
+        if (!repaired) {
+            return { kind: 'another-instance' };
+        }
+        const repairMs = Math.max(0, repairedAt - checkpoint.claimedAt);
+        repairHistogram.observe(repairMs / 1000);
+        this.logger.info(
+            `CDC resumed at ${position} (epoch ${checkpoint.epoch})`,
+        );
+        return { kind: 'repaired' };
+    }
+
     private logLoss(
         reason: PositionLossReason,
+        lost: Checkpoint,
         detail: string,
         error?: Error,
     ): void {
         positionsLostCounter.labels({ reason }).inc();
-        const message = `CDC lost its position (${reason}): ${detail}. Turn the flag off until the slot is dropped, then turn it back on.`;
+        const skippedSummary =
+            reason === 'checkpoint-ahead'
+                ? "Events up to the new position won't be read."
+                : `Events between ${lost.position} (epoch ${lost.epoch ?? 0}) and the new position won't be read.`;
+        const message = `CDC lost its position (${reason}): ${detail}. ${skippedSummary}`;
         this.logger.warn(message, error);
     }
 
     private async read(
-        checkpoint: Checkpoint,
+        checkpoint: ActiveCheckpoint,
         eventsTableOid: string,
     ): Promise<ReadResult> {
         const walFlushLsn = parseLsn(await this.store.getWalFlushLsn());
@@ -379,7 +570,7 @@ export class CdcConnector {
     }
 
     private applyTransactions(
-        checkpoint: Checkpoint,
+        checkpoint: ActiveCheckpoint,
         transactions: CommittedTransaction[],
     ): ReadResult {
         const checkpointPosition = parseLsn(checkpoint.position);

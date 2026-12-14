@@ -10,10 +10,11 @@ import {
 import { UPDATE_REVISION } from '../feature-toggle/configuration-revision-service.js';
 import type { Logger } from '../../logger.js';
 import type { IFlagResolver, IUnleashConfig } from '../../types/index.js';
-import { createGauge } from '../../util/metrics/index.js';
+import { createCounter, createGauge } from '../../util/metrics/index.js';
 import {
     type CdcConnector,
     type ReadRequest,
+    type RepairPlan,
     safetyReadIntervalMs,
 } from './cdc-connector.js';
 import {
@@ -99,6 +100,36 @@ const setSlotMetrics = ({
     lagGauge.set(lagBytes ?? Number.NaN);
 };
 
+const repairAttemptOutcomes = [
+    'created',
+    'exists',
+    'timeout',
+    'no-free-slot',
+    'slot-in-use',
+    'flag-off',
+    'error',
+] as const;
+
+type RepairAttemptOutcome = (typeof repairAttemptOutcomes)[number];
+
+// Experiment only. Used to tune the repair retry interval and the set-up
+// timeout. Remove after the experiment phase.
+const repairAttemptsCounter = createCounter({
+    name: 'cdc_repair_attempts_total',
+    help: 'Number of CDC repair attempts, by outcome',
+    labelNames: ['outcome'],
+});
+
+for (const outcome of repairAttemptOutcomes) {
+    repairAttemptsCounter.labels({ outcome }).inc(0);
+}
+
+const repairOutcomeBySqlState: Record<string, RepairAttemptOutcome> = {
+    [QUERY_CANCELED]: 'timeout',
+    [CONFIGURATION_LIMIT_EXCEEDED]: 'no-free-slot',
+    [OBJECT_IN_USE]: 'slot-in-use',
+};
+
 const notReadyReasonBySqlState: Record<string, NotReady['reason']> = {
     [INSUFFICIENT_PRIVILEGE]: 'insufficient-privilege',
     [CONFIGURATION_LIMIT_EXCEEDED]: 'no-free-slot',
@@ -133,13 +164,7 @@ const checkServerReadiness = ({
 const postgresMessage = (error: Error): string =>
     error.message.split(' - ').at(-1) ?? error.message;
 
-type CdcStatus =
-    | 'unknown'
-    | 'pending-drop'
-    | 'dropped'
-    | 'not-ready'
-    | 'ready'
-    | 'stopped';
+type CdcStatus = 'unknown' | 'pending-drop' | 'dropped' | 'not-ready' | 'ready';
 
 type TeardownRecheck = {
     startedAt: number;
@@ -174,6 +199,8 @@ export class CdcService {
 
     private nextReplicationCheckAt = 0;
 
+    private repairInFlight = false;
+
     constructor(
         private readonly store: ICdcStore,
         private readonly connector: CdcConnector,
@@ -202,20 +229,16 @@ export class CdcService {
             return;
         }
         if (cdcEnabled) {
-            if (this.status === 'dropped') {
-                this.connector.forgetSeenCheckpoint();
-            }
             if (this.status === 'ready' && !this.isReadDue()) {
                 return;
             }
-            if (this.status !== 'stopped') {
-                if (this.status !== 'ready') {
-                    this.status = 'not-ready';
-                }
-                await this.tickWhenEnabled();
+            if (this.status !== 'ready') {
+                this.status = 'not-ready';
             }
+            await this.tickWhenEnabled();
         } else {
             this.disabledPeriod ??= { startedAt: this.now() };
+            this.connector.forgetSeenCheckpoint();
             setReadinessMetric(null);
             await this.tickWhenDisabled(this.disabledPeriod);
         }
@@ -254,9 +277,14 @@ export class CdcService {
 
     private async checkRemainingResources(): Promise<void> {
         try {
-            this.status = (await this.hasRemainingResources())
-                ? 'pending-drop'
-                : 'dropped';
+            // A running repair could still create a slot after this check,
+            // so stay off until it finishes.
+            const repairWasInFlight = this.repairInFlight;
+            const hasRemainingResources = await this.hasRemainingResources();
+            this.status =
+                hasRemainingResources || repairWasInFlight
+                    ? 'pending-drop'
+                    : 'dropped';
         } catch (error) {
             this.status = 'unknown';
             this.warnIfChanged(
@@ -372,17 +400,19 @@ export class CdcService {
                     this.continuingReadKind = undefined;
                     this.nextSafetyReadAt = this.now() + safetyReadIntervalMs;
                     break;
+                case 'repaired':
+                    this.lastWarning = undefined;
+                    break;
                 case 'another-instance':
                     this.applyFailureBackoff();
                     break;
                 case 'no-checkpoint':
                     this.status = 'not-ready';
                     break;
-                case 'stopped':
-                    this.status = 'stopped';
-                    if (result.reason === 'slot-ahead') {
-                        await this.store.dropSlot();
-                    }
+                case 'repair-needed':
+                    void this.repair(result.plan);
+                    break;
+                case 'repairing':
                     break;
             }
         } catch (error) {
@@ -415,17 +445,18 @@ export class CdcService {
             const checkpoint = await this.store.getCheckpoint();
             const slot = await this.store.getSlot();
             const publication = await this.store.getPublication();
+            const needsInitialSetup = !checkpoint && slot.state === 'missing';
             // The flag might turn off while setup is reading, so bail out
             // before creating anything that cleanup could miss.
             if (!this.flagResolver.isEnabled('cdcEnabled')) {
                 return { kind: 'flag-off' };
             }
-            if (publication.state !== 'valid' && slot.state === 'missing') {
-                await this.createUnlessExists(() =>
-                    this.store.createPublication(),
-                );
-            }
-            if (!checkpoint && slot.state === 'missing') {
+            if (needsInitialSetup) {
+                if (publication.state !== 'valid') {
+                    await this.createUnlessExists(() =>
+                        this.store.createPublication(),
+                    );
+                }
                 await this.createUnlessExists(() => this.store.createSlot());
             }
             if (settings.maxSlotWalKeepSize === '-1') {
@@ -441,6 +472,46 @@ export class CdcService {
                 message: postgresMessage(error),
                 error,
             };
+        }
+    }
+
+    private async repair({
+        repairAfterLsn,
+        hasValidPublication,
+    }: RepairPlan): Promise<void> {
+        if (this.repairInFlight) {
+            return;
+        }
+        this.repairInFlight = true;
+        let outcome: RepairAttemptOutcome = 'error';
+        try {
+            await this.store.dropStaleSlot(repairAfterLsn);
+            if (!this.flagResolver.isEnabled('cdcEnabled')) {
+                outcome = 'flag-off';
+                return;
+            }
+            if (!hasValidPublication) {
+                await this.createUnlessExists(() =>
+                    this.store.createPublication(),
+                );
+            }
+            const created = await this.createUnlessExists(() =>
+                this.store.createSlot(),
+            );
+            outcome = created ? 'created' : 'exists';
+        } catch (error) {
+            outcome = repairOutcomeBySqlState[error.code] ?? 'error';
+            // Another pod reading the old slot can hold it briefly. The next
+            // retry will drop it.
+            if (error.code !== OBJECT_IN_USE) {
+                this.warnIfChanged(
+                    `couldn't repair: ${postgresMessage(error)}`,
+                    error,
+                );
+            }
+        } finally {
+            repairAttemptsCounter.labels({ outcome }).inc();
+            this.repairInFlight = false;
         }
     }
 
@@ -462,11 +533,14 @@ export class CdcService {
     }
 
     private async teardown(disabledPeriod: DisabledPeriod): Promise<void> {
+        const repairWasInFlight = this.repairInFlight;
         try {
             await this.store.dropSlot();
             await this.dropPublicationIfOwned();
             await this.store.deleteCheckpoint();
-            this.status = 'dropped';
+            // A running repair could still create a slot after this drop, so
+            // stay off and drop again on the next tick.
+            this.status = repairWasInFlight ? 'pending-drop' : 'dropped';
             // Post-drop rechecks run for a fixed window from the first cleanup
             // in an off period, so a pod still seeing the flag on can't keep
             // extending it.
@@ -480,7 +554,9 @@ export class CdcService {
                 retainedBytes: null,
                 lagBytes: null,
             });
-            this.logger.info('CDC is off and dropped its replication slot');
+            if (this.status === 'dropped') {
+                this.logger.info('CDC is off and dropped its replication slot');
+            }
         } catch (error) {
             if (error.code !== OBJECT_IN_USE) {
                 this.warnIfChanged(

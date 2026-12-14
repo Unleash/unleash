@@ -1,3 +1,4 @@
+import { register } from '@prometheus-io/client';
 import { EventEmitter } from 'node:events';
 import { defaultVariant } from 'unleash-client/lib/variant.js';
 import { createTestConfig } from '../../../test/config/test-config.js';
@@ -30,6 +31,20 @@ const setUpReadyStore = <T extends FakeCdcStore>(store: T): T => {
     return store;
 };
 
+const sampleValue = async (
+    metric: string,
+    { suffix }: { suffix?: string } = {},
+) => {
+    const sample = suffix ? `${metric}_${suffix}` : metric;
+    const values =
+        (await register.getSingleMetric(metric)?.get())?.values ?? [];
+    const matches = values.find((value) => {
+        const name = 'metricName' in value ? value.metricName : metric;
+        return name === sample;
+    });
+    return matches?.value ?? 0;
+};
+
 const peeks = (store: FakeCdcStore) =>
     store.calls.filter((call) => call === 'peekChanges').length;
 
@@ -44,6 +59,9 @@ class QueuedPeekStore extends FakeCdcStore {
             commit && uptoLsn && !isLsnAfter(uptoLsn, commit.position);
         if (commitsAtOrPastBound) {
             return [];
+        }
+        if (commit && isLsnAfter(commit.position, this.walInsertLsn)) {
+            this.walInsertLsn = commit.position;
         }
         return this.batches.shift() ?? [];
     }
@@ -196,6 +214,7 @@ test('reads a slot far behind in steps until it catches up', async () => {
     const lastCommitLsn = lastBatch[2].position;
     store.batches = [committedEvent(1), lastBatch];
     store.walFlushLsn = lastCommitLsn;
+    store.walInsertLsn = lastCommitLsn;
     store.slotActivity = {
         state: 'inactive',
         inactiveMs: safetyReadIntervalMs,
@@ -215,4 +234,121 @@ test('reads a slot far behind in steps until it catches up', async () => {
         }),
     );
     expect(peeks(store) - peeksBefore).toBe(5);
+});
+
+test('only one instance repairs a lost position', async () => {
+    const time = 0;
+    const store = new FakeCdcStore();
+    store.publication = validPublication;
+    store.checkpoint = {
+        position: '0/0',
+        maxEventId: null,
+        epoch: 1,
+        repairAfterLsn: '0/0',
+        claimedAt: time,
+    };
+    const revisions = new EventEmitter();
+    const newService = () =>
+        createFakeCdcService(
+            configWithFlag(true),
+            revisions,
+            () => time,
+            store,
+        );
+    const instances = [newService(), newService()];
+
+    for (const instance of instances) {
+        await instance.tick();
+    }
+    await new Promise((resolve) => setImmediate(resolve));
+
+    expect(store.calls.filter((call) => call === 'createSlot')).toHaveLength(1);
+});
+
+test('publishes a repaired position as the new stream start only once older transactions have ended', async () => {
+    let time = 0;
+    const newSlotPosition = '0/100';
+    const store = new QueuedPeekStore();
+    store.publication = validPublication;
+    store.walInsertLsn = newSlotPosition;
+    store.checkpoint = {
+        position: '0/0',
+        maxEventId: null,
+        streamStart: '0/0',
+        epoch: 1,
+        repairAfterLsn: '0/0',
+        claimedAt: time,
+    };
+    store.hasOlderTransactions = true;
+    const revisions = new EventEmitter();
+    const service = createFakeCdcService(
+        configWithFlag(true),
+        revisions,
+        () => time,
+        store,
+    );
+    const tickOnWake = async () => {
+        time += 1000;
+        revisions.emit(UPDATE_REVISION, time);
+        await service.tick();
+        await new Promise((resolve) => setImmediate(resolve));
+    };
+
+    for (let tick = 0; tick < 4; tick++) {
+        await tickOnWake();
+    }
+
+    expect(store.checkpoint).toEqual(
+        expect.objectContaining({
+            position: newSlotPosition,
+            streamStart: '0/0',
+        }),
+    );
+    expect(await sampleValue('cdc_stream_start_pending')).toBe(1);
+    const waitsBefore = await sampleValue('cdc_stream_start_wait_seconds', {
+        suffix: 'count',
+    });
+
+    store.hasOlderTransactions = false;
+    store.batches = [committedEvent(10)];
+    await tickOnWake();
+
+    expect(await sampleValue('cdc_stream_start_pending')).toBe(0);
+    expect(
+        await sampleValue('cdc_stream_start_wait_seconds', {
+            suffix: 'count',
+        }),
+    ).toBe(waitsBefore + 1);
+
+    expect(store.checkpoint).toEqual(
+        expect.objectContaining({
+            streamStart: newSlotPosition,
+            maxEventId: 10,
+        }),
+    );
+    expect(store.checkpoint).not.toHaveProperty('pendingStreamStart');
+});
+
+test('reads a new event without a repair after another instance replaced the events table', async () => {
+    let time = 0;
+    const store = setUpReadyStore(new QueuedPeekStore());
+    store.publication = { state: 'valid', eventsTableOid: '99' };
+    const revisions = new EventEmitter();
+    const service = createFakeCdcService(
+        configWithFlag(true),
+        revisions,
+        () => time,
+        store,
+    );
+    await service.tick();
+    store.publication = validPublication;
+    store.batches = [committedEvent(1), committedEvent(1)];
+
+    revisions.emit(UPDATE_REVISION, 1);
+    time += 1000;
+    await service.tick();
+
+    expect(store.checkpoint).toEqual(
+        expect.objectContaining({ maxEventId: 1 }),
+    );
 });

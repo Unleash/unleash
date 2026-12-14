@@ -84,6 +84,8 @@ const StyledUserAvatar = styled(UserAvatar)(({ theme }) => ({
 }));
 
 const StyledIdentity = styled('div')({
+    flex: 1,
+    width: 0,
     minWidth: 0,
 });
 

@@ -1,4 +1,4 @@
-import { type FC, useEffect, useRef, useState } from 'react';
+import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
 import { styled, type Theme } from '@mui/material';
 import { Link, useLocation } from 'react-router';
 import { ThemeMode } from 'component/common/ThemeMode/ThemeMode';
@@ -24,7 +24,12 @@ import {
     isAdminSettingsPage,
 } from './AdminSettingsNavigation.tsx';
 import { HelpAndResourcesMenu } from './HelpAndResourcesMenu.tsx';
-import { appNavigationLinks } from './appNavigationLinks.ts';
+import {
+    type AppNavigationLink,
+    appNavigationLinks,
+} from './appNavigationLinks.ts';
+import { isWithinPath } from './createPageMatcher.ts';
+import { type ExpansionState, isExpanded } from './expansionState.ts';
 import { useVisibleAppNavigationLinks } from './useVisibleAppNavigationLinks.ts';
 import { SearchButton } from './SearchButton.tsx';
 import { SettingsMenu } from './SettingsMenu.tsx';
@@ -36,6 +41,7 @@ import { SidebarList } from './SidebarList.tsx';
 import { SidebarMoreToggle } from './SidebarMoreToggle.tsx';
 import { SidebarSection } from './SidebarSection.tsx';
 import { sidebarSectionLabels } from './sidebarSectionLabels.ts';
+import { useExpandOnNavigation } from './useExpandOnNavigation.ts';
 import { MyProjectsSection } from '../projects/MyProjectsSection.tsx';
 import { OpenedProjectSection } from '../projects/OpenedProjectSection.tsx';
 
@@ -267,13 +273,41 @@ const ApprovalRequestedBadge: FC = () => (
     />
 );
 
+const workspaceMoreItems: {
+    link: AppNavigationLink;
+    icon: ReactNode;
+    badge?: ReactNode;
+}[] = [
+    { link: appNavigationLinks.playground, icon: <AutoFixNormalIcon /> },
+    { link: appNavigationLinks.analytics, icon: <InsightsIcon /> },
+    {
+        link: appNavigationLinks.impactViews,
+        icon: <QueryStatsOutlinedIcon />,
+        badge: <StyledNavBadge color='info'>Internal</StyledNavBadge>,
+    },
+];
+
 const WorkspaceSection: FC = () => {
+    const { pathname } = useLocation();
     const visibleLinks = useVisibleAppNavigationLinks();
-    const [moreState, setMoreState] = useLocalStorageState<'open' | 'closed'>(
+    const [moreState, setMoreState] = useLocalStorageState<ExpansionState>(
         'app-shell:workspace-more',
-        'closed',
+        'follows-current-page',
     );
-    const expanded = moreState === 'open';
+    // Matched by route, not by visibility: visibility depends on ui-config,
+    // which may not have loaded when More is expanded on a page load.
+    const currentPageIsUnderMore = workspaceMoreItems.some(({ link }) =>
+        isWithinPath(pathname, link.to),
+    );
+
+    // Reset to 'follows-current-page' rather than set to 'open' so More
+    // collapses again once the page is left.
+    useExpandOnNavigation(
+        currentPageIsUnderMore && moreState === 'closed',
+        () => setMoreState('follows-current-page'),
+    );
+
+    const expanded = isExpanded(moreState, currentPageIsUnderMore);
 
     return (
         <SidebarSection title={sidebarSectionLabels.workspace}>
@@ -285,31 +319,18 @@ const WorkspaceSection: FC = () => {
                 {...appNavigationLinks.flagsOverview}
                 icon={<FlagOutlinedIcon />}
             />
-            {expanded ? (
-                <>
-                    <SidebarLink
-                        {...appNavigationLinks.playground}
-                        icon={<AutoFixNormalIcon />}
-                    />
-                    {visibleLinks.includes(appNavigationLinks.analytics) ? (
-                        <SidebarLink
-                            {...appNavigationLinks.analytics}
-                            icon={<InsightsIcon />}
-                        />
-                    ) : null}
-                    {visibleLinks.includes(appNavigationLinks.impactViews) ? (
-                        <SidebarLink
-                            {...appNavigationLinks.impactViews}
-                            icon={<QueryStatsOutlinedIcon />}
-                            badge={
-                                <StyledNavBadge color='info'>
-                                    Internal
-                                </StyledNavBadge>
-                            }
-                        />
-                    ) : null}
-                </>
-            ) : null}
+            {expanded
+                ? workspaceMoreItems
+                      .filter(({ link }) => visibleLinks.includes(link))
+                      .map(({ link, icon, badge }) => (
+                          <SidebarLink
+                              key={link.to}
+                              {...link}
+                              icon={icon}
+                              badge={badge}
+                          />
+                      ))
+                : null}
             <SidebarMoreToggle
                 expanded={expanded}
                 onToggle={() => setMoreState(expanded ? 'closed' : 'open')}

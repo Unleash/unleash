@@ -1,4 +1,4 @@
-import { type FC, type ReactNode, useLayoutEffect } from 'react';
+import type { FC, ReactNode } from 'react';
 import { ButtonBase, styled } from '@mui/material';
 import { Link, useLocation } from 'react-router';
 import FolderOutlinedIcon from '@mui/icons-material/FolderOutlined';
@@ -14,13 +14,13 @@ import {
 } from '../sidebar/SidebarItem.styles.ts';
 import { useActionableChangeRequests } from 'hooks/api/getters/useActionableChangeRequests/useActionableChangeRequests';
 import { SidebarCountBadge } from '../sidebar/SidebarCountBadge.tsx';
+import { type ExpansionState, isExpanded } from '../sidebar/expansionState.ts';
 import { SidebarList } from '../sidebar/SidebarList.tsx';
 import { SidebarMoreToggle } from '../sidebar/SidebarMoreToggle.tsx';
 import { SIDEBAR_ROW_ACTION_SIZE } from '../sidebar/SidebarRowAction.tsx';
+import { useExpandOnNavigation } from '../sidebar/useExpandOnNavigation.ts';
 import { getProjectPage, isInProject } from './getProjectPage.ts';
 import { useProjectNavItems } from './useProjectNavItems.ts';
-
-type ExpansionState = 'open' | 'closed';
 
 export type ProjectNavExpansion = {
     project?: ExpansionState;
@@ -128,22 +128,25 @@ export const ProjectNavGroup: FC<{
     const isCurrent = isInProject(pathname, project.id);
     const currentPage = getProjectPage(pathname, project.id);
 
-    // Layout effect so a page load doesn't paint the project collapsed first - avoid flickering ui.
-    // biome-ignore lint/correctness/useExhaustiveDependencies: runs only on navigation; re-running on expansion changes would undo collapsing the current project
-    useLayoutEffect(() => {
-        if (isCurrent && expansion?.project === 'closed') {
-            // Cleared rather than set to 'open' so the project collapses
-            // again once left, like a current project that was never toggled.
-            onExpansionChange({ project: undefined });
-        }
-    }, [pathname]);
+    const currentPageIsUnderMore = more.some(
+        ({ page }) => page === currentPage,
+    );
 
-    const expanded = expansion?.project
-        ? expansion.project === 'open'
-        : isCurrent;
-    const moreExpanded = expansion?.more
-        ? expansion.more === 'open'
-        : more.some(({ page }) => page === currentPage);
+    const projectState = expansion?.project ?? 'follows-current-page';
+    const moreState = expansion?.more ?? 'follows-current-page';
+
+    // Reset to 'follows-current-page' rather than set to 'open' so the
+    // project, or its More, collapses again once left.
+    useExpandOnNavigation(isCurrent && projectState === 'closed', () =>
+        onExpansionChange({ project: 'follows-current-page' }),
+    );
+    useExpandOnNavigation(
+        currentPageIsUnderMore && moreState === 'closed',
+        () => onExpansionChange({ more: 'follows-current-page' }),
+    );
+
+    const expanded = isExpanded(projectState, isCurrent);
+    const moreExpanded = isExpanded(moreState, currentPageIsUnderMore);
     const items = moreExpanded ? [...primary, ...more] : primary;
 
     return (

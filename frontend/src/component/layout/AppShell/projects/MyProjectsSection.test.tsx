@@ -217,6 +217,32 @@ test('opens the current project down to the current page, under More', async () 
     );
 });
 
+test('opens a collapsed More when navigating to a page under it, until the page is left', async () => {
+    await renderSection(
+        '/projects/alpha',
+        <>
+            <Link to='/projects/alpha/logs'>Open event log</Link>
+            <Link to='/projects/alpha'>Open flags</Link>
+        </>,
+    );
+    const group = projectGroup('Alpha');
+    await userEvent.click(group.getByRole('button', { name: 'More' }));
+    await userEvent.click(group.getByRole('button', { name: 'Less' }));
+
+    await userEvent.click(screen.getByRole('link', { name: 'Open event log' }));
+
+    expect(group.getByRole('link', { name: 'Event log' })).toHaveAttribute(
+        'aria-current',
+        'page',
+    );
+
+    await userEvent.click(screen.getByRole('link', { name: 'Open flags' }));
+
+    expect(
+        group.queryByRole('link', { name: 'Event log' }),
+    ).not.toBeInTheDocument();
+});
+
 test('collapses the current project when clicked', async () => {
     await renderSection('/projects/alpha');
 

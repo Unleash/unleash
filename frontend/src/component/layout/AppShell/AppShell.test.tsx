@@ -147,6 +147,61 @@ test('keeps More open after the sidebar remounts', async () => {
     ).toBeInTheDocument();
 });
 
+const collapseMore = async () => {
+    await userEvent.click(screen.getByRole('button', { name: 'More' }));
+    await userEvent.click(screen.getByRole('button', { name: 'Less' }));
+};
+
+test('opens a collapsed More when navigating to a page under it, until the page is left', async () => {
+    render(
+        <AppShell>
+            <Link to='/playground'>Open playground</Link>
+            <Link to='/personal'>Leave playground</Link>
+        </AppShell>,
+    );
+    await collapseMore();
+
+    await userEvent.click(
+        screen.getByRole('link', { name: 'Open playground' }),
+    );
+
+    expect(screen.getByRole('link', { name: 'Playground' })).toHaveAttribute(
+        'aria-current',
+        'page',
+    );
+
+    await userEvent.click(
+        screen.getByRole('link', { name: 'Leave playground' }),
+    );
+
+    expect(
+        screen.queryByRole('link', { name: 'Playground' }),
+    ).not.toBeInTheDocument();
+});
+
+test('opens a collapsed More on page load for a page whose link only shows once ui-config loads', async () => {
+    mockEnterprise();
+    const { unmount } = render(<AppShell>content</AppShell>);
+    await collapseMore();
+    unmount();
+
+    render(<AppShell>content</AppShell>, { route: '/insights' });
+
+    expect(
+        await screen.findByRole('link', { name: 'Analytics' }),
+    ).toHaveAttribute('aria-current', 'page');
+});
+
+test('collapses More over the current page with Less', async () => {
+    render(<AppShell>content</AppShell>, { route: '/playground' });
+
+    await userEvent.click(screen.getByRole('button', { name: 'Less' }));
+
+    expect(
+        screen.queryByRole('link', { name: 'Playground' }),
+    ).not.toBeInTheDocument();
+});
+
 test('hides Enterprise-only sidebar items on oss', async () => {
     testServerRoute(server, '/api/admin/ui-config', {
         versionInfo: { current: { oss: 'version' } },

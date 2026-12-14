@@ -19,6 +19,8 @@ export const isConfigureWorkspacePage = createPageMatcher(
     getNavRoutes().map((route) => normalizeRoutePath(route).path),
 );
 
+export const configureWorkspaceHome = getNavRoutes()[0].path;
+
 export const ConfigureWorkspaceNavigation: FC<{ onBack: () => void }> = ({
     onBack,
 }) => {

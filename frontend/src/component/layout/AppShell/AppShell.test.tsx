@@ -309,14 +309,18 @@ const openConfigureWorkspace = () => openFromSettings('Configure workspace');
 const openAdminSettings = () => openFromSettings('Admin settings');
 
 test.each([
-    'Configure workspace',
-    'Admin settings',
-])('replaces the app navigation with %s until Back to app', async (section) => {
-    render(<AppShell>content</AppShell>);
+    ['Configure workspace', '/applications', 'Applications'],
+    ['Admin settings', '/admin', 'Admin home'],
+])('replaces the app navigation with %s, opening %s, until Back to app opens Home', async (section, path, firstPage) => {
+    render(<AppShell>content</AppShell>, { route: '/projects' });
 
     await openFromSettings(section);
 
-    expect(screen.getByRole('region', { name: section })).toBeInTheDocument();
+    const region = within(screen.getByRole('region', { name: section }));
+    expect(window.location.pathname).toBe(path);
+    expect(
+        await region.findByRole('link', { name: firstPage }),
+    ).toHaveAttribute('aria-current', 'page');
     expect(
         screen.queryByRole('link', { name: 'Unleash' }),
     ).not.toBeInTheDocument();
@@ -327,7 +331,8 @@ test.each([
 
     await userEvent.click(screen.getByRole('button', { name: 'Back to app' }));
 
-    expect(sidebarHomeLink()).toBeInTheDocument();
+    expect(window.location.pathname).toBe('/personal');
+    expect(sidebarHomeLink()).toHaveAttribute('aria-current', 'page');
     expect(
         screen.queryByRole('region', { name: section }),
     ).not.toBeInTheDocument();
@@ -355,49 +360,6 @@ test('keeps the workspace configuration open when following its links', async ()
     expect(
         screen.getByRole('region', { name: 'Configure workspace' }),
     ).toBeInTheDocument();
-});
-
-test('returns to the app navigation when leaving the page it was opened on', async () => {
-    render(
-        <AppShell>
-            <Link to='/search'>Go to search</Link>
-        </AppShell>,
-        { route: '/projects' },
-    );
-    await openConfigureWorkspace();
-
-    await userEvent.click(screen.getByRole('link', { name: 'Go to search' }));
-
-    expect(sidebarHomeLink()).toBeInTheDocument();
-});
-
-test('does not reopen the workspace configuration when coming back to the page it was opened on', async () => {
-    render(
-        <AppShell>
-            <Link to='/search'>Go to search</Link>
-        </AppShell>,
-        { route: '/projects' },
-    );
-    await openConfigureWorkspace();
-    await userEvent.click(screen.getByRole('link', { name: 'Go to search' }));
-
-    await userEvent.click(screen.getByRole('link', { name: 'Projects' }));
-
-    expect(sidebarHomeLink()).toBeInTheDocument();
-});
-
-test('keeps the app navigation on a workspace page when only the query string changes', async () => {
-    render(
-        <AppShell>
-            <Link to='/applications?sortOrder=asc'>Sort by name</Link>
-        </AppShell>,
-        { route: '/applications' },
-    );
-    await userEvent.click(screen.getByRole('button', { name: 'Back to app' }));
-
-    await userEvent.click(screen.getByRole('link', { name: 'Sort by name' }));
-
-    expect(sidebarHomeLink()).toBeInTheDocument();
 });
 
 test('switches from the workspace configuration to admin settings', async () => {
@@ -458,6 +420,23 @@ test('does not move focus when navigation changes the sidebar', async () => {
     expect(
         screen.getByRole('region', { name: 'Configure workspace' }),
     ).toBeInTheDocument();
+    expect(link).toHaveFocus();
+});
+
+test('does not move focus when navigation reopens a sidebar mode chosen earlier', async () => {
+    render(
+        <AppShell>
+            <Link to='/search'>Go to search</Link>
+            <Link to='/context'>Go to context</Link>
+        </AppShell>,
+    );
+    await openConfigureWorkspace();
+    await userEvent.click(screen.getByRole('link', { name: 'Go to search' }));
+    const link = screen.getByRole('link', { name: 'Go to context' });
+    link.focus();
+
+    await userEvent.keyboard('{Enter}');
+
     expect(link).toHaveFocus();
 });
 

@@ -28,6 +28,8 @@ export const isAdminSettingsPage = createPageMatcher(
     adminRoutes.map((route) => route.path),
 );
 
+export const adminSettingsHome = adminRoutes[0].path;
+
 type AdminGroup = {
     kind: 'group';
     key: string;

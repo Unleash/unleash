@@ -26,6 +26,11 @@ const LazySearchDocsChat = lazy(() =>
 
 const DRAWER_WIDTH = 280;
 
+type DrawerState =
+    | { status: 'closed' }
+    | { status: 'open'; at: string }
+    | { status: 'switching'; from: string };
+
 const StyledRoot = styled('div')(({ theme }) => ({
     display: 'flex',
     minHeight: '100vh',
@@ -68,11 +73,17 @@ export const AppShell: FC<{ children: ReactNode }> = ({ children }) => {
     const [searchOpen, setSearchOpen] = useState(false);
     const [searchDocsOpen, setSearchDocsOpen] = useState(false);
     // Keyed to the location key, which changes on every navigation (even to
-    // the current page), so following any link closes the drawer while
-    // switching sidebar mode from the Settings menu keeps it open.
+    // the current page), so following any link closes the drawer. Switching
+    // sidebar mode navigates too, but carries the drawer over to the new page
+    // so the new mode's links can be picked right away.
     const { key: locationKey } = useLocation();
-    const [drawerOpenAt, setDrawerOpenAt] = useState<string | null>(null);
-    const drawerOpen = drawerOpenAt === locationKey;
+    const [drawer, setDrawer] = useState<DrawerState>({ status: 'closed' });
+    if (drawer.status === 'switching' && drawer.from !== locationKey) {
+        setDrawer({ status: 'open', at: locationKey });
+    }
+    const drawerOpen =
+        drawer.status === 'switching' ||
+        (drawer.status === 'open' && drawer.at === locationKey);
 
     const sidebar = (
         <SidebarContent
@@ -82,6 +93,11 @@ export const AppShell: FC<{ children: ReactNode }> = ({ children }) => {
             onSearchDocs={
                 searchDocsWidget ? () => setSearchDocsOpen(true) : undefined
             }
+            onSwitchMode={() => {
+                if (drawerOpen) {
+                    setDrawer({ status: 'switching', from: locationKey });
+                }
+            }}
         />
     );
 
@@ -93,7 +109,7 @@ export const AppShell: FC<{ children: ReactNode }> = ({ children }) => {
                         {isSmallScreen ? (
                             <Drawer
                                 open={drawerOpen}
-                                onClose={() => setDrawerOpenAt(null)}
+                                onClose={() => setDrawer({ status: 'closed' })}
                                 slotProps={{
                                     paper: {
                                         sx: {
@@ -117,7 +133,11 @@ export const AppShell: FC<{ children: ReactNode }> = ({ children }) => {
                                 <PageHeaderRow
                                     onOpenNavigation={
                                         isSmallScreen
-                                            ? () => setDrawerOpenAt(locationKey)
+                                            ? () =>
+                                                  setDrawer({
+                                                      status: 'open',
+                                                      at: locationKey,
+                                                  })
                                             : undefined
                                     }
                                 />

@@ -1,6 +1,6 @@
 import { type FC, type ReactNode, useEffect, useRef, useState } from 'react';
 import { styled, type Theme } from '@mui/material';
-import { Link, useLocation } from 'react-router';
+import { Link, useLocation, useNavigate } from 'react-router';
 import { ThemeMode } from 'component/common/ThemeMode/ThemeMode';
 import UnleashLogo from 'assets/img/logoDarkWithText.svg?react';
 import UnleashLogoWhite from 'assets/img/logoWithWhiteText.svg?react';
@@ -18,9 +18,11 @@ import { useHiddenScrollContent } from './useHiddenScrollContent.ts';
 import {
     ConfigureWorkspaceNavigation,
     isConfigureWorkspacePage,
+    configureWorkspaceHome,
 } from './ConfigureWorkspaceNavigation.tsx';
 import {
     AdminSettingsNavigation,
+    adminSettingsHome,
     isAdminSettingsPage,
 } from './AdminSettingsNavigation.tsx';
 import { HelpAndResourcesMenu } from './HelpAndResourcesMenu.tsx';
@@ -118,7 +120,6 @@ const StyledSearchSlot = styled('div')(({ theme }) => ({
 }));
 
 type SidebarMode = 'app' | 'workspace' | 'admin';
-type ManualChoice = { mode: SidebarMode; pathname: string };
 
 const hasHeader = (mode: SidebarMode) => mode === 'app';
 
@@ -133,28 +134,35 @@ export const SidebarContent: FC<{
     searchOpen: boolean;
     onSearch: () => void;
     onSearchDocs?: () => void;
-}> = ({ layout, searchOpen, onSearch, onSearchDocs }) => {
+    onSwitchMode: () => void;
+}> = ({ layout, searchOpen, onSearch, onSearchDocs, onSwitchMode }) => {
     const { pathname } = useLocation();
-    // A manual switch lasts until the pathname changes, so sorting or searching
-    // a table, which only changes the query string, keeps it. It is cleared
-    // rather than ignored so that coming back to the page does not revive it.
-    const [choice, setChoice] = useState<ManualChoice | null>(null);
-    if (choice && choice.pathname !== pathname) {
-        setChoice(null);
-    }
-    const mode = choice ? choice.mode : getPageMode(pathname);
-    const setMode = (next: SidebarMode) => setChoice({ mode: next, pathname });
+    const navigate = useNavigate();
+    const mode = getPageMode(pathname);
+    const [focusPendingFor, setFocusPendingFor] = useState<SidebarMode | null>(
+        null,
+    );
     const navRef = useRef<HTMLElement>(null);
     const scrollAreaRef = useRef<HTMLDivElement>(null);
     const showHeader = hasHeader(mode);
     const contentHidden = useHiddenScrollContent(scrollAreaRef);
 
-    // Only manual switches move focus, not navigation. This runs after the
-    // Settings menu returns focus to its button, so it wins.
+    const switchMode = (next: SidebarMode, to: string) => {
+        onSwitchMode();
+        setFocusPendingFor(next);
+        navigate(to);
+    };
+
+    // Focus moves only on a mode switch, so following a link in the page never
+    // pulls focus into the sidebar. It waits for the new mode to render so it
+    // lands on that mode's first item, not the old one's. Closing the Settings
+    // menu sends focus back to its button; moving focus in an effect, not in the
+    // click handler, happens after that, so the menu does not undo it.
     useEffect(() => {
-        if (!choice) return;
+        if (focusPendingFor !== mode) return;
         navRef.current?.querySelector<HTMLElement>('a[href], button')?.focus();
-    }, [choice]);
+        setFocusPendingFor(null);
+    }, [focusPendingFor, mode]);
 
     return (
         <StyledNav aria-label='Main' ref={navRef}>
@@ -166,15 +174,17 @@ export const SidebarContent: FC<{
                     mode={mode}
                     searchOpen={searchOpen}
                     onSearch={onSearch}
-                    onBack={() => setMode('app')}
+                    onBack={() => switchMode('app', appNavigationLinks.home.to)}
                 />
             </StyledScrollArea>
             <SidebarFooter
                 divided={contentHidden.below}
                 layout={layout}
                 onSearchDocs={onSearchDocs}
-                onConfigureWorkspace={() => setMode('workspace')}
-                onAdminSettings={() => setMode('admin')}
+                onConfigureWorkspace={() =>
+                    switchMode('workspace', configureWorkspaceHome)
+                }
+                onAdminSettings={() => switchMode('admin', adminSettingsHome)}
             />
         </StyledNav>
     );

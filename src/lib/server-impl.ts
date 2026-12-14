@@ -88,6 +88,7 @@ import {
 } from './openapi/spec/base-pagination-parameters.js';
 import type { AccessReadModel } from './features/access/access-read-model.js';
 import { flattenPayload } from './util/flattenPayload.js';
+import { applyPatch } from './util/apply-patch.js';
 import type { Constraint } from 'unleash-client/lib/strategy/strategy.js';
 import {
     type ClientFeatureToggleDelta,
@@ -579,6 +580,7 @@ export {
     AccessStore,
     validateSchema,
     addAjvSchema,
+    applyPatch,
     createCounter,
     createGauge,
     createSummary,

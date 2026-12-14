@@ -112,7 +112,7 @@ export default class FeatureLinkService {
 
         const preData = await this.featureLinkStore.get(linkId);
 
-        if (!preData) {
+        if (!preData || preData.featureName !== updatedLink.featureName) {
             throw new NotFoundError(`Could not find link with id ${linkId}`);
         }
 
@@ -122,14 +122,15 @@ export default class FeatureLinkService {
         );
 
         const link = await this.featureLinkStore.update(linkId, {
-            ...updatedLink,
+            featureName: preData.featureName,
             url: normalizedUrl,
+            title: updatedLink.title,
             domain: domainWithoutSuffix,
         });
 
         await this.eventService.storeEvent(
             new FeatureLinkUpdatedEvent({
-                featureName: updatedLink.featureName,
+                featureName: preData.featureName,
                 project: projectId,
                 data: { url: normalizedUrl, title: link.title },
                 preData: { url: preData.url, title: preData.title },

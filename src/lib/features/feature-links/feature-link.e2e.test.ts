@@ -237,6 +237,32 @@ test('cannot manage feature links via a different project', async () => {
         title: 'real link',
     });
 
+    const featureInOtherProject = 'feature-in-other-project';
+    await app.createFeature(featureInOtherProject, otherProject);
+    await updateLink(
+        featureInOtherProject,
+        link.id,
+        {
+            url: 'evil.com',
+            title: 'moved',
+        },
+        404,
+    );
+    await app.request
+        .put(
+            `/api/admin/projects/default/features/${featureName}/link/${link.id}`,
+        )
+        .send({
+            featureName: 'ignored',
+            feature_name: featureInOtherProject,
+            url: 'example.com',
+            title: 'real link',
+        })
+        .expect(204);
+    expect(await featureLinkStore.get(link.id)).toMatchObject({
+        featureName,
+    });
+
     // Same for delete
     await deleteLink(featureName, link.id, 404, otherProject);
     expect(await featureLinkStore.getAll()).toMatchObject([

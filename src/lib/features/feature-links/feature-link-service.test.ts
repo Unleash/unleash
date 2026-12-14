@@ -96,6 +96,38 @@ test('cannot delete/update non existent link', async () => {
     ).rejects.toThrow(NotFoundError);
 });
 
+test('cannot move a link to another feature', async () => {
+    const flagResolver = { impactMetrics: fakeImpactMetricsResolver() };
+    const { featureLinkStore, featureLinkService } =
+        createFakeFeatureLinkService(
+            {
+                getLogger,
+                flagResolver,
+            } as unknown as IUnleashConfig,
+            { featuresReadModel: existingFeature },
+        );
+    const link = await featureLinkService.createLink(
+        'default',
+        { featureName: 'feature', url: 'example.com', title: 'title' },
+        {} as IAuditUser,
+    );
+
+    await expect(
+        featureLinkService.updateLink(
+            { projectId: 'default', linkId: link.id },
+            {
+                featureName: 'other-feature',
+                url: 'example.com',
+                title: 'title',
+            },
+            {} as IAuditUser,
+        ),
+    ).rejects.toThrow(NotFoundError);
+    expect(await featureLinkStore.get(link.id)).toMatchObject({
+        featureName: 'feature',
+    });
+});
+
 test('cannot create/update invalid link', async () => {
     const flagResolver = { impactMetrics: fakeImpactMetricsResolver() };
     const { featureLinkService } = createFakeFeatureLinkService(

@@ -156,7 +156,7 @@ export default class GroupStore implements IGroupStore {
         const rows = await this.db
             .select('group_id', 'project')
             .from(T.GROUP_ROLE)
-            .whereIn('group_id', groupIds)
+            .whereRaw('group_id = ANY(?::int[])', [groupIds])
             .distinct();
         return rows.map((r) => {
             return {
@@ -181,7 +181,7 @@ export default class GroupStore implements IGroupStore {
             .from(`${T.GROUP_USER} AS gu`)
             .join(`${T.USERS} AS u`, 'u.id', 'gu.user_id')
             .join(`${T.GROUPS} AS g`, 'g.id', 'gu.group_id')
-            .whereIn('gu.group_id', groupIds)
+            .whereRaw('gu.group_id = ANY(?::int[])', [groupIds])
             .where('u.is_system', false);
         if (!includeDeletedUsers) {
             query.whereNull('u.deleted_at');

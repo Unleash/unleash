@@ -69,6 +69,12 @@ test('should have three group', async () => {
     expect(project.length).toBe(3);
 });
 
+test('account lookup accepts more IDs than the PostgreSQL bind parameter limit', async () => {
+    const ids = Array.from({ length: 66_000 }, (_, index) => -index - 1);
+    const users = await stores.accountStore.getAllWithId([...ids, user.id]);
+    expect(users.map(({ id }) => id)).toEqual([user.id]);
+});
+
 test('should add person to 2 groups', async () => {
     await groupService.syncExternalGroups(user.id, ['dev', 'maintainer']);
     const groups = await groupService.getGroupsForUser(user.id);

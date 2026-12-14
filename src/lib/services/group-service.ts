@@ -3,9 +3,9 @@ import type {
     ICreateGroupModel,
     IGroup,
     IGroupModel,
-    IGroupProject,
     IGroupRole,
     IGroupUser,
+    IGroupUserModel,
 } from '../types/group.js';
 import {
     GroupDeletedEvent,
@@ -59,40 +59,45 @@ export class GroupService {
     async getAll(): Promise<IGroupModel[]> {
         this.logger.debug('Getting all groups');
         const groups = await this.groupStore.getAll();
-        const allGroupUsers = await this.groupStore.getAllUsersByGroups(
-            groups.map((g) => g.id),
+        const groupIds = groups.map((group) => group.id);
+        const memberships = await this.groupStore.getAllUsersByGroups(groupIds);
+        const membershipsByUser = Map.groupBy(
+            memberships,
+            (membership) => membership.userId,
         );
-        const users = await this.accountStore.getAllWithId(
-            allGroupUsers.map((u) => u.userId),
+        const users = await this.accountStore.getAllWithId([
+            ...membershipsByUser.keys(),
+        ]);
+        const groupProjects = await this.groupStore.getGroupProjects(groupIds);
+        const projectsByGroup = Map.groupBy(
+            groupProjects,
+            ({ groupId }) => groupId,
         );
-        const groupProjects = await this.groupStore.getGroupProjects(
-            groups.map((g) => g.id),
+        const usersByGroup = new Map<number, IGroupUserModel[]>(
+            groups.map((group) => [group.id, []]),
         );
 
-        return groups.map((group) => {
-            const mappedGroup = this.mapGroupWithUsers(
-                group,
-                allGroupUsers,
-                users,
-            );
-            return this.mapGroupWithProjects(groupProjects, mappedGroup);
-        });
+        for (const user of users) {
+            for (const membership of membershipsByUser.get(user.id) ?? []) {
+                usersByGroup.get(membership.groupId)?.push({
+                    user,
+                    joinedAt: membership.joinedAt,
+                    createdBy: membership.createdBy,
+                });
+            }
+        }
+
+        return groups.map((group) => ({
+            ...group,
+            users: usersByGroup.get(group.id) ?? [],
+            projects: (projectsByGroup.get(group.id) ?? []).map(
+                ({ project }) => project,
+            ),
+        }));
     }
 
     async getAllWithId(ids: number[]) {
         return this.groupStore.getAllWithId(ids);
-    }
-
-    mapGroupWithProjects(
-        groupProjects: IGroupProject[],
-        group: IGroupModel,
-    ): IGroupModel {
-        return {
-            ...group,
-            projects: groupProjects
-                .filter((project) => project.groupId === group.id)
-                .map((project) => project.project),
-        };
     }
 
     async getGroup(id: number): Promise<IGroupModel> {

@@ -114,7 +114,7 @@ export class AccountStore implements IAccountStore {
     async getAllWithId(userIdList: number[]): Promise<User[]> {
         const users = await this.activeAccounts()
             .select(USER_COLUMNS_PUBLIC)
-            .whereIn('id', userIdList);
+            .whereRaw('id = ANY(?::int[])', [userIdList]);
         return users.map(rowToUser);
     }
 

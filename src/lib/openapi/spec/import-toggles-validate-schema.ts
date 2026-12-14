@@ -17,7 +17,7 @@ export const importTogglesValidateSchema = {
                 {
                     message:
                         'You cannot import a feature that already exist in other projects. You already have the following features defined outside of project default:',
-                    affectedItems: ['my-feature (in project project-854)'],
+                    affectedItems: ['my-feature'],
                 },
             ],
             items: {

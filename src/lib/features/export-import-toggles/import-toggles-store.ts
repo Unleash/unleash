@@ -87,12 +87,12 @@ export class ImportTogglesStore implements IImportTogglesStore {
     async getFeaturesInOtherProjects(
         featureNames: string[],
         project: string,
-    ): Promise<{ name: string; project: string }[]> {
+    ): Promise<string[]> {
         const rows = await this.db(T.features)
-            .select(['name', 'project'])
+            .select(['name'])
             .whereNot('project', project)
             .whereIn('name', featureNames);
-        return rows.map((row) => ({ name: row.name, project: row.project }));
+        return rows.map((row) => row.name);
     }
 
     async getFeaturesInProject(

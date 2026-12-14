@@ -18,7 +18,7 @@ export interface IImportTogglesStore {
     getFeaturesInOtherProjects(
         featureNames: string[],
         project: string,
-    ): Promise<{ name: string; project: string }[]>;
+    ): Promise<string[]>;
 
     getFeaturesInProject(
         featureNames: string[],

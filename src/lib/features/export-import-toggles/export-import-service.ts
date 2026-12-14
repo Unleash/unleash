@@ -902,13 +902,9 @@ export default class ExportImportService
     }
 
     private async getOtherProjectFeatures(dto: ImportTogglesSchema) {
-        const otherProjectsFeatures =
-            await this.importTogglesStore.getFeaturesInOtherProjects(
-                dto.data.features.map((feature) => feature.name),
-                dto.project,
-            );
-        return otherProjectsFeatures.map(
-            (it) => `${it.name} (in project ${it.project})`,
+        return this.importTogglesStore.getFeaturesInOtherProjects(
+            dto.data.features.map((feature) => feature.name),
+            dto.project,
         );
     }
 

@@ -335,6 +335,14 @@ export class CdcStore implements ICdcStore {
         return rows[0].position;
     }
 
+    async haveTransactionsBeforeEnded(xid: string): Promise<boolean> {
+        const { rows } = await this.db.raw(
+            'SELECT pg_snapshot_xmin(pg_current_snapshot()) > ?::xid8 AS ended',
+            [xid],
+        );
+        return rows[0].ended;
+    }
+
     async getCheckpoint(): Promise<Checkpoint | undefined> {
         const row = await this.db('settings')
             .select('content')
@@ -343,18 +351,24 @@ export class CdcStore implements ICdcStore {
         return row?.content;
     }
 
-    async initializeCheckpoint(): Promise<string | undefined> {
+    async initializeCheckpoint(storedAt: number): Promise<string | undefined> {
         const slot = await this.getSlotName();
         const { rows } = await commitLocally(this.db, (trx) =>
             trx.raw(
                 `INSERT INTO settings (name, content)
-                SELECT ?, json_build_object('position', confirmed_flush_lsn::text, 'maxEventId', null)
+                SELECT ?, json_build_object(
+                    'position', confirmed_flush_lsn::text,
+                    'maxEventId', null,
+                    'pendingStreamStart', json_build_object(
+                        'position', confirmed_flush_lsn::text,
+                        'afterXid', pg_current_xact_id()::text,
+                        'storedAt', ?::bigint))
                 FROM pg_replication_slots
                 WHERE slot_name = ? AND database = current_database()
                     AND confirmed_flush_lsn IS NOT NULL
                 ON CONFLICT (name) DO NOTHING
                 RETURNING content->>'position' AS position`,
-                [cdcSettingsKey, slot],
+                [cdcSettingsKey, storedAt, slot],
             ),
         );
         return rows[0]?.position;

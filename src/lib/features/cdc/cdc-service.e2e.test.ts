@@ -11,6 +11,7 @@ import { UPDATE_REVISION } from '../feature-toggle/configuration-revision-servic
 import { createCdcService } from './createCdcService.js';
 import {
     disabledGracePeriodMs,
+    type CdcService,
     minAutoLogicalDecodingVersionNum,
     minServerVersionNum,
 } from './cdc-service.js';
@@ -116,6 +117,59 @@ describe('local only: with logical decoding', () => {
             context.skip(
                 'needs wal_level=logical, or replica on PostgreSQL 19 or newer',
             );
+        }
+    });
+
+    test('publishes a new stream start only once older transactions have ended', async () => {
+        isFlagEnabled = true;
+        const tickUntil = async (
+            service: CdcService,
+            isDone: (checkpoint?: Checkpoint) => boolean,
+        ) => {
+            for (let tick = 0; tick < 50; tick++) {
+                if (isDone(await getCheckpoint())) {
+                    return;
+                }
+                time += 1000;
+                revisions.emit(UPDATE_REVISION, time);
+                await service.tick();
+                await new Promise((resolve) => setTimeout(resolve, 20));
+            }
+            throw new Error('the checkpoint never reached the expected state');
+        };
+        await tickUntil(newService(), (checkpoint) =>
+            Boolean(checkpoint?.streamStart),
+        );
+        const older = await db.rawDatabase.transaction();
+        try {
+            await older.raw('SELECT pg_current_xact_id()');
+            await db.stores.settingStore.delete(cdcSettingsKey);
+            const service = newService();
+
+            await tickUntil(service, (checkpoint) =>
+                Boolean(checkpoint?.pendingStreamStart),
+            );
+            for (let tick = 0; tick < 3; tick++) {
+                time += 1000;
+                revisions.emit(UPDATE_REVISION, time);
+                await service.tick();
+            }
+            const reseeded = await getCheckpoint();
+
+            expect(reseeded?.streamStart).toBeUndefined();
+
+            await older.commit();
+            await tickUntil(service, (checkpoint) =>
+                Boolean(checkpoint?.streamStart),
+            );
+
+            expect((await getCheckpoint())?.streamStart).toBe(
+                reseeded?.pendingStreamStart?.position,
+            );
+        } finally {
+            if (!older.isCompleted()) {
+                await older.rollback();
+            }
         }
     });
 

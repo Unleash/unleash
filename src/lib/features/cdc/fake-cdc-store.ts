@@ -37,6 +37,8 @@ export class FakeCdcStore implements ICdcStore {
 
     walInsertLsn = '0/0';
 
+    hasOlderTransactions = false;
+
     calls: (keyof ICdcStore)[] = [];
 
     async getSlotName(): Promise<string> {
@@ -109,17 +111,27 @@ export class FakeCdcStore implements ICdcStore {
         return this.walFlushLsn;
     }
 
+    async haveTransactionsBeforeEnded(): Promise<boolean> {
+        this.calls.push('haveTransactionsBeforeEnded');
+        return !this.hasOlderTransactions;
+    }
+
     async getCheckpoint(): Promise<Checkpoint | undefined> {
         this.calls.push('getCheckpoint');
         return this.checkpoint;
     }
 
-    async initializeCheckpoint(): Promise<string | undefined> {
+    async initializeCheckpoint(storedAt: number): Promise<string | undefined> {
         this.calls.push('initializeCheckpoint');
         if (!this.checkpoint && this.slot?.position) {
             this.checkpoint = {
                 position: this.slot.position,
                 maxEventId: null,
+                pendingStreamStart: {
+                    position: this.slot.position,
+                    afterXid: '1',
+                    storedAt,
+                },
             };
             return this.slot.position;
         }

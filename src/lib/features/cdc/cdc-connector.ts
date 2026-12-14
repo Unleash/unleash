@@ -15,6 +15,7 @@ import type {
     SlotStatus,
     SlotState,
 } from './cdc-store-type.js';
+import { omitKeys } from '../../util/omit-keys.js';
 
 const positionLossReasons = [
     'slot-missing',
@@ -56,6 +57,12 @@ const lossReasonBySlotState: Partial<Record<SlotState, PositionLossReason>> = {
 const changesReadCounter = createCounter({
     name: 'cdc_changes_read_total',
     help: 'Changes read, counted when the checkpoint commits',
+});
+
+const streamStartWaitHistogram = createHistogram({
+    name: 'cdc_stream_start_wait_seconds',
+    help: 'Seconds from storing a new CDC stream start to publishing it',
+    buckets: [0.1, 1, 5, 15, 30, 60, 120, 300, 600, 1800, 3600],
 });
 
 const positionsLostCounter = createCounter({
@@ -132,6 +139,7 @@ export class CdcConnector {
         private readonly store: ICdcStore,
         private readonly decoder: CdcDecoder,
         private readonly logger: Logger,
+        private readonly now: () => number,
     ) {}
 
     forgetSeenCheckpoint(): void {
@@ -162,10 +170,18 @@ export class CdcConnector {
         if (health.kind !== 'readable') {
             return health;
         }
+        const storedCheckpoint = await this.publishStreamStart(checkpoint);
+        if (!storedCheckpoint) {
+            return { kind: 'another-instance' };
+        }
         if (read.kind === 'wake' && hasReadPast(checkpoint, read.revision)) {
             return { kind: 'nothing-new' };
         }
-        return this.readAndCommit(checkpoint, health.eventsTableOid, read);
+        return this.readAndCommit(
+            storedCheckpoint,
+            health.eventsTableOid,
+            read,
+        );
     }
 
     private async readAndCommit(
@@ -222,7 +238,7 @@ export class CdcConnector {
     }
 
     private async initCheckpoint(): Promise<Checkpoint | undefined> {
-        const start = await this.store.initializeCheckpoint();
+        const start = await this.store.initializeCheckpoint(this.now());
         if (start) {
             checkpointsCreatedCounter.inc();
             this.logger.warn(
@@ -275,6 +291,35 @@ export class CdcConnector {
     ): CycleResult {
         this.logLoss(reason, detail, error);
         return { kind: 'stopped', reason };
+    }
+
+    // afterXid is taken once the new stream start exists. A transaction with a
+    // lower id can commit below it while still counting as running. So a table
+    // read would miss that transaction.
+    private async publishStreamStart(
+        checkpoint: Checkpoint,
+    ): Promise<Checkpoint | undefined> {
+        const pending = checkpoint.pendingStreamStart;
+        if (
+            !pending ||
+            !(await this.store.haveTransactionsBeforeEnded(pending.afterXid))
+        ) {
+            return checkpoint;
+        }
+        const published = {
+            ...omitKeys(checkpoint, 'pendingStreamStart'),
+            streamStart: pending.position,
+        };
+        const written = await this.store.compareAndSetCheckpoint(
+            checkpoint,
+            published,
+        );
+        if (!written) {
+            return undefined;
+        }
+        const waitMs = Math.max(0, this.now() - pending.storedAt);
+        streamStartWaitHistogram.observe(waitMs / 1000);
+        return published;
     }
 
     private logLoss(

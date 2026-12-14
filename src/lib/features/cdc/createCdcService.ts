@@ -20,6 +20,7 @@ const createService = (
             store,
             new CdcDecoder(),
             config.getLogger('cdc/cdc-connector.ts'),
+            now,
         ),
         configurationRevisionService,
         now,

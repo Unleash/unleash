@@ -26,6 +26,12 @@ export type SlotStatus = {
 export type Checkpoint = {
     position: string;
     maxEventId: number | null;
+    streamStart?: string;
+    pendingStreamStart?: {
+        position: string;
+        afterXid: string;
+        storedAt: number;
+    };
 };
 
 export type PublicationStatus =
@@ -53,8 +59,9 @@ export interface ICdcStore {
     peekChanges(uptoLsn?: string): Promise<SlotChange[]>;
     advanceSlot(position: string): Promise<void>;
     getWalFlushLsn(): Promise<string>;
+    haveTransactionsBeforeEnded(xid: string): Promise<boolean>;
     getCheckpoint(): Promise<Checkpoint | undefined>;
-    initializeCheckpoint(): Promise<string | undefined>;
+    initializeCheckpoint(storedAt: number): Promise<string | undefined>;
     compareAndSetCheckpoint(
         expected: Checkpoint,
         next: Checkpoint,

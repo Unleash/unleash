@@ -57,10 +57,10 @@ import { GO_BACK } from 'constants/navigate';
 import { ConditionallyRender } from 'component/common/ConditionallyRender/ConditionallyRender';
 import { IntegrationDelete } from './IntegrationDelete/IntegrationDelete.tsx';
 import { IntegrationStateSwitch } from './IntegrationStateSwitch/IntegrationStateSwitch.tsx';
-import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { IntegrationHowToSection } from '../IntegrationHowToSection/IntegrationHowToSection.tsx';
 import { IntegrationEventsModal } from '../IntegrationEvents/IntegrationEventsModal.tsx';
 import { findSecretsToEnterAgain } from './secretsToEnterAgain.ts';
+import { formatProviderName } from '../formatProviderName.ts';
 import AccessContext from 'contexts/AccessContext';
 import { FormGroup } from 'component/common/FormGroup/FormGroup.tsx';
 
@@ -386,23 +386,20 @@ export const IntegrationForm: FC<IntegrationFormProps> = ({
     };
 
     const {
-        name,
-        displayName,
         description,
         documentationUrl = 'https://docs.getunleash.io/integrate',
         installation,
         serverInstallation,
         alerts,
     } = provider ? provider : ({} as Partial<AddonTypeSchema>);
+    const providerName = formatProviderName(provider ?? {});
 
     return (
         <FormTemplate
             layout={layout}
             description={description || ''}
             documentationLink={documentationUrl}
-            documentationLinkLabel={`${
-                displayName || capitalizeFirst(`${name} `)
-            } documentation`}
+            documentationLinkLabel={`${providerName} documentation`}
             formatApiCode={formatApiCode}
             footer={
                 <StyledButtonContainer>
@@ -431,9 +428,7 @@ export const IntegrationForm: FC<IntegrationFormProps> = ({
         >
             <StyledHeader>
                 <StyledHeaderTitle>
-                    {submitText}{' '}
-                    {displayName || (name ? capitalizeFirst(name) : '')}{' '}
-                    integration
+                    {submitText} {providerName} integration
                 </StyledHeaderTitle>
                 <ConditionallyRender
                     condition={editMode && isAdmin}

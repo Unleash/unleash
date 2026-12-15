@@ -13,6 +13,14 @@ const wrapper = ({ children }: { children: ReactNode }) => (
     </SWRConfig>
 );
 
+const addons = {
+    addons: [{ id: 4, provider: 'slack-app' }],
+    providers: [
+        { name: 'slack-app', displayName: 'Slack App' },
+        { name: 'webhook' },
+    ],
+};
+
 const renderEntityName = (pathname: string) =>
     renderHook(() => useEntityName(findEntityPage(pathname)), { wrapper });
 
@@ -43,6 +51,9 @@ test.each([
         '/release-templates/edit/01JB9GGTGQYEQ',
         '/release-templates/edit/01JB9GGTGQYEQ',
     ],
+    ['/integrations/view/jira', '/integrations/view/jira'],
+    ['/integrations/create/slack', '/integrations/create/slack'],
+    ['/integrations/edit/4', '/integrations/edit/4'],
     ['/tag-types/edit/simple', '/tag-types/edit/simple'],
     ['/segments/edit/3', '/segments/edit/3'],
     ['/admin/users/5/edit', '/admin/users/5/edit'],
@@ -68,6 +79,7 @@ test.each([
     '/context/create',
     '/segments',
     '/admin/users',
+    '/integrations',
     '/profile',
 ])('finds no entity on %s', (pathname) => {
     expect(findEntityPage(pathname)).toBeUndefined();
@@ -134,6 +146,14 @@ test.each([
         { name: 'Jane Doe', username: 'jane', email: 'jane@example.com' },
         'Jane Doe',
     ],
+    [
+        '/integrations/create/slack-app',
+        '/api/admin/addons',
+        addons,
+        'Slack App',
+    ],
+    ['/integrations/create/webhook', '/api/admin/addons', addons, 'Webhook'],
+    ['/integrations/edit/4', '/api/admin/addons', addons, 'Slack App'],
 ])('names the entity of %s once it has loaded', async (pathname, apiPath, response, name) => {
     testServerRoute(server, apiPath, response);
 
@@ -141,6 +161,15 @@ test.each([
 
     expect(result.current).toBeUndefined();
     await waitFor(() => expect(result.current).toBe(name));
+});
+
+test.each([
+    ['/integrations/view/jira', 'Jira'],
+    ['/integrations/view/edge', 'Unleash Edge'],
+])('names the integration of %s: %s', (pathname, name) => {
+    const { result } = renderEntityName(pathname);
+
+    expect(result.current).toBe(name);
 });
 
 test('names the release template once it has loaded on enterprise', async () => {

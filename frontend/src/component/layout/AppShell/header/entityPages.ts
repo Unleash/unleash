@@ -1,4 +1,7 @@
 import { matchPath } from 'react-router';
+import { formatProviderName } from 'component/integrations/formatProviderName';
+import { getViewIntegrationName } from 'component/integrations/ViewIntegration/ViewIntegration';
+import useAddons from 'hooks/api/getters/useAddons/useAddons';
 import { useChangeRequest } from 'hooks/api/getters/useChangeRequest/useChangeRequest';
 import useFeatureTypes from 'hooks/api/getters/useFeatureTypes/useFeatureTypes';
 import { useGroup } from 'hooks/api/getters/useGroup/useGroup';
@@ -50,6 +53,24 @@ const useUserName: UseEntityName = ({ id }) => {
     return user.name || user.username || user.email;
 };
 
+const useViewIntegrationName: UseEntityName = ({ providerId }) =>
+    getViewIntegrationName(providerId);
+
+const useProviderName = (providerName?: string): string | undefined => {
+    const provider = useAddons().providers.find(
+        ({ name }) => name === providerName,
+    );
+    return provider && formatProviderName(provider);
+};
+
+const useNewIntegrationName: UseEntityName = ({ providerId }) =>
+    useProviderName(providerId);
+
+const useIntegrationName: UseEntityName = ({ addonId }) => {
+    const addon = useAddons().addons.find(({ id }) => id === Number(addonId));
+    return useProviderName(addon?.provider);
+};
+
 const entityPages: EntityPageDefinition[] = [
     {
         pattern: '/projects/:projectId/features/:featureId/*',
@@ -79,6 +100,15 @@ const entityPages: EntityPageDefinition[] = [
         pattern: '/release-templates/edit/:templateId',
         useName: useReleaseTemplateName,
     },
+    {
+        pattern: '/integrations/view/:providerId',
+        useName: useViewIntegrationName,
+    },
+    {
+        pattern: '/integrations/create/:providerId',
+        useName: useNewIntegrationName,
+    },
+    { pattern: '/integrations/edit/:addonId', useName: useIntegrationName },
     { pattern: '/tag-types/edit/:name', useName: namedInUrl('name') },
     { pattern: '/segments/edit/:segmentId', useName: useSegmentName },
     { pattern: '/admin/users/:id/edit', useName: useUserName },

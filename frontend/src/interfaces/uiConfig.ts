@@ -114,6 +114,7 @@ export type UiFlags = {
     paygCredits?: boolean;
     subscriptionCancellation?: boolean;
     mcpConsentStep?: boolean;
+    mcpAdminAllowedClients?: boolean;
     userSettings?: boolean;
     userSettingsCopyLocalValues?: boolean;
     sectionedIntegrationForm?: boolean;

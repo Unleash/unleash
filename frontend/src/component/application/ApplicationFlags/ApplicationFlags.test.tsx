@@ -42,6 +42,7 @@ const token = (extra: object = {}) => ({
 });
 
 let tokensLoaded = false;
+let searches: { query: string; environment: string | null }[] = [];
 
 const setup = ({
     evaluations = [
@@ -50,6 +51,7 @@ const setup = ({
         evaluation('production', 500_000),
     ],
     flags = { production: [flag('checkout')] } as Record<string, object[]>,
+    searchResults = [] as object[],
     tokens = [] as object[],
 } = {}) => {
     testServerRoute(server, '/api/admin/ui-config', {});
@@ -63,6 +65,7 @@ const setup = ({
         evaluations,
     });
     tokensLoaded = false;
+    searches = [];
     server.use(
         http.get('/api/admin/api-tokens', () => {
             tokensLoaded = true;
@@ -71,9 +74,17 @@ const setup = ({
         http.get(
             '/api/admin/metrics/applications/checkout/flags',
             ({ request }) => {
-                const environment =
-                    new URL(request.url).searchParams.get('environment') ?? '';
-                const found = flags[environment] ?? [];
+                const params = new URL(request.url).searchParams;
+                const query = params.get('query');
+                if (query) {
+                    searches.push({
+                        query,
+                        environment: params.get('environment'),
+                    });
+                }
+                const found = query
+                    ? searchResults
+                    : (flags[params.get('environment') ?? ''] ?? []);
                 return HttpResponse.json({
                     flags: found,
                     total: found.length,
@@ -120,7 +131,10 @@ test('lists the evaluated flags with what they evaluated to', async () => {
     renderTab();
 
     const checkout = await flagRow('checkout');
-    within(checkout).getByText('dx');
+    expect(within(checkout).getByRole('link', { name: 'dx' })).toHaveAttribute(
+        'href',
+        '/projects/dx',
+    );
     within(checkout).getByText('1,000');
     within(checkout).getByText('76%');
     await userEvent.hover(within(checkout).getByText('76%'));
@@ -242,6 +256,34 @@ test('does not round a few enabled evaluations down to none, or nearly all up to
     within(await flagRow('rare')).getByText('<1%');
     within(await flagRow('common')).getByText('>99%');
     within(await flagRow('always')).getByText('100%');
+});
+
+test('searches the flags of the picked environment by name', async () => {
+    setup({
+        flags: { production: [flag('checkout'), flag('payments')] },
+        searchResults: [flag('payments')],
+    });
+    renderTab();
+    await flagRow('checkout');
+
+    await userEvent.type(screen.getByPlaceholderText(/Search/), 'pay');
+
+    await waitFor(() => expect(screen.queryByText('checkout')).toBeNull());
+    await screen.findByRole('link', { name: /pay\s*ments/ });
+    expect(searches.at(-1)).toEqual({
+        query: 'pay',
+        environment: 'production',
+    });
+});
+
+test('says when no flag matches the search', async () => {
+    setup();
+    renderTab();
+    await flagRow('checkout');
+
+    await userEvent.type(screen.getByPlaceholderText(/Search/), 'zzz');
+
+    await screen.findByText('No flags found matching “zzz”');
 });
 
 test('points out a flag the linked tokens of the environment do not cover', async () => {

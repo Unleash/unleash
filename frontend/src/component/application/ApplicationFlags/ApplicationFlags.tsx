@@ -13,7 +13,9 @@ import { Badge } from 'component/common/Badge/Badge';
 import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
 import { PageContent } from 'component/common/PageContent/PageContent';
 import { PrettifyLargeNumber } from 'component/common/PrettifyLargeNumber/PrettifyLargeNumber';
+import { Search } from 'component/common/Search/Search';
 import { PaginatedTable, TablePlaceholder } from 'component/common/Table';
+import { SearchHighlightProvider } from 'component/common/Table/SearchHighlightContext/SearchHighlightContext';
 import { LinkCell } from 'component/common/Table/cells/LinkCell/LinkCell';
 import { TextCell } from 'component/common/Table/cells/TextCell/TextCell';
 import { useApplicationApiTokens } from 'hooks/api/getters/useApplicationApiTokens/useApplicationApiTokens';
@@ -46,6 +48,7 @@ const stateConfig = {
     sortBy: withDefault(StringParam, 'total'),
     sortOrder: withDefault(StringParam, 'desc'),
     environment: StringParam,
+    query: StringParam,
 };
 
 const StyledHeader = styled('div')(({ theme }) => ({
@@ -62,6 +65,13 @@ const StyledHeaderText = styled('div')(({ theme }) => ({
     flexDirection: 'column',
     gap: theme.spacing(1),
     maxWidth: theme.spacing(90),
+}));
+
+const StyledActions = styled('div')(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: theme.spacing(2),
 }));
 
 const StyledMessage = styled('div')(({ theme }) => ({
@@ -103,6 +113,9 @@ const StyledBar = styled(LinearProgress)(({ theme }) => ({
 
 // starts the first column under the page content's title
 const StyledTable = styled('div')(({ theme }) => ({
+    '& th, & td:not(:first-of-type)': {
+        whiteSpace: 'nowrap',
+    },
     [theme.breakpoints.up('md')]: {
         '& th:first-of-type, & td:first-of-type': {
             paddingLeft: theme.spacing(2),
@@ -151,6 +164,7 @@ interface IFlagsTableProps {
         limit: number;
         sortBy: string;
         sortOrder: string;
+        query?: string | null;
     };
     setTableState: (state: Record<string, unknown>) => void;
 }
@@ -217,7 +231,12 @@ const FlagsTable = ({
             }),
             columnHelper.accessor('project', {
                 header: 'Project',
-                cell: ({ getValue }) => <TextCell>{getValue()}</TextCell>,
+                cell: ({ getValue }) => (
+                    <LinkCell
+                        title={getValue()}
+                        to={`/projects/${getValue()}`}
+                    />
+                ),
                 enableSorting: false,
             }),
             columnHelper.accessor(({ yes, no }) => yes + no, {
@@ -288,7 +307,9 @@ const FlagsTable = ({
     return (
         <>
             <StyledTable ref={bodyLoadingRef}>
-                <PaginatedTable tableInstance={table} totalItems={total} />
+                <SearchHighlightProvider value={tableState.query || ''}>
+                    <PaginatedTable tableInstance={table} totalItems={total} />
+                </SearchHighlightProvider>
             </StyledTable>
             {error ? (
                 <StyledMessage>
@@ -299,7 +320,17 @@ const FlagsTable = ({
             ) : null}
             {!loading && !error && flags.length === 0 ? (
                 <StyledMessage>
-                    <TablePlaceholder>No flags to show.</TablePlaceholder>
+                    <TablePlaceholder>
+                        {tableState.query ? (
+                            <>
+                                No flags found matching &ldquo;
+                                {tableState.query}
+                                &rdquo;
+                            </>
+                        ) : (
+                            'No flags to show.'
+                        )}
+                    </TablePlaceholder>
                 </StyledMessage>
             ) : null}
             {!loading && !error ? (
@@ -317,6 +348,9 @@ export const ApplicationFlags = () => {
         `application-flags-table-${appName}`,
         stateConfig,
     );
+    const setSearchValue = (query = '') => {
+        setTableState({ query });
+    };
     const {
         evaluations,
         loading: evaluationsLoading,
@@ -349,13 +383,19 @@ export const ApplicationFlags = () => {
                             use.
                         </Typography>
                     </StyledHeaderText>
-                    <EvaluatedEnvironmentSelect
-                        value={environment}
-                        environments={environments}
-                        onChange={(value) =>
-                            setTableState({ environment: value, offset: 0 })
-                        }
-                    />
+                    <StyledActions>
+                        <Search
+                            initialValue={tableState.query || ''}
+                            onChange={setSearchValue}
+                        />
+                        <EvaluatedEnvironmentSelect
+                            value={environment}
+                            environments={environments}
+                            onChange={(value) =>
+                                setTableState({ environment: value })
+                            }
+                        />
+                    </StyledActions>
                 </StyledHeader>
             }
         >

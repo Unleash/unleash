@@ -11,7 +11,7 @@ const usePaginatedApplicationFlags =
 
 export const useApplicationFlags = (
     appName: string,
-    params: Record<string, string | number | undefined>,
+    params: Record<string, string | number | null | undefined>,
 ) =>
     usePaginatedApplicationFlags(
         params,

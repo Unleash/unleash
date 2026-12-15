@@ -381,6 +381,33 @@ test('lists the flags an application evaluated in the last 24 hours', async () =
     });
 });
 
+test('lists only the evaluated flags whose name matches the search', async () => {
+    await app.createFeature('search-banner');
+    await app.createFeature('search-footer');
+    const metric = {
+        appName: 'search-web',
+        featureName: 'search-banner',
+        environment: DEFAULT_ENV,
+        timestamp: new Date(),
+        yes: 1,
+        no: 1,
+    };
+    await db.stores.clientMetricsStoreV2.batchInsertMetrics([
+        metric,
+        { ...metric, featureName: 'search-footer' },
+    ]);
+
+    const { body } = await app.request
+        .get('/api/admin/metrics/applications/search-web/flags')
+        .query({ query: 'banner' })
+        .expect(200);
+
+    expect(body).toMatchObject({
+        flags: [{ name: 'search-banner' }],
+        total: 1,
+    });
+});
+
 test('lists no flags for an application that reported nothing', async () => {
     const { body } = await app.request
         .get('/api/admin/metrics/applications/unknown/flags')

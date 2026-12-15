@@ -332,22 +332,28 @@ class MetricsController extends Controller {
         >,
         res: Response<ApplicationFlagsSchema>,
     ): Promise<void> {
-        const { environment, sortBy, sortOrder, limit, offset } = req.query;
-        const { normalizedOffset, normalizedLimit } = normalizeQueryParams(
-            {
-                limit: Number.isSafeInteger(Number(limit)) ? limit : undefined,
-                offset: Number.isSafeInteger(Number(offset))
-                    ? offset
-                    : undefined,
-            },
-            { limitDefault: 25, maxLimit: 100 },
-        );
+        const { environment, query, sortBy, sortOrder, limit, offset } =
+            req.query;
+        const { normalizedQuery, normalizedOffset, normalizedLimit } =
+            normalizeQueryParams(
+                {
+                    query,
+                    limit: Number.isSafeInteger(Number(limit))
+                        ? limit
+                        : undefined,
+                    offset: Number.isSafeInteger(Number(offset))
+                        ? offset
+                        : undefined,
+                },
+                { limitDefault: 25, maxLimit: 100 },
+            );
         const { flags, total } =
             await this.clientInstanceService.getApplicationFlags(
                 req.params.appName,
                 extractUserIdFromUser(req.user),
                 {
                     environment,
+                    searchParams: normalizedQuery,
                     sortBy,
                     sortOrder: sortOrder === 'desc' ? 'desc' : 'asc',
                     limit: normalizedLimit,

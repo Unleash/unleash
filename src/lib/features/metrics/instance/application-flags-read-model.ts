@@ -1,4 +1,5 @@
 import type { Db } from '../../../db/db.js';
+import { applySearchFilters } from '../../feature-search/search-utils.js';
 import type { ProjectAccess } from '../../private-project/privateProjectStore.js';
 import type {
     ApplicationFlag,
@@ -26,6 +27,7 @@ export class ApplicationFlagsReadModel implements IApplicationFlagsReadModel {
         accessibleProjects: ProjectAccess,
         {
             environment,
+            searchParams,
             sortBy = '',
             sortOrder,
             limit,
@@ -55,6 +57,7 @@ export class ApplicationFlagsReadModel implements IApplicationFlagsReadModel {
                 'usage.no',
                 'usage.last_reported_at',
             );
+        applySearchFilters(flags, searchParams, ['features.name']);
         if (accessibleProjects.mode === 'limited') {
             flags.whereIn('features.project', accessibleProjects.projects);
         }

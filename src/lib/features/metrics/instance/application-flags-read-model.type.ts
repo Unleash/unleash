@@ -12,6 +12,7 @@ export type ApplicationFlag = {
 
 export type ApplicationFlagsQuery = {
     environment?: string;
+    searchParams?: string[];
     sortBy?: string;
     sortOrder: 'asc' | 'desc';
     limit: number;

@@ -12,6 +12,15 @@ export const applicationFlagsQueryParameters = [
         in: 'query',
     },
     {
+        name: 'query',
+        schema: {
+            type: 'string',
+            example: 'checkout',
+        },
+        description: 'The search query for the flag name',
+        in: 'query',
+    },
+    {
         name: 'offset',
         schema: {
             type: 'string',

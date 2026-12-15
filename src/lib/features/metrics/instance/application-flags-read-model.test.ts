@@ -140,6 +140,16 @@ test('keeps SQL sent as the sort order out of the query', async () => {
     expect(names[0]).toBe('checkout');
 });
 
+test('finds the flags whose name matches the search, whatever the letter case', async () => {
+    const { flags, total } = await flagsOf({ searchParams: ['CHECK'] });
+
+    expect(flags.map(({ name }) => name)).toEqual([
+        'checkout',
+        'checkout-express',
+    ]);
+    expect(total).toBe(2);
+});
+
 test('counts every flag, whichever page is asked for', async () => {
     const secondPage = await flagsOf({ limit: 2, offset: 2 });
     const pastTheEnd = await flagsOf({ limit: 2, offset: 10 });

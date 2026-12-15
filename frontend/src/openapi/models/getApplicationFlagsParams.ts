@@ -10,6 +10,10 @@ export type GetApplicationFlagsParams = {
      */
     environment?: string;
     /**
+     * The search query for the flag name
+     */
+    query?: string;
+    /**
      * The number of flags to skip when returning a page. By default it is set to 0.
      */
     offset?: string;

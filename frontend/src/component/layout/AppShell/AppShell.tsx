@@ -11,6 +11,7 @@ import { searchDocsTracking } from 'component/menu/Header/SearchDocs/searchDocsT
 import { useUiFlag } from 'hooks/useUiFlag';
 import { AccessRequestsNotifications } from 'component/admin/users/AccessRequestsNotifications/AccessRequestsNotifications';
 import { DraftBanner } from 'component/changeRequest/DraftBanner/DraftBanner.tsx';
+import { Sticky } from 'component/common/Sticky/Sticky';
 import { DesktopSidebar } from './DesktopSidebar.tsx';
 import { SidebarContent } from './sidebar/SidebarContent.tsx';
 import { PageHeaderRow } from './header/PageHeaderRow.tsx';
@@ -58,6 +59,15 @@ const StyledContent = styled('main')(({ theme }) => ({
     [theme.breakpoints.down('md')]: {
         padding: theme.spacing(0, 2, 3),
     },
+}));
+
+// Keeps the navigation button and breadcrumbs in view on small screens, where
+// there is no docked sidebar to navigate from. The z-index keeps it above page
+// sticky headers, which should offset themselves with useStickyHeightAbove to
+// sit below it.
+const StyledStickyHeader = styled(Sticky)(({ theme }) => ({
+    zIndex: theme.zIndex.sticky + 1,
+    backgroundColor: theme.palette.appShell.background,
 }));
 
 const StyledAccessRequestsNotifications = styled(AccessRequestsNotifications)(
@@ -130,17 +140,20 @@ export const AppShell: FC<{ children: ReactNode }> = ({ children }) => {
                             <DraftBanner />
                             <StyledContent>
                                 <SkipNavTarget />
-                                <PageHeaderRow
-                                    onOpenNavigation={
-                                        isSmallScreen
-                                            ? () =>
-                                                  setDrawer({
-                                                      status: 'open',
-                                                      at: locationKey,
-                                                  })
-                                            : undefined
-                                    }
-                                />
+                                {isSmallScreen ? (
+                                    <StyledStickyHeader>
+                                        <PageHeaderRow
+                                            onOpenNavigation={() =>
+                                                setDrawer({
+                                                    status: 'open',
+                                                    at: locationKey,
+                                                })
+                                            }
+                                        />
+                                    </StyledStickyHeader>
+                                ) : (
+                                    <PageHeaderRow />
+                                )}
                                 {children}
                             </StyledContent>
                             <BuildInfo />

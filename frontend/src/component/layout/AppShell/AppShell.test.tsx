@@ -821,6 +821,31 @@ test('hides the sidebar behind a menu button that opens it in a drawer on small 
     await waitFor(() => expect(mainNavigation()).not.toBeInTheDocument());
 });
 
+const stickyAncestor = (element: HTMLElement) => {
+    let ancestor = element.parentElement;
+    while (ancestor && getComputedStyle(ancestor).position !== 'sticky') {
+        ancestor = ancestor.parentElement;
+    }
+    return ancestor;
+};
+
+test('keeps the menu button pinned to the top of the screen on small screens', () => {
+    resizeScreen(SMALL_SCREEN);
+    render(<AppShell>content</AppShell>);
+
+    expect(
+        stickyAncestor(screen.getByRole('button', { name: 'Open navigation' })),
+    ).not.toBeNull();
+});
+
+test('leaves the breadcrumbs in the page flow on large screens', () => {
+    render(<AppShell>content</AppShell>, { route: '/search' });
+
+    expect(
+        stickyAncestor(screen.getByRole('navigation', { name: 'Breadcrumbs' })),
+    ).toBeNull();
+});
+
 test('closes the navigation drawer after following a link to the current page', async () => {
     await openNavigationDrawer('/projects');
 

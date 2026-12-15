@@ -1,6 +1,12 @@
 import { styled, Typography } from '@mui/material';
+import { useStickyHeightAbove } from 'component/common/Sticky/useStickyHeightAbove';
 import { useNewNavigation } from 'hooks/useNewNavigation';
-import { forwardRef, type PropsWithChildren, type ReactNode } from 'react';
+import {
+    forwardRef,
+    type PropsWithChildren,
+    type ReactNode,
+    useState,
+} from 'react';
 
 const StyledSection = styled('section')(({ theme }) => ({
     display: 'flex',
@@ -12,7 +18,6 @@ const SectionTitleRow = styled('div', {
     shouldForwardProp: (prop) => prop !== 'newNavigation',
 })<{ newNavigation: boolean }>(({ theme, newNavigation }) => ({
     position: 'sticky',
-    top: 0,
     zIndex: theme.zIndex.sticky,
     paddingBlock: theme.spacing(2),
     background: newNavigation
@@ -31,10 +36,16 @@ export const InsightsSection = forwardRef<
     PropsWithChildren<{ title: string; filters?: ReactNode }>
 >(({ title, children, filters: HeaderActions }, ref) => {
     const newNavigation = useNewNavigation().navigation === 'new';
+    const [titleRow, setTitleRow] = useState<HTMLDivElement | null>(null);
+    const stickyHeightAbove = useStickyHeightAbove(titleRow);
 
     return (
         <StyledSection ref={ref}>
-            <SectionTitleRow newNavigation={newNavigation}>
+            <SectionTitleRow
+                ref={setTitleRow}
+                newNavigation={newNavigation}
+                style={{ top: stickyHeightAbove }}
+            >
                 <Typography variant='h2'>{title}</Typography>
                 {HeaderActions}
             </SectionTitleRow>

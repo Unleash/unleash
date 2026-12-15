@@ -2,7 +2,7 @@ import { isPlainObject, parseJsonObject } from 'utils/plainObject';
 import { PayloadType } from 'utils/variants';
 import { parseTrigger, type SurveyTrigger } from './triggers/surveyTrigger.ts';
 
-export const SURVEY_FLAG_PREFIX = 'survey-';
+export const SURVEY_FLAG_PREFIX = 'survey';
 export const SURVEY_KIND = 'unleash-survey';
 export const SURVEY_VERSION = 1;
 export const DEFAULT_RATING_SCALE = 5;

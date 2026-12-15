@@ -278,7 +278,14 @@ describe('parseSurveyPayload', () => {
         expect(survey?.submitBase).toBe(SUBMIT_BASE);
     });
 
-    it('rejects a flag name without the survey- prefix', () => {
+    it('reads a survey whose flag name has no separator after the prefix', () => {
+        expect(
+            parseSurveyPayload('surveyOnboarding', payload(validSurvey))
+                ?.flagName,
+        ).toBe('surveyOnboarding');
+    });
+
+    it('rejects a flag name without the survey prefix', () => {
         expect(
             parseSurveyPayload('onboarding', payload(validSurvey)),
         ).toBeNull();

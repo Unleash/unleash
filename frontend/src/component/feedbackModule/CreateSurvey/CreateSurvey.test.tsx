@@ -134,7 +134,7 @@ const goToSettings = async () => {
 const submitSurvey = async () => {
     await userEvent.type(
         await screen.findByLabelText('Flag name'),
-        'onboarding',
+        '-onboarding',
     );
     await userEvent.click(
         screen.getByRole('button', { name: 'Create survey' }),
@@ -233,7 +233,7 @@ describe('CreateSurvey', () => {
             await screen.findByRole('button', { name: 'Create survey' }),
         );
 
-        await screen.findByText('Must start with "survey-" followed by a name');
+        await screen.findByText('Must start with "survey" followed by a name');
         expect(createFlag.requests).toHaveLength(0);
     });
 
@@ -335,7 +335,7 @@ describe('CreateSurvey', () => {
         await goToSettings();
         await userEvent.type(
             await screen.findByLabelText('Flag name'),
-            'onboarding',
+            '-onboarding',
         );
         await userEvent.click(screen.getByRole('button', { name: 'Back' }));
         await userEvent.click(
@@ -681,7 +681,7 @@ describe('CreateSurvey', () => {
         await goToSettings();
         await userEvent.type(
             await screen.findByLabelText('Flag name'),
-            'onboarding',
+            '-onboarding',
         );
         const submit = screen.getByRole('button', { name: 'Access denied' });
         await userEvent.click(submit);

@@ -237,6 +237,12 @@ export const scheduleServices = (
         userSettingsService.deleteExpiredSettings.bind(userSettingsService),
         hoursToMilliseconds(1),
         'deleteExpiredUserSettings',
+        // Start after the pod has booted, so the first run does not compete for CPU and connections with startup work.
+        {
+            initialDelayMs:
+                minutesToMilliseconds(15) +
+                Math.random() * minutesToMilliseconds(5),
+        },
     );
     schedulerService.schedule(
         async () => {

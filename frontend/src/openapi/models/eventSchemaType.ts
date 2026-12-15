@@ -195,4 +195,7 @@ export const EventSchemaType = {
     'user-access-request-approved': 'user-access-request-approved',
     'user-access-request-rejected': 'user-access-request-rejected',
     'remote-mcp-server-settings-updated': 'remote-mcp-server-settings-updated',
+    'dynamic-config-created': 'dynamic-config-created',
+    'dynamic-config-schema-updated': 'dynamic-config-schema-updated',
+    'dynamic-config-environment-updated': 'dynamic-config-environment-updated',
 } as const;

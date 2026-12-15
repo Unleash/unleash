@@ -10,7 +10,6 @@ import {
     TableRow,
     Typography,
 } from '@mui/material';
-import Add from '@mui/icons-material/Add';
 import {
     createColumnHelper,
     flexRender,
@@ -54,6 +53,10 @@ const StyledHeaderText = styled('div')(({ theme }) => ({
     flexDirection: 'column',
     gap: theme.spacing(1),
 }));
+
+const StyledHeaderAction = styled('div')({
+    flexShrink: 0,
+});
 
 const StyledCards = styled('div')(({ theme }) => ({
     display: 'flex',
@@ -261,12 +264,13 @@ export const ApplicationApiTokens = () => {
                     means rotating.
                 </Typography>
             </StyledHeaderText>
-            <CreateApplicationTokenButton
-                startIcon={<Add />}
-                onClick={() => setCreatePanel({})}
-            >
-                Create token
-            </CreateApplicationTokenButton>
+            <StyledHeaderAction>
+                <CreateApplicationTokenButton
+                    onClick={() => setCreatePanel({})}
+                >
+                    Create token
+                </CreateApplicationTokenButton>
+            </StyledHeaderAction>
         </StyledHeader>
     );
     const createTokenPanel = createPanel ? (

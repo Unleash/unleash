@@ -53,20 +53,25 @@ export const pickEnvironment = (
     environments.find((e) => e.type === 'production') ??
     environments[0];
 
-const environmentLabel = ({ name, count }: IEvaluatedEnvironment) =>
-    `${capitalizeFirst(name)} · ${formatCount(count)} ${count === 1 ? 'evaluation' : 'evaluations'}`;
+const environmentLabel = (
+    { name, count }: IEvaluatedEnvironment,
+    noun: string,
+) =>
+    `${capitalizeFirst(name)} · ${formatCount(count)} ${count === 1 ? noun : `${noun}s`}`;
 
 interface IEvaluatedEnvironmentSelectProps {
     // none when nothing was evaluated
     value?: IEvaluatedEnvironment;
     environments: IEvaluatedEnvironment[];
     onChange: (environment: string) => void;
+    noun?: string;
 }
 
 export const EvaluatedEnvironmentSelect = ({
     value,
     environments,
     onChange,
+    noun = 'evaluation',
 }: IEvaluatedEnvironmentSelectProps) => {
     const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
 
@@ -75,7 +80,7 @@ export const EvaluatedEnvironmentSelect = ({
     }
     if (environments.length === 1) {
         // nothing to switch between
-        return <Typography>{environmentLabel(value)}</Typography>;
+        return <Typography>{environmentLabel(value, noun)}</Typography>;
     }
 
     return (
@@ -86,10 +91,10 @@ export const EvaluatedEnvironmentSelect = ({
                 color='inherit'
                 endIcon={<KeyboardArrowDownOutlined />}
                 // the visible text is the picked environment, so it stays in the name
-                aria-label={`Environment: ${environmentLabel(value)}`}
+                aria-label={`Environment: ${environmentLabel(value, noun)}`}
                 onClick={(event) => setAnchorEl(event.currentTarget)}
             >
-                {environmentLabel(value)}
+                {environmentLabel(value, noun)}
             </StyledTrigger>
             <SelectPopover
                 open={Boolean(anchorEl)}
@@ -97,7 +102,7 @@ export const EvaluatedEnvironmentSelect = ({
                 onClose={() => setAnchorEl(null)}
                 options={environments.map((environment) => ({
                     value: environment.name,
-                    label: environmentLabel(environment),
+                    label: environmentLabel(environment, noun),
                 }))}
                 selected={value.name}
                 onChange={onChange}

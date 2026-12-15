@@ -1,5 +1,6 @@
 import { expect, test } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, within } from '@testing-library/react';
+import userEvent from '@testing-library/user-event';
 import { render } from 'utils/testRenderer';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
 import { Route, Routes } from 'react-router';
@@ -10,11 +11,15 @@ const server = testServerSetup();
 
 const setupApi = (
     instances: ApplicationEnvironmentInstancesSchemaInstancesItem[],
+    flags = {},
 ) => {
     testServerRoute(server, '/api/admin/metrics/applications/my-app/overview', {
-        environments: [{ name: 'development' }, { name: 'production' }],
+        environments: [
+            { name: 'development', instanceCount: instances.length },
+            { name: 'production', instanceCount: 1 },
+        ],
     });
-    testServerRoute(server, '/api/admin/ui-config', {});
+    testServerRoute(server, '/api/admin/ui-config', { flags });
     testServerRoute(
         server,
         '/api/admin/metrics/instances/my-app/environment/development',
@@ -109,4 +114,68 @@ test('Display no connected instances', async () => {
     await screen.findByText(
         "There's no data for any connected instances to display. Have you configured your clients correctly?",
     );
+});
+
+const renderInstances = (route = '/applications/my-app/instances') =>
+    render(
+        <Routes>
+            <Route
+                path={'/applications/:name/instances'}
+                element={<ConnectedInstances />}
+            />
+        </Routes>,
+        { route },
+    );
+
+test('shows a page of instances at a time, and starts again at the first page in another environment', async () => {
+    setupApi(
+        Array.from({ length: 30 }, (_, index) => ({
+            instanceId: `devInstance${index}`,
+            lastSeen: new Date(2024, 1, 26, 12, index).toISOString(),
+        })),
+    );
+    renderInstances();
+
+    await screen.findByText('Showing 1-25 items out of 30');
+    expect(screen.getAllByRole('row')).toHaveLength(26);
+    screen.getByText('devInstance29');
+    expect(screen.queryByText('devInstance4')).not.toBeInTheDocument();
+
+    await userEvent.click(
+        within(
+            screen.getByText('Page 1 of 2').parentElement as HTMLElement,
+        ).getByRole('button'),
+    );
+
+    await screen.findByText('Showing 26-30 items out of 30');
+    screen.getByText('devInstance4');
+
+    await userEvent.click(screen.getByRole('button', { name: 'production' }));
+
+    await screen.findByText('prodInstance');
+});
+
+test('with the application overview, switches environment with the dropdown the other tabs use', async () => {
+    setupApi([{ instanceId: 'devInstance1' }, { instanceId: 'devInstance2' }], {
+        applicationOverview: true,
+    });
+    renderInstances();
+
+    await screen.findByText('devInstance1');
+    await userEvent.click(
+        screen.getByRole('button', {
+            name: 'Environment: Development · 2 instances',
+        }),
+    );
+    await userEvent.click(await screen.findByText('Production · 1 instance'));
+
+    await screen.findByText('prodInstance');
+    expect(screen.queryByText('devInstance1')).not.toBeInTheDocument();
+});
+
+test('shows the first environment when a link names one that no longer reports', async () => {
+    setupApi([{ instanceId: 'devInstance1' }]);
+    renderInstances('/applications/my-app/instances?environment=retired');
+
+    await screen.findByText('devInstance1');
 });

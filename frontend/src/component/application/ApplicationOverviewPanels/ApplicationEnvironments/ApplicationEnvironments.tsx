@@ -54,7 +54,17 @@ const StyledAction = styled('div')({
 const StyledCell = styled(TableCell)(({ theme }) => ({
     padding: theme.spacing(1.5, 3),
     whiteSpace: 'nowrap',
+    '&&.MuiTableCell-head': {
+        borderRadius: 0,
+    },
 }));
+
+const StyledCellAction = styled('span')({
+    '& button': {
+        paddingLeft: 0,
+        paddingRight: 0,
+    },
+});
 
 const StyledName = styled('span')(({ theme }) => ({
     display: 'inline-flex',
@@ -255,16 +265,18 @@ export const ApplicationEnvironments = ({
                         return 'None shown';
                     }
                     return environment.enabled ? (
-                        <CreateApplicationTokenButton
-                            variant='text'
-                            onClick={() => onCreateToken(environment.name)}
-                        >
-                            Create token
-                            <ScreenReaderOnly as='span'>
-                                {' '}
-                                in {capitalizeFirst(environment.name)}
-                            </ScreenReaderOnly>
-                        </CreateApplicationTokenButton>
+                        <StyledCellAction>
+                            <CreateApplicationTokenButton
+                                variant='text'
+                                onClick={() => onCreateToken(environment.name)}
+                            >
+                                Create token
+                                <ScreenReaderOnly as='span'>
+                                    {' '}
+                                    in {capitalizeFirst(environment.name)}
+                                </ScreenReaderOnly>
+                            </CreateApplicationTokenButton>
+                        </StyledCellAction>
                     ) : (
                         <None>No tokens</None>
                     );

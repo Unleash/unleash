@@ -6,9 +6,10 @@ import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material';
 import { useApplicationOverview } from 'hooks/api/getters/useApplicationOverview/useApplicationOverview';
 import { useConnectedInstances } from 'hooks/api/getters/useConnectedInstances/useConnectedInstances';
 import type { ApplicationEnvironmentInstancesSchemaInstancesItem } from '../../../openapi/index.ts';
-import { ConditionallyRender } from 'component/common/ConditionallyRender/ConditionallyRender';
 import { StringParam, useQueryParam, withDefault } from 'use-query-params';
 import { useEventTracker } from 'hooks/useEventTracker';
+import { useUiFlag } from 'hooks/useUiFlag';
+import { EvaluatedEnvironmentSelect } from '../EvaluatedEnvironmentSelect/EvaluatedEnvironmentSelect.tsx';
 
 const useEnvironments = (application: string) => {
     const { data: applicationOverview } = useApplicationOverview(application);
@@ -22,15 +23,25 @@ const useEnvironments = (application: string) => {
     );
 
     useEffect(() => {
-        if (!currentEnvironment && applicationEnvironments.length > 0) {
+        if (
+            applicationEnvironments.length > 0 &&
+            !applicationEnvironments.includes(currentEnvironment)
+        ) {
             setCurrentEnvironment(applicationEnvironments[0]);
         }
-    }, [JSON.stringify(applicationEnvironments)]);
+    }, [JSON.stringify(applicationEnvironments), currentEnvironment]);
 
     return {
         currentEnvironment,
         setCurrentEnvironment,
         environments: applicationEnvironments,
+        selectable: applicationEnvironments.map((name) => ({
+            name,
+            count:
+                applicationOverview.environments.find(
+                    (env) => env.name === name,
+                )?.instanceCount ?? 0,
+        })),
     };
 };
 
@@ -56,8 +67,13 @@ export const ConnectedInstances: FC = () => {
     const trackEnvironmentChange = useConnectedInstancesTracking();
     const name = useRequiredPathParam('name');
 
-    const { currentEnvironment, setCurrentEnvironment, environments } =
-        useEnvironments(name);
+    const overviewEnabled = useUiFlag('applicationOverview');
+    const {
+        currentEnvironment,
+        setCurrentEnvironment,
+        environments,
+        selectable,
+    } = useEnvironments(name);
 
     const { data: connectedInstances, loading } = useConnectedInstances(
         name,
@@ -83,6 +99,14 @@ export const ConnectedInstances: FC = () => {
     }, [JSON.stringify(connectedInstances), currentEnvironment]);
 
     const { table } = useConnectedInstancesTable(tableData);
+    const changeEnvironment = (environment: string) => {
+        trackEnvironmentChange();
+        setCurrentEnvironment(environment);
+    };
+
+    useEffect(() => {
+        table.setPageIndex(0);
+    }, [currentEnvironment, tableData.length]);
 
     return (
         <Box>
@@ -92,30 +116,35 @@ export const ConnectedInstances: FC = () => {
                     environments that have received traffic for this application
                     will be shown here.
                 </Box>
-                <ConditionallyRender
-                    condition={Boolean(currentEnvironment)}
-                    show={
-                        <ToggleButtonGroup
-                            color='primary'
-                            value={currentEnvironment}
-                            exclusive
-                            onChange={(_event, value) => {
-                                if (value !== null) {
-                                    trackEnvironmentChange();
-                                    setCurrentEnvironment(value);
-                                }
-                            }}
-                        >
-                            {environments.map((env) => {
-                                return (
-                                    <ToggleButton key={env} value={env}>
-                                        {env}
-                                    </ToggleButton>
-                                );
-                            })}
-                        </ToggleButtonGroup>
-                    }
-                />
+                {overviewEnabled ? (
+                    <EvaluatedEnvironmentSelect
+                        noun='instance'
+                        value={selectable.find(
+                            (env) => env.name === currentEnvironment,
+                        )}
+                        environments={selectable}
+                        onChange={changeEnvironment}
+                    />
+                ) : currentEnvironment ? (
+                    <ToggleButtonGroup
+                        color='primary'
+                        value={currentEnvironment}
+                        exclusive
+                        onChange={(_event, value) => {
+                            if (value !== null) {
+                                changeEnvironment(value);
+                            }
+                        }}
+                    >
+                        {environments.map((env) => {
+                            return (
+                                <ToggleButton key={env} value={env}>
+                                    {env}
+                                </ToggleButton>
+                            );
+                        })}
+                    </ToggleButtonGroup>
+                ) : null}
             </Box>
             <ConnectedInstancesTable loading={loading} table={table} />
         </Box>

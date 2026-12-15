@@ -235,6 +235,12 @@ export const RELEASE_PLAN_REMOVED = 'release-plan-removed' as const;
 export const RELEASE_PLAN_MILESTONE_STARTED =
     'release-plan-milestone-started' as const;
 
+export const DYNAMIC_CONFIG_CREATED = 'dynamic-config-created' as const;
+export const DYNAMIC_CONFIG_SCHEMA_UPDATED =
+    'dynamic-config-schema-updated' as const;
+export const DYNAMIC_CONFIG_ENVIRONMENT_UPDATED =
+    'dynamic-config-environment-updated' as const;
+
 export const IMPACT_METRIC_CREATED = 'impact-metric-created' as const;
 export const IMPACT_METRIC_UPDATED = 'impact-metric-updated' as const;
 export const IMPACT_METRIC_DELETED = 'impact-metric-deleted' as const;
@@ -435,6 +441,9 @@ export const IEventTypes = [
     USER_ACCESS_REQUEST_APPROVED,
     USER_ACCESS_REQUEST_REJECTED,
     REMOTE_MCP_SERVER_SETTINGS_UPDATED,
+    DYNAMIC_CONFIG_CREATED,
+    DYNAMIC_CONFIG_SCHEMA_UPDATED,
+    DYNAMIC_CONFIG_ENVIRONMENT_UPDATED,
 ] as const;
 export type IEventType = (typeof IEventTypes)[number];
 

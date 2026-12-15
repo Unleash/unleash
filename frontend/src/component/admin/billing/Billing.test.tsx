@@ -55,3 +55,23 @@ test('shows trial upsell for pay-as-you-go trial with no invoices for users', as
         ),
     ).toBeInTheDocument();
 });
+
+test.each([
+    [
+        'in-progress',
+        'Checkout is still being prepared. Please try again later.',
+    ],
+    [
+        'already-completed',
+        'Checkout already completed. Check your subscription before trying again.',
+    ],
+    ['failed', 'Could not open Checkout. Please try again.'],
+])('explains the %s checkout failure on the billing page', async (error, message) => {
+    render(<Billing />, {
+        route: `/admin/billing?checkoutError=${error}`,
+        permissions: [{ permission: 'ADMIN' }],
+    });
+
+    expect(await screen.findByText('14 day free trial')).toBeInTheDocument();
+    expect(screen.getByRole('alert')).toHaveTextContent(message);
+});

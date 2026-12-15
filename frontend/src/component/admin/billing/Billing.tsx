@@ -1,5 +1,6 @@
 import { PageContent } from 'component/common/PageContent/PageContent';
 import { useEffect } from 'react';
+import { useSearchParams } from 'react-router';
 import { ADMIN } from 'component/providers/AccessProvider/permissions';
 import { ConditionallyRender } from 'component/common/ConditionallyRender/ConditionallyRender';
 import { PermissionGuard } from 'component/common/PermissionGuard/PermissionGuard';
@@ -52,7 +53,26 @@ const StyledTrialUpsellPaper = styled(Paper)(({ theme }) => ({
     borderRadius: theme.shape.borderRadius,
 }));
 
+const checkoutErrorMessages = new Map([
+    [
+        'in-progress',
+        'Checkout is still being prepared. Please try again later.',
+    ],
+    [
+        'already-completed',
+        'Checkout already completed. Check your subscription before trying again.',
+    ],
+    ['failed', 'Could not open Checkout. Please try again.'],
+]);
+
 export const Billing = () => {
+    const [searchParams] = useSearchParams();
+    const checkoutError = checkoutErrorMessages.get(
+        searchParams.get('checkoutError') ?? '',
+    );
+    const checkoutAlert = checkoutError ? (
+        <Alert severity='error'>{checkoutError}</Alert>
+    ) : null;
     const {
         isBilling,
         instanceStatus,
@@ -84,6 +104,7 @@ export const Billing = () => {
         return (
             <StyledDetailedBillingContainer>
                 <StyledHeader>Billing</StyledHeader>
+                {checkoutAlert}
                 <StyledTrialUpsellPaper elevation={1}>
                     <TrialUpsell />
                 </StyledTrialUpsellPaper>
@@ -95,6 +116,7 @@ export const Billing = () => {
         return (
             <StyledDetailedBillingContainer>
                 <StyledHeader>Usage and invoices</StyledHeader>
+                {checkoutAlert}
                 <StyledPageGrid>
                     <BillingInvoices />
                     <StyledSideColumn>
@@ -112,6 +134,7 @@ export const Billing = () => {
     return (
         <div>
             <PageContent header='Billing' isLoading={loading}>
+                {checkoutAlert}
                 <ConditionallyRender
                     condition={isBilling}
                     show={

@@ -1,7 +1,6 @@
 import { json, jsonParseLinter } from '@codemirror/lang-json';
 import { linter } from '@codemirror/lint';
-import FormatIndentIncrease from '@mui/icons-material/FormatIndentIncrease';
-import { Box, Button, FormHelperText, styled, type Theme } from '@mui/material';
+import { Box, FormHelperText, styled, type Theme } from '@mui/material';
 import CodeMirror, { EditorView, type Extension } from '@uiw/react-codemirror';
 import {
     type FC,
@@ -12,6 +11,7 @@ import {
     useState,
 } from 'react';
 import { type EditorStyle, editorHeight } from './editorStyle.ts';
+import { JSONEditorContext } from './JSONEditorContext.ts';
 import type { JSONContent, JSONEditorProps } from './types.ts';
 
 const fillOverrides = (theme: Theme) => ({
@@ -150,15 +150,13 @@ const StyledEditorWrapper = styled(Box, {
     }),
 );
 
-const StyledFormatButton = styled(Button)(({ theme }) => ({
+const StyledActions = styled('div')(({ theme }) => ({
     position: 'absolute',
     top: theme.spacing(0.75),
     right: theme.spacing(0.75),
     zIndex: 1,
-    backgroundColor: theme.palette.background.paper,
-    '&:hover': {
-        backgroundColor: theme.palette.background.elevation1,
-    },
+    display: 'flex',
+    gap: theme.spacing(1),
 }));
 
 const StyledStatusBar = styled('div')(({ theme }) => ({
@@ -219,6 +217,7 @@ const CodeMirrorJSONEditor: FC<JSONEditorProps> = ({
     readOnly = false,
     statusBar = false,
     editorStyle = 'default',
+    actions,
     slotProps,
 }) => {
     const value = useMemo(() => contentToText(content), [content]);
@@ -265,17 +264,10 @@ const CodeMirrorJSONEditor: FC<JSONEditorProps> = ({
         [onChange, shouldValidateInternally],
     );
 
-    const formatJson = useCallback(() => {
-        let formatted: string;
-
-        try {
-            formatted = JSON.stringify(JSON.parse(value), undefined, 2);
-        } catch {
-            return;
-        }
-
-        onChange?.(formatted);
-    }, [onChange, value]);
+    const editorContext = useMemo(
+        () => ({ text: value, readOnly, onChange }),
+        [value, readOnly, onChange],
+    );
 
     return (
         <StyledEditorContainer editorStyle={editorStyle}>
@@ -284,16 +276,12 @@ const CodeMirrorJSONEditor: FC<JSONEditorProps> = ({
                 hasError={hasError}
                 sx={slotProps?.input?.sx}
             >
-                {!readOnly ? (
-                    <StyledFormatButton
-                        size='medium'
-                        variant='outlined'
-                        startIcon={<FormatIndentIncrease />}
-                        {...slotProps?.formatButton}
-                        onClick={formatJson}
-                    >
-                        Format
-                    </StyledFormatButton>
+                {actions ? (
+                    <JSONEditorContext.Provider value={editorContext}>
+                        <StyledActions sx={slotProps?.actions?.sx}>
+                            {actions}
+                        </StyledActions>
+                    </JSONEditorContext.Provider>
                 ) : null}
                 <CodeMirror
                     value={value}

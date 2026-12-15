@@ -1,6 +1,8 @@
 import { useState } from 'react';
 import type { Story, StoryMeta } from 'component/stories/types';
+import { Button } from '@mui/material';
 import CodeMirrorJSONEditor from './CodeMirrorJSONEditor.tsx';
+import { FormatJSONButton } from './FormatJSONButton.tsx';
 
 export const meta: StoryMeta = {
     title: 'Common/JSONEditor/CodeMirrorJSONEditor',
@@ -15,7 +17,13 @@ const sampleJson = {
 
 const Controlled = ({ initial }: { initial: string }) => {
     const [text, setText] = useState(initial);
-    return <CodeMirrorJSONEditor content={{ text }} onChange={setText} />;
+    return (
+        <CodeMirrorJSONEditor
+            content={{ text }}
+            onChange={setText}
+            actions={<FormatJSONButton />}
+        />
+    );
 };
 
 export const Default: Story = () => (
@@ -30,6 +38,30 @@ const ControlledWithStatusBar = () => {
 };
 
 export const WithStatusBar: Story = () => <ControlledWithStatusBar />;
+
+const ControlledWithCustomActions = () => {
+    const [text, setText] = useState(JSON.stringify(sampleJson, undefined, 2));
+    return (
+        <CodeMirrorJSONEditor
+            content={{ text }}
+            onChange={setText}
+            actions={
+                <>
+                    <Button
+                        size='medium'
+                        variant='outlined'
+                        onClick={() => setText('{}')}
+                    >
+                        Clear
+                    </Button>
+                    <FormatJSONButton />
+                </>
+            }
+        />
+    );
+};
+
+export const WithCustomActions: Story = () => <ControlledWithCustomActions />;
 
 export const ReadOnly: Story = () => (
     <CodeMirrorJSONEditor content={{ json: sampleJson }} readOnly />

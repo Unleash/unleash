@@ -1,9 +1,10 @@
-import type { ButtonProps, SxProps, Theme } from '@mui/material';
+import type { SxProps, Theme } from '@mui/material';
+import type { ReactNode } from 'react';
 import type { EditorStyle } from './editorStyle.ts';
 
 export type JSONContent = { text: string } | { json: unknown };
 
-type JSONEditorChange = (text: string) => void;
+export type JSONEditorChange = (text: string) => void;
 
 type EditorLabel =
     | { 'aria-label': string; 'aria-labelledby'?: never }
@@ -21,8 +22,9 @@ export type JSONEditorProps = EditorLabel & {
     readOnly?: boolean;
     statusBar?: boolean;
     editorStyle?: EditorStyle;
+    actions?: ReactNode;
     slotProps?: {
         input?: { sx?: SxProps<Theme> };
-        formatButton?: ButtonProps;
+        actions?: { sx?: SxProps<Theme> };
     };
 };

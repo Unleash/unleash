@@ -24,6 +24,7 @@ import { WeightType } from 'constants/variantTypes';
 import type { IFeatureVariantEdit } from '../variantEdit.ts';
 import Delete from '@mui/icons-material/Delete';
 import JSONEditor from 'component/common/JSONEditor/JSONEditor.tsx';
+import { FormatJSONButton } from 'component/common/JSONEditor/FormatJSONButton.tsx';
 
 const StyledVariantForm = styled('div')(({ theme }) => ({
     position: 'relative',
@@ -481,6 +482,7 @@ export const LegacyVariantForm = ({
                                             })
                                         }
                                         onBlur={() => validatePayload(payload)}
+                                        actions={<FormatJSONButton />}
                                         validationError={getJsonPayloadError(
                                             payload,
                                         )}

@@ -32,6 +32,7 @@ import {
     selectPayloadSchemaSourceTracking,
 } from './payloadSchemaTracking.ts';
 import JSONEditor from 'component/common/JSONEditor/JSONEditor.tsx';
+import { FormatJSONButton } from 'component/common/JSONEditor/FormatJSONButton.tsx';
 
 const LazyPayloadSchemaPreview = React.lazy(() =>
     import('./PayloadSchemaPreview.tsx').then((module) => ({
@@ -253,6 +254,7 @@ const PayloadSchemaForm = ({
                 content={{ text: drafts.import ?? '' }}
                 onChange={setImportDraft}
                 editorStyle='fill'
+                actions={<FormatJSONButton />}
             />
         ),
     });
@@ -270,6 +272,7 @@ const PayloadSchemaForm = ({
             onChange={(text) => staged.edit({ text })}
             readOnly={!staged.editable}
             editorStyle='fill'
+            actions={<FormatJSONButton />}
         />
     );
 

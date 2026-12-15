@@ -2,7 +2,6 @@ import type React from 'react';
 import { useState } from 'react';
 import {
     Alert,
-    type ButtonProps,
     Divider,
     styled,
     type Theme,
@@ -23,6 +22,7 @@ import type { JsonSchemaProperty } from 'interfaces/jsonSchema.ts';
 import { useTracking } from 'hooks/useTracking';
 import { toggleVariantPayloadEditModeTracking } from 'component/feature/FeatureView/FeatureOverview/PayloadSchema/payloadSchemaTracking.ts';
 import JSONEditor from 'component/common/JSONEditor/JSONEditor.tsx';
+import { FormatJSONButton } from 'component/common/JSONEditor/FormatJSONButton.tsx';
 import type { EditorStyle } from 'component/common/JSONEditor/editorStyle.ts';
 import type { JSONEditorProps } from 'component/common/JSONEditor/types.ts';
 
@@ -182,17 +182,16 @@ const JsonEditModeToggle = ({
     </ToggleButtonGroup>
 );
 
-const formatButtonProps: ButtonProps = {
-    size: 'small',
-    startIcon: null,
-    sx: (theme) => ({
-        top: theme.spacing(1.5),
-        right: theme.spacing(2),
-        padding: theme.spacing(0, 1),
-        minWidth: 0,
-        fontSize: theme.typography.body2.fontSize,
-    }),
-};
+const actionsSx = (theme: Theme) => ({
+    top: theme.spacing(1.5),
+    right: theme.spacing(2),
+});
+
+const compactFormatButtonSx = (theme: Theme) => ({
+    padding: theme.spacing(0, 1),
+    minWidth: 0,
+    fontSize: theme.typography.body2.fontSize,
+});
 
 interface PayloadJsonEditorProps {
     id: string;
@@ -223,7 +222,14 @@ const PayloadJsonEditor = ({
         placeholder='{"cta" : "Start free trial"}'
         editorStyle={editorStyle}
         validationError={error}
-        slotProps={{ ...slotProps, formatButton: formatButtonProps }}
+        actions={
+            <FormatJSONButton
+                size='small'
+                startIcon={null}
+                sx={compactFormatButtonSx}
+            />
+        }
+        slotProps={{ ...slotProps, actions: { sx: actionsSx } }}
         onChange={(text) => {
             onChange({
                 ...value,

@@ -103,6 +103,11 @@ import {
     createFakePrivateProjectChecker,
     createPrivateProjectChecker,
 } from '../features/private-project/createPrivateProjectChecker.js';
+import {
+    createFakeNamingService,
+    createNamingService,
+} from '../features/naming/createNamingService.js';
+import type { NamingService } from '../features/naming/naming-service.js';
 import { DependentFeaturesService } from '../features/dependent-features/dependent-features-service.js';
 import {
     createDependentFeaturesService,
@@ -229,6 +234,9 @@ export const createServices = (
     const privateProjectChecker = db
         ? createPrivateProjectChecker(db, config)
         : createFakePrivateProjectChecker();
+    const namingService = db
+        ? createNamingService(db, config)
+        : createFakeNamingService();
 
     const eventService = db
         ? createEventsService(db, config)
@@ -662,6 +670,7 @@ export const createServices = (
         transactionalReleasePlanMilestoneStrategyService,
         transactionalGroupService,
         privateProjectChecker,
+        namingService,
         dependentFeaturesService,
         transactionalDependentFeaturesService,
         clientFeatureToggleService,
@@ -814,6 +823,7 @@ export interface IUnleashServices {
     transactionalReleasePlanMilestoneStrategyService: WithTransactional<ReleasePlanMilestoneStrategyService>;
     transactionalGroupService: (db: Knex.Transaction) => GroupService;
     privateProjectChecker: IPrivateProjectChecker;
+    namingService: NamingService;
     dependentFeaturesService: DependentFeaturesService;
     transactionalDependentFeaturesService: WithTransactional<DependentFeaturesService>;
     clientFeatureToggleService: ClientFeatureToggleService;

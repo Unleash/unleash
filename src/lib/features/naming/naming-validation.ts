@@ -6,20 +6,20 @@ const disallowedStrings = [' ', '\\t', '\\s', '\\n', '\\r', '\\f', '\\v'];
 
 // Helper functions for error messages
 const whitespaceError = (pattern: string) =>
-    `Feature flag names cannot contain whitespace. You've provided a feature flag naming pattern that contains a whitespace character: "${pattern}". Remove any whitespace characters from your pattern.`;
+    `Names cannot contain whitespace. You've provided a naming pattern that contains a whitespace character: "${pattern}". Remove any whitespace characters from your pattern.`;
 
 const exampleMismatchError = (example: string, pattern: string) =>
-    `You've provided a feature flag naming example ("${example}") that doesn't match your feature flag naming pattern ("${pattern}").`;
+    `You've provided a naming example ("${example}") that doesn't match your naming pattern ("${pattern}").`;
 
 const invalidValueError = (valueName: string) =>
-    `You've provided a feature flag naming ${valueName}, but no feature flag naming pattern. You must specify a pattern to use a ${valueName}.`;
+    `You've provided a naming ${valueName}, but no naming pattern. You must specify a pattern to use a ${valueName}.`;
 
-export const checkFeatureNamingData = (
-    featureNaming: IFeatureNaming,
+export const checkNamingData = (
+    naming: IFeatureNaming,
 ):
     | { state: 'valid' }
     | { state: 'invalid'; reasons: [string, ...string[]] } => {
-    const { pattern, example, description } = featureNaming;
+    const { pattern, example, description } = naming;
     const errors: string[] = [];
 
     if (disallowedStrings.some((str) => pattern?.includes(str))) {
@@ -44,17 +44,17 @@ export const checkFeatureNamingData = (
     return { state: 'valid' };
 };
 
-export type FeatureNameCheckResult =
+export type NameCheckResult =
     | { state: 'valid' }
     | {
           state: 'invalid';
           invalidNames: Set<string>;
       };
 
-export const checkFeatureFlagNamesAgainstPattern = (
+export const checkNamesAgainstPattern = (
     featureNames: string[],
     pattern: string | null | undefined,
-): FeatureNameCheckResult => {
+): NameCheckResult => {
     if (pattern) {
         const regex = compileRegex(pattern);
         const mismatchedNames = featureNames.filter(

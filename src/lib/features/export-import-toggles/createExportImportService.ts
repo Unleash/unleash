@@ -60,6 +60,10 @@ import {
     createFakeFeatureLinkService,
     createFeatureLinkService,
 } from '../feature-links/createFeatureLinkService.js';
+import {
+    createFakeNamingService,
+    createNamingService,
+} from '../naming/createNamingService.js';
 import { FakePayloadSchemaStore } from '../payload-schema/fake-payload-schema-store.js';
 import { PayloadSchemaReadModel } from '../payload-schema/payload-schema-read-model.js';
 
@@ -78,6 +82,7 @@ export const createFakeExportImportTogglesService = (
     const featureEnvironmentStore = new FakeFeatureEnvironmentStore();
     const { accessService } = createFakeAccessService(config);
     const { featureToggleService } = createFakeFeatureToggleService(config);
+    const namingService = createFakeNamingService();
 
     const eventService = createFakeEventsService(config);
 
@@ -136,6 +141,7 @@ export const createFakeExportImportTogglesService = (
             dependentFeaturesService,
             featureLinkService,
             privateProjectChecker: createFakePrivateProjectChecker(),
+            namingService,
         },
         dependentFeaturesReadModel,
         segmentReadModel,
@@ -178,6 +184,7 @@ export const deferredExportImportTogglesService = (
         );
         const accessService = createAccessService(db, config);
         const featureToggleService = createFeatureToggleService(db, config);
+        const namingService = createNamingService(db, config);
         const privateProjectChecker = createPrivateProjectChecker(db, config);
         const eventService = createEventsService(db, config);
 
@@ -236,6 +243,7 @@ export const deferredExportImportTogglesService = (
                 dependentFeaturesService,
                 featureLinkService,
                 privateProjectChecker,
+                namingService,
             },
             dependentFeaturesReadModel,
             segmentReadModel,

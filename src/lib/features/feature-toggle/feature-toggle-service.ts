@@ -23,7 +23,6 @@ import {
     type IFeatureEnvironmentStore,
     type IFeatureLifecycleStage,
     type IFeatureLinksReadModel,
-    type IFeatureNaming,
     type IFeatureOverview,
     type IFeatureOverviewCore,
     type IFeatureStrategy,
@@ -55,7 +54,6 @@ import {
     ForbiddenError,
     FOREIGN_KEY_VIOLATION,
     OperationDeniedError,
-    PatternError,
     PermissionError,
     BadDataError,
     NameExistsError,
@@ -87,7 +85,7 @@ import { arraysHaveSameItems } from '../../util/arraysHaveSameItems.js';
 import { collectIds } from '../../util/collect-ids.js';
 import type { ISegmentService } from '../segment/segment-service-interface.js';
 import type { IChangeRequestAccessReadModel } from '../change-request-access-service/change-request-access-read-model.js';
-import { checkFeatureFlagNamesAgainstPattern } from '../feature-naming-pattern/feature-naming-validation.js';
+import type { NamingService } from '../naming/naming-service.js';
 import type { IDependentFeaturesReadModel } from '../dependent-features/dependent-features-read-model-type.js';
 import type EventService from '../events/event-service.js';
 import type { DependentFeaturesService } from '../dependent-features/dependent-features-service.js';
@@ -126,16 +124,6 @@ export interface IGetFeatureParams {
     userId?: number;
 }
 
-export type FeatureNameCheckResultWithFeaturePattern =
-    | {
-          state: 'valid';
-      }
-    | {
-          state: 'invalid';
-          invalidNames: Set<string>;
-          featureNaming: IFeatureNaming;
-      };
-
 export type Stores = Pick<
     IUnleashStores,
     | 'featureStrategiesStore'
@@ -167,6 +155,7 @@ export type ServicesAndReadModels = {
     variantPayloadValidator: VariantPayloadValidator;
     clonePayloadSchemaService: ClonePayloadSchemaService;
     strategyValidationService: StrategyValidationService;
+    namingService: NamingService;
 };
 
 export class FeatureToggleService {
@@ -185,6 +174,8 @@ export class FeatureToggleService {
     private projectStore: IProjectStore;
 
     private strategyValidationService: StrategyValidationService;
+
+    private namingService: NamingService;
 
     private segmentService: ISegmentService;
 
@@ -244,6 +235,7 @@ export class FeatureToggleService {
             variantPayloadValidator,
             clonePayloadSchemaService,
             strategyValidationService,
+            namingService,
         }: ServicesAndReadModels,
     ) {
         this.logger = getLogger('services/feature-toggle-service.ts');
@@ -255,6 +247,7 @@ export class FeatureToggleService {
         this.featureEnvironmentStore = featureEnvironmentStore;
         this.clonePayloadSchemaService = clonePayloadSchemaService;
         this.strategyValidationService = strategyValidationService;
+        this.namingService = namingService;
         this.segmentService = segmentService;
         this.accessService = accessService;
         this.eventService = eventService;
@@ -1149,7 +1142,10 @@ export class FeatureToggleService {
             `${auditUser.username} creates feature flag ${value.name}`,
         );
         await this.validateName(value.name);
-        await this.validateFeatureFlagNameAgainstPattern(value.name, projectId);
+        await this.namingService.assertNameMatchesProjectPattern(
+            value.name,
+            projectId,
+        );
 
         const projectExists =
             await this.projectStore.hasActiveProject(projectId);
@@ -1222,77 +1218,6 @@ export class FeatureToggleService {
         throw new NotFoundError(
             `Active project with id ${projectId} does not exist`,
         );
-    }
-
-    async checkFeatureFlagNamesAgainstProjectPattern(
-        projectId: string,
-        featureNames: string[],
-    ): Promise<FeatureNameCheckResultWithFeaturePattern> {
-        try {
-            const project = await this.projectStore.get(projectId);
-            if (project === undefined) {
-                throw new NotFoundError(
-                    `Could not find project with id: ${projectId}`,
-                );
-            }
-            const patternData = project.featureNaming;
-            const namingPattern = patternData?.pattern;
-
-            if (namingPattern) {
-                const result = checkFeatureFlagNamesAgainstPattern(
-                    featureNames,
-                    namingPattern,
-                );
-
-                if (result.state === 'invalid') {
-                    return {
-                        ...result,
-                        featureNaming: patternData,
-                    };
-                }
-            }
-        } catch (error) {
-            // the project doesn't exist, so there's nothing to
-            // validate against
-            this.logger.info(
-                "Got an error when trying to validate flag naming patterns. It is probably because the target project doesn't exist. Here's the error:",
-                error.message,
-            );
-
-            return { state: 'valid' };
-        }
-
-        return { state: 'valid' };
-    }
-
-    async validateFeatureFlagNameAgainstPattern(
-        featureName: string,
-        projectId?: string,
-    ): Promise<void> {
-        if (projectId) {
-            const result =
-                await this.checkFeatureFlagNamesAgainstProjectPattern(
-                    projectId,
-                    [featureName],
-                );
-
-            if (result.state === 'invalid') {
-                const namingPattern = result.featureNaming.pattern;
-                const namingExample = result.featureNaming.example;
-                const namingDescription = result.featureNaming.description;
-
-                const error = `The feature flag name "${featureName}" does not match the project's naming pattern: "${namingPattern}".`;
-                const example = namingExample
-                    ? ` Here's an example of a name that does match the pattern: "${namingExample}"."`
-                    : '';
-                const description = namingDescription
-                    ? ` The pattern's description is: "${namingDescription}"`
-                    : '';
-                throw new PatternError(`${error}${example}${description}`, [
-                    `The flag name does not match the pattern.`,
-                ]);
-            }
-        }
     }
 
     async cloneFeatureToggle(

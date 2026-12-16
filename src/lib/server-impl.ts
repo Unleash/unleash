@@ -81,7 +81,7 @@ import type { ISegmentService } from './features/segment/segment-service-interfa
 import type { IAccessReadModel } from './features/access/access-read-model-type.js';
 import type { IStatMonthlyTrafficUsage } from './features/traffic-data-usage/traffic-data-usage-store-type.js';
 import type { Row } from './db/crud/row-type.js';
-import { querySchema } from './schema/feature-schema.js';
+import { featureNameSchema, querySchema } from './schema/feature-schema.js';
 import {
     type BasePaginationParameters,
     basePaginationParameters,
@@ -545,6 +545,7 @@ export {
     parseEnvVarBoolean,
     parseEnvVarNumber,
     querySchema,
+    featureNameSchema,
     basePaginationParameters,
     migrateDb,
     flattenPayload,

@@ -20,7 +20,6 @@ import {
 import {
     ForbiddenError,
     NotFoundError,
-    PatternError,
     PermissionError,
 } from '../../../error/index.js';
 import type { ISegmentService } from '../../segment/segment-service-interface.js';
@@ -639,64 +638,6 @@ test('getPlaygroundFeatures should return ids and titles (if they exist) on clie
     )) {
         expect(strategy.id).not.toBeUndefined();
     }
-});
-
-describe('flag name validation', () => {
-    test('should validate feature names if the project has flag name pattern', async () => {
-        const projectId = 'pattern-validation';
-        const featureNaming = {
-            pattern: 'testpattern.+',
-            example: 'testpattern-one!',
-            description: 'naming description',
-        };
-        const project = {
-            id: projectId,
-            name: projectId,
-            mode: 'open' as const,
-            defaultStickiness: 'default',
-        };
-
-        await stores.projectStore.create(project);
-        await stores.projectStore.updateProjectEnterpriseSettings({
-            id: projectId,
-            featureNaming,
-        });
-
-        const validFeatures = ['testpattern-feature', 'testpattern-feature2'];
-        const invalidFeatures = ['a', 'b', 'c'];
-
-        for (const feature of invalidFeatures) {
-            await expect(
-                service.validateFeatureFlagNameAgainstPattern(
-                    feature,
-                    projectId,
-                ),
-            ).rejects.toBeInstanceOf(PatternError);
-        }
-
-        for (const feature of validFeatures) {
-            await expect(
-                service.validateFeatureFlagNameAgainstPattern(
-                    feature,
-                    projectId,
-                ),
-            ).resolves.toBeFalsy();
-        }
-    });
-
-    test("should allow anything if the project doesn't exist", async () => {
-        const projectId = 'project-that-doesnt-exist';
-        const validFeatures = ['testpattern-feature', 'testpattern-feature2'];
-
-        for (const feature of validFeatures) {
-            await expect(
-                service.validateFeatureFlagNameAgainstPattern(
-                    feature,
-                    projectId,
-                ),
-            ).resolves.toBeFalsy();
-        }
-    });
 });
 
 test('Should return last seen at per environment', async () => {

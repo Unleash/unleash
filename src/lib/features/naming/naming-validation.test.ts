@@ -1,9 +1,9 @@
 import {
-    checkFeatureFlagNamesAgainstPattern,
-    checkFeatureNamingData,
-} from './feature-naming-validation.js';
+    checkNamesAgainstPattern,
+    checkNamingData,
+} from './naming-validation.js';
 
-describe('validate incoming feature naming data', () => {
+describe('validate incoming naming data', () => {
     test('patterns with leading ^ and trailing $ are treated the same as without', () => {
         const basePattern = '[a-z]+';
         const leading = `^${basePattern}`;
@@ -22,9 +22,7 @@ describe('validate incoming feature naming data', () => {
 
         for (const pattern of allPatterns) {
             for (const example of invalidExamples) {
-                expect(
-                    checkFeatureNamingData({ pattern, example }),
-                ).toMatchObject({
+                expect(checkNamingData({ pattern, example })).toMatchObject({
                     state: 'invalid',
                 });
             }
@@ -32,7 +30,7 @@ describe('validate incoming feature naming data', () => {
                 pattern,
                 example: validExample,
             };
-            expect(checkFeatureNamingData(validData)).toMatchObject({
+            expect(checkNamingData(validData)).toMatchObject({
                 state: 'valid',
             });
         }
@@ -45,7 +43,7 @@ describe('validate incoming feature naming data', () => {
         const invalidExample2 = '-15-';
 
         expect(
-            checkFeatureNamingData({
+            checkNamingData({
                 pattern,
                 example: validExample,
             }),
@@ -53,7 +51,7 @@ describe('validate incoming feature naming data', () => {
 
         for (const example of [invalidExample1, invalidExample2]) {
             expect(
-                checkFeatureNamingData({
+                checkNamingData({
                     pattern,
                     example,
                 }),
@@ -69,24 +67,24 @@ describe('validate incoming feature naming data', () => {
         const pattern = `-${string}[0-9]+`;
 
         expect(
-            checkFeatureNamingData({
+            checkNamingData({
                 pattern,
             }),
         ).toMatchObject({ state: 'invalid' });
     });
 
-    test('feature naming data with a non-empty example but an empty pattern is invalid', () => {
+    test('naming data with a non-empty example but an empty pattern is invalid', () => {
         expect(
-            checkFeatureNamingData({
+            checkNamingData({
                 pattern: '',
                 example: 'example',
             }),
         ).toMatchObject({ state: 'invalid' });
     });
 
-    test('feature naming data with a non-empty description but an empty pattern is invalid', () => {
+    test('naming data with a non-empty description but an empty pattern is invalid', () => {
         expect(
-            checkFeatureNamingData({
+            checkNamingData({
                 pattern: '',
                 description: 'description',
             }),
@@ -94,7 +92,7 @@ describe('validate incoming feature naming data', () => {
     });
 
     test('if the pattern contains disallowed characters, a match is not attempted against the example', () => {
-        const result = checkFeatureNamingData({
+        const result = checkNamingData({
             pattern: 'a. [0-9]+',
             example: 'obviously-not-a-match',
         });
@@ -107,9 +105,9 @@ describe('validate incoming feature naming data', () => {
     });
 });
 
-describe('validate feature flag names against a pattern', () => {
+describe('validate names against a pattern', () => {
     test('should validate names against a pattern', async () => {
-        const featureNaming = {
+        const naming = {
             pattern: 'testpattern.+',
             example: 'testpattern-one!',
             description: 'naming description',
@@ -117,9 +115,9 @@ describe('validate feature flag names against a pattern', () => {
 
         const validFeatures = ['testpattern-feature', 'testpattern-feature2'];
         const invalidFeatures = ['a', 'b', 'c'];
-        const result = checkFeatureFlagNamesAgainstPattern(
+        const result = checkNamesAgainstPattern(
             [...validFeatures, ...invalidFeatures],
-            featureNaming.pattern,
+            naming.pattern,
         );
 
         expect(result).toMatchObject({
@@ -127,9 +125,9 @@ describe('validate feature flag names against a pattern', () => {
             invalidNames: new Set(invalidFeatures),
         });
 
-        const validResult = checkFeatureFlagNamesAgainstPattern(
+        const validResult = checkNamesAgainstPattern(
             validFeatures,
-            featureNaming.pattern,
+            naming.pattern,
         );
 
         expect(validResult).toMatchObject({ state: 'valid' });
@@ -140,29 +138,23 @@ describe('validate feature flag names against a pattern', () => {
         undefined,
         '',
     ])('should not validate names if the pattern is %s', (pattern) => {
-        const featureNaming = {
+        const naming = {
             pattern,
         };
         const features = ['a', 'b'];
-        const result = checkFeatureFlagNamesAgainstPattern(
-            features,
-            featureNaming.pattern,
-        );
+        const result = checkNamesAgainstPattern(features, naming.pattern);
 
         expect(result).toMatchObject({ state: 'valid' });
     });
 
     test('should validate names as if the pattern is surrounded by ^ and $.', async () => {
         const pattern = '-[0-9]+';
-        const featureNaming = {
+        const naming = {
             pattern,
         };
 
         const features = ['a-95', '-95-', 'b-52-z'];
-        const result = checkFeatureFlagNamesAgainstPattern(
-            features,
-            featureNaming.pattern,
-        );
+        const result = checkNamesAgainstPattern(features, naming.pattern);
 
         expect(result).toMatchObject({
             state: 'invalid',

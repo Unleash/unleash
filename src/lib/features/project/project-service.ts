@@ -70,7 +70,7 @@ import type { IProjectStatsStore } from '../../types/stores/project-stats-store-
 import { uniqueByKey } from '../../util/unique.js';
 import { BadDataError, PermissionError } from '../../error/index.js';
 import type { ProjectDoraMetricsSchema } from '../../openapi/index.js';
-import { checkFeatureNamingData } from '../feature-naming-pattern/feature-naming-validation.js';
+import { checkNamingData } from '../naming/naming-validation.js';
 import type { IPrivateProjectChecker } from '../private-project/privateProjectCheckerType.js';
 import type EventService from '../events/event-service.js';
 import type {
@@ -322,7 +322,7 @@ export default class ProjectService {
     private validateAndProcessFeatureNamingPattern = (
         featureNaming: IFeatureNaming,
     ): IFeatureNaming => {
-        const validationResult = checkFeatureNamingData(featureNaming);
+        const validationResult = checkNamingData(featureNaming);
 
         if (validationResult.state === 'invalid') {
             const [firstReason, ...remainingReasons] =

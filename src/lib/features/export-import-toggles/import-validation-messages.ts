@@ -3,7 +3,7 @@ import type {
     ImportTogglesValidateItemSchema,
 } from '../../openapi/index.js';
 import type { IContextFieldDto } from '../context/context-field-store-type.js';
-import type { FeatureNameCheckResultWithFeaturePattern } from '../feature-toggle/feature-toggle-service.js';
+import type { NamingPatternCheckResult } from '../naming/naming-service.js';
 import type { ProjectFeaturesLimit } from './import-toggles-store-type.js';
 
 export interface IErrorsParams {
@@ -12,7 +12,7 @@ export interface IErrorsParams {
     contextFields: IContextFieldDto[];
     otherProjectFeatures: string[];
     duplicateFeatures: string[];
-    featureNameCheckResult: FeatureNameCheckResultWithFeaturePattern;
+    featureNameCheckResult: NamingPatternCheckResult;
     featureLimitResult: ProjectFeaturesLimit;
     segments: string[];
     dependencies: string[];

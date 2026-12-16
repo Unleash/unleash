@@ -4,6 +4,7 @@ import Controller from '../../../routes/controller.js';
 import { NONE, UPDATE_FEATURE } from '../../../types/permissions.js';
 import type { IUnleashConfig } from '../../../types/option.js';
 import type { FeatureToggleService } from '../feature-toggle-service.js';
+import type { NamingService } from '../../naming/naming-service.js';
 import { querySchema } from '../../../schema/feature-schema.js';
 import type { IFeatureToggleQuery } from '../../../types/model.js';
 import type FeatureTagService from '../../../services/feature-tag-service.js';
@@ -31,22 +32,27 @@ class FeatureController extends Controller {
 
     private service: FeatureToggleService;
 
+    private namingService: NamingService;
+
     constructor(
         config: IUnleashConfig,
         {
             transactionalFeatureTagService,
             featureToggleService,
             openApiService,
+            namingService,
         }: Pick<
             IUnleashServices,
             | 'transactionalFeatureTagService'
             | 'featureToggleService'
             | 'openApiService'
+            | 'namingService'
         >,
     ) {
         super(config);
         this.tagService = transactionalFeatureTagService;
         this.service = featureToggleService;
+        this.namingService = namingService;
 
         this.route({
             method: 'post',
@@ -255,7 +261,7 @@ class FeatureController extends Controller {
         const { name, projectId } = req.body;
 
         await this.service.validateName(name);
-        await this.service.validateFeatureFlagNameAgainstPattern(
+        await this.namingService.assertNameMatchesProjectPattern(
             name,
             projectId ?? undefined,
         );

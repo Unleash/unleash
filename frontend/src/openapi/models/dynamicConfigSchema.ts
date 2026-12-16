@@ -17,7 +17,7 @@ export interface DynamicConfigSchema {
     description?: string | null;
     /** The value per environment, keyed by environment name. An environment without a value is left out. */
     environments: DynamicConfigSchemaEnvironments;
-    /** The name of the configuration. Unique across all projects and used by SDKs to read it. */
+    /** The name of the configuration. Unique across all projects and used by SDKs to read it. It is URL friendly, from 1 to 100 characters long, and not a reserved JavaScript property name. */
     name: string;
     /** The project the configuration belongs to. */
     project: string;

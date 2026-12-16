@@ -565,6 +565,23 @@ test('Still validates feature flag input when creating', async () => {
         .expect(400);
 });
 
+test("validating a name outside its project's naming pattern is refused", async () => {
+    await db.stores.projectStore.create({
+        id: 'validate-naming-pattern',
+        name: 'validate-naming-pattern',
+        mode: 'open' as const,
+    });
+    await db.stores.projectStore.updateProjectEnterpriseSettings({
+        id: 'validate-naming-pattern',
+        featureNaming: { pattern: 'pattern-.+' },
+    });
+
+    await app.request
+        .post('/api/admin/features/validate')
+        .send({ name: 'other-name', projectId: 'validate-naming-pattern' })
+        .expect(400);
+});
+
 test('Trying to create flag that already exists yield 409 error', async () => {
     await app.request
         .post('/api/admin/projects/default/features')

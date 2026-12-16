@@ -55,7 +55,10 @@ import {
 } from './import-permissions-service.js';
 import { ImportValidationMessages } from './import-validation-messages.js';
 import { findDuplicates } from '../../util/findDuplicates.js';
-import type { FeatureNameCheckResultWithFeaturePattern } from '../feature-toggle/feature-toggle-service.js';
+import type {
+    NamingPatternCheckResult,
+    NamingService,
+} from '../naming/naming-service.js';
 import type { IDependentFeaturesReadModel } from '../dependent-features/dependent-features-read-model-type.js';
 import groupBy from 'lodash.groupby';
 import { allSettledWithRejection } from '../../util/allSettledWithRejection.js';
@@ -114,6 +117,8 @@ export default class ExportImportService
 
     private featureToggleService: FeatureToggleService;
 
+    private namingService: NamingService;
+
     private contextFieldStore: IContextFieldStore;
 
     private strategyService: StrategyService;
@@ -170,6 +175,7 @@ export default class ExportImportService
             dependentFeaturesService,
             featureLinkService,
             privateProjectChecker,
+            namingService,
         }: Pick<
             IUnleashServices,
             | 'featureToggleService'
@@ -182,6 +188,7 @@ export default class ExportImportService
             | 'dependentFeaturesService'
             | 'featureLinkService'
             | 'privateProjectChecker'
+            | 'namingService'
         >,
         dependentFeaturesReadModel: IDependentFeaturesReadModel,
         segmentReadModel: ISegmentReadModel,
@@ -196,6 +203,7 @@ export default class ExportImportService
         this.featureTagStore = stores.featureTagStore;
         this.flagResolver = flagResolver;
         this.featureToggleService = featureToggleService;
+        this.namingService = namingService;
         this.contextFieldStore = stores.contextFieldStore;
         this.strategyService = strategyService;
         this.contextService = contextService;
@@ -825,10 +833,10 @@ export default class ExportImportService
     private async getInvalidFeatureNames({
         project,
         data,
-    }: ImportTogglesSchema): Promise<FeatureNameCheckResultWithFeaturePattern> {
-        return this.featureToggleService.checkFeatureFlagNamesAgainstProjectPattern(
-            project,
+    }: ImportTogglesSchema): Promise<NamingPatternCheckResult> {
+        return this.namingService.checkNamesAgainstProjectPattern(
             data.features.map((f) => f.name),
+            project,
         );
     }
 

@@ -240,6 +240,8 @@ export const DYNAMIC_CONFIG_SCHEMA_UPDATED =
     'dynamic-config-schema-updated' as const;
 export const DYNAMIC_CONFIG_ENVIRONMENT_UPDATED =
     'dynamic-config-environment-updated' as const;
+export const DYNAMIC_CONFIG_ENVIRONMENT_RESTORED =
+    'dynamic-config-environment-restored' as const;
 
 export const IMPACT_METRIC_CREATED = 'impact-metric-created' as const;
 export const IMPACT_METRIC_UPDATED = 'impact-metric-updated' as const;
@@ -444,6 +446,7 @@ export const IEventTypes = [
     DYNAMIC_CONFIG_CREATED,
     DYNAMIC_CONFIG_SCHEMA_UPDATED,
     DYNAMIC_CONFIG_ENVIRONMENT_UPDATED,
+    DYNAMIC_CONFIG_ENVIRONMENT_RESTORED,
 ] as const;
 export type IEventType = (typeof IEventTypes)[number];
 

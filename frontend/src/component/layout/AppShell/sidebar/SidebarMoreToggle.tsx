@@ -10,7 +10,7 @@ import { SidebarButton } from './SidebarButton.tsx';
 
 const StyledNestedButton = styled(ButtonBase)(({ theme }) => ({
     ...sidebarItemStyles(theme),
-    gap: theme.spacing(0.25),
+    gap: 0,
     paddingLeft: theme.spacing(SUB_ITEM_INDENT),
     color: theme.palette.text.secondary,
 }));

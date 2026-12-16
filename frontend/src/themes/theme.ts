@@ -233,8 +233,10 @@ const theme = {
         },
 
         appShell: {
-            background: colors.grey[100],
-            sidebar: colors.grey[200],
+            background: colors.grey[300], // Same as background.default
+            sidebar: '#E4E4E9',
+            activeItemText: colors.grey[900], // Same as text.primary
+            inactiveItemText: '#434345', // 45% of the way from text.primary to text.secondary
         },
 
         /**

@@ -177,8 +177,10 @@ const theme = {
         },
 
         appShell: {
-            background: '#2B2A3C',
-            sidebar: '#302E42',
+            background: '#272636', // Midpoint of background.elevation1 and background.paper
+            sidebar: '#2B2A3C', // Same as background.elevation1
+            activeItemText: '#EEEEFC', // Same as text.primary
+            inactiveItemText: '#CBCBDA', // 45% of the way from text.primary to text.secondary
         },
 
         /**

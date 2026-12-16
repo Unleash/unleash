@@ -52,6 +52,7 @@ const StyledNav = styled('nav')(({ theme }) => ({
     display: 'flex',
     flexDirection: 'column',
     backgroundColor: theme.palette.appShell.sidebar,
+    borderRight: `1px solid ${theme.palette.divider}`,
 }));
 
 // Only the links scroll and the footer sits below them, so the footer never

@@ -74,7 +74,6 @@ export const OpenedProjectSection: FC = () => {
         <SidebarSection title='Opened projects'>
             <ProjectNavGroup
                 project={project}
-                muteWhenNotCurrent
                 action={action}
                 expansion={openedProject.expansion}
                 onExpansionChange={(change) =>

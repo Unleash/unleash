@@ -27,21 +27,9 @@ export type ProjectNavExpansion = {
     more?: ExpansionState;
 };
 
-const StyledProjectToggle = styled(ButtonBase, {
-    shouldForwardProp: (prop) => prop !== 'muteWhenNotCurrent',
-})<{ muteWhenNotCurrent: boolean }>(({ theme, muteWhenNotCurrent }) => ({
-    ...sidebarItemStyles(theme),
-    ...(muteWhenNotCurrent
-        ? {
-              '&:not([aria-current])': {
-                  color: theme.palette.text.secondary,
-              },
-          }
-        : {}),
-    '&[aria-current="location"]': {
-        fontWeight: theme.typography.fontWeightBold,
-    },
-}));
+const StyledProjectToggle = styled(ButtonBase)(({ theme }) =>
+    sidebarItemStyles(theme),
+);
 
 // The action sits on top of the toggle rather than inside it, because a button
 // can't contain another button.
@@ -87,6 +75,12 @@ const StyledAction = styled('span')(({ theme }) => ({
     }),
 }));
 
+// Cancels the row gap, so only the chevron's own built-in padding (about 4px)
+// separates it from the name.
+const StyledCaret = styled(SidebarCaret)(({ theme }) => ({
+    marginLeft: theme.spacing(-SIDEBAR_ITEM_GAP),
+}));
+
 const StyledLabel = styled('span')({
     minWidth: 0,
     overflow: 'hidden',
@@ -114,15 +108,8 @@ export const ProjectNavGroup: FC<{
     project: Pick<ProjectSchema, 'id' | 'name' | 'mode'>;
     expansion?: ProjectNavExpansion;
     onExpansionChange: (change: ProjectNavExpansion) => void;
-    muteWhenNotCurrent?: boolean;
     action?: ReactNode;
-}> = ({
-    project,
-    expansion,
-    onExpansionChange,
-    muteWhenNotCurrent = false,
-    action,
-}) => {
+}> = ({ project, expansion, onExpansionChange, action }) => {
     const { pathname } = useLocation();
     const { primary, more } = useProjectNavItems(project.id);
     const isCurrent = isInProject(pathname, project.id);
@@ -154,7 +141,6 @@ export const ProjectNavGroup: FC<{
             <StyledRow withAction={Boolean(action)}>
                 <StyledProjectToggle
                     data-toggle
-                    muteWhenNotCurrent={muteWhenNotCurrent}
                     aria-current={isCurrent ? 'location' : undefined}
                     aria-expanded={expanded}
                     onClick={() =>
@@ -168,7 +154,7 @@ export const ProjectNavGroup: FC<{
                     </SidebarItemIcon>
                     <StyledLabel>{project.name}</StyledLabel>
                     <ProjectModeBadge mode={project.mode} variant='nav' />
-                    <SidebarCaret expanded={expanded} />
+                    <StyledCaret expanded={expanded} />
                 </StyledProjectToggle>
                 {action ? (
                     <StyledAction data-action>{action}</StyledAction>

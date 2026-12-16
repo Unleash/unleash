@@ -12,7 +12,7 @@ const StyledSearchButton = styled(ButtonBase)(({ theme }) => ({
     width: '100%',
     padding: theme.spacing(0, 1),
     border: `1px solid ${theme.palette.divider}`,
-    borderRadius: theme.shape.borderRadiusMedium,
+    borderRadius: theme.shape.borderRadius,
     backgroundColor: theme.palette.background.elevation1,
     color: theme.palette.text.secondary,
     fontSize: theme.typography.body2.fontSize,

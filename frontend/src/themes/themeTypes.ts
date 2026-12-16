@@ -113,6 +113,15 @@ declare module '@mui/material/styles' {
         appShell: {
             background: string;
             sidebar: string;
+            /**
+             * Label color of the selected sidebar item.
+             */
+            activeItemText: string;
+            /**
+             * Label color of every other sidebar item. Slightly subtler than
+             * `activeItemText`.
+             */
+            inactiveItemText: string;
         };
 
         /**

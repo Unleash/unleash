@@ -70,12 +70,9 @@ const StyledSubLink = styled(Link)(({ theme }) => ({
     paddingLeft: theme.spacing(SUB_ITEM_INDENT),
 }));
 
-const StyledGroupToggle = styled(ButtonBase)(({ theme }) => ({
-    ...sidebarItemStyles(theme),
-    '&[aria-current="location"]': {
-        fontWeight: theme.typography.fontWeightBold,
-    },
-}));
+const StyledGroupToggle = styled(ButtonBase)(({ theme }) =>
+    sidebarItemStyles(theme),
+);
 
 const StyledTrailingCaret = styled(SidebarCaret)({ marginLeft: 'auto' });
 

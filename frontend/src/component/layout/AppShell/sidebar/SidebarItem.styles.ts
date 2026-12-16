@@ -6,7 +6,7 @@ export const SUB_ITEM_INDENT = 3.875;
 
 export const SIDEBAR_ITEM_PADDING_X = 0.5;
 
-export const SIDEBAR_ITEM_GAP = 0.875;
+export const SIDEBAR_ITEM_GAP = 1;
 
 // The footer buttons sit 12px from the screen edge, inside MUI's default 16px
 // margin, which would push footer menus out of line with their buttons.
@@ -21,7 +21,7 @@ export const sidebarItemStyles = (theme: Theme) => ({
     minHeight: 28,
     padding: theme.spacing(0.25, SIDEBAR_ITEM_PADDING_X),
     borderRadius: theme.shape.borderRadius,
-    color: theme.palette.text.primary,
+    color: theme.palette.appShell.inactiveItemText,
     fontSize: theme.typography.body2.fontSize,
     fontWeight: theme.typography.fontWeightMedium,
     lineHeight: '24px',
@@ -34,7 +34,9 @@ export const sidebarItemStyles = (theme: Theme) => ({
         outline: `2px solid ${theme.palette.primary.main}`,
         outlineOffset: -2,
     },
+    // Only the selected item. A group that contains it keeps the inactive look.
     '&[aria-current="page"]': {
+        color: theme.palette.appShell.activeItemText,
         backgroundColor: theme.palette.action.selected,
         fontWeight: theme.typography.fontWeightBold,
     },
@@ -42,7 +44,7 @@ export const sidebarItemStyles = (theme: Theme) => ({
 
 export const SidebarItemIcon = styled('span')(({ theme }) => ({
     display: 'inline-flex',
-    color: theme.palette.text.secondary,
+    color: 'inherit',
     '& svg': {
         fontSize: theme.spacing(2.25),
     },

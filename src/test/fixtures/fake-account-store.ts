@@ -80,8 +80,8 @@ export class FakeAccountStore implements IAccountStore {
         throw new Error('Not implemented');
     }
 
-    async getAllWithId(): Promise<IUser[]> {
-        throw new Error('Not implemented');
+    async getAllWithId(userIdList: number[]): Promise<IUser[]> {
+        return this.data.filter((user) => userIdList.includes(user.id));
     }
 
     deleteAll(): Promise<void> {

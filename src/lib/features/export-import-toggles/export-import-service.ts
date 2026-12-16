@@ -327,7 +327,6 @@ export default class ExportImportService
         auditUser: IAuditUser,
     ): Promise<void> {
         await this.createOrUpdateToggles(dto, auditUser);
-        await this.importToggleVariants(dto, auditUser);
         await this.importTagTypes(dto, auditUser);
         await this.importTags(dto, auditUser);
         await this.importContextFields(dto, auditUser);
@@ -384,6 +383,7 @@ export default class ExportImportService
         user: IUser,
         auditUser: IAuditUser,
     ): Promise<void> {
+        await this.importToggleVariants(dto, auditUser);
         await this.deleteStrategies(dto, auditUser);
         await this.importStrategies(dto, auditUser);
         await this.importToggleStatuses(dto, user, auditUser);

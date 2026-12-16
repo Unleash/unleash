@@ -1,5 +1,12 @@
-import { useContext } from 'react';
-import { Alert, Box, Button, styled, Typography } from '@mui/material';
+import { type FormEvent, useContext, useId, useState } from 'react';
+import {
+    Alert,
+    Box,
+    Button,
+    styled,
+    TextField,
+    Typography,
+} from '@mui/material';
 import { formatApiPath } from 'utils/formatPath';
 import LenovoLogo from 'assets/logos/lenovo.svg?react';
 import AccessContext from 'contexts/AccessContext';
@@ -21,6 +28,10 @@ import {
     TrialUpsellOfferView,
 } from './TrialUpsellOffer.tsx';
 import useLoading from 'hooks/useLoading';
+import { useUiFlag } from 'hooks/useUiFlag';
+import { useInstanceCreditsApi } from 'hooks/api/actions/useInstanceCreditsApi/useInstanceCreditsApi';
+import { InstanceState } from 'interfaces/instance';
+import { BadRequestError, ConflictError } from 'utils/apiUtils';
 
 const StyledBillingInformation = styled('div')(({ theme }) => ({
     marginTop: theme.spacing(2),
@@ -74,9 +85,40 @@ export const TrialUpsell = () => {
     const { locationSettings } = useLocationSettings();
     const isAdmin = hasAccess(ADMIN);
     const { credits, loading: creditsLoading } = useInstanceCredits();
+    const { applyCampaignCode, loading: applyingCode } =
+        useInstanceCreditsApi();
+    const paygCredits = useUiFlag('paygCredits');
+    const codeInputId = useId();
+    const [codeInput, setCodeInput] = useState('');
+    const [codeError, setCodeError] = useState('');
     const loadingRef = useLoading(creditsLoading);
     const offers = filterUnredeemedCredits(credits);
     const activeCents = sumActiveOfferCents(offers);
+    const canApplyCampaignCode =
+        paygCredits &&
+        instanceStatus?.state === InstanceState.TRIAL &&
+        instanceStatus.billing === 'pay-as-you-go';
+
+    const code = codeInput.trim();
+
+    const onApplyCampaignCode = async (event: FormEvent<HTMLFormElement>) => {
+        event.preventDefault();
+        if (!code || applyingCode) {
+            return;
+        }
+        setCodeError('');
+        try {
+            await applyCampaignCode(code);
+            setCodeInput('');
+        } catch (error) {
+            setCodeError(
+                error instanceof BadRequestError ||
+                    error instanceof ConflictError
+                    ? error.message
+                    : 'Could not apply the campaign code. Please try again.',
+            );
+        }
+    };
 
     const onUpgrade = () => {
         trackEvent('upgrade-trial-billing-page', {
@@ -106,6 +148,55 @@ export const TrialUpsell = () => {
                             locale={locationSettings.locale}
                         />
                     )}
+                    {canApplyCampaignCode && (
+                        <Box
+                            component='form'
+                            onSubmit={onApplyCampaignCode}
+                            sx={{ mt: 2 }}
+                        >
+                            <Typography
+                                component='label'
+                                htmlFor={codeInputId}
+                                variant='body2'
+                                sx={{
+                                    display: 'block',
+                                    fontWeight: 'fontWeightBold',
+                                    mb: 1,
+                                }}
+                            >
+                                Campaign code
+                            </Typography>
+                            <Box
+                                sx={{
+                                    display: 'flex',
+                                    alignItems: 'flex-start',
+                                    gap: 1,
+                                    width: 'fit-content',
+                                }}
+                            >
+                                <TextField
+                                    id={codeInputId}
+                                    size='large'
+                                    placeholder='Enter a code'
+                                    value={codeInput}
+                                    onChange={(event) => {
+                                        setCodeInput(event.target.value);
+                                        setCodeError('');
+                                    }}
+                                    error={Boolean(codeError)}
+                                    helperText={codeError}
+                                    disabled={applyingCode}
+                                />
+                                <Button
+                                    type='submit'
+                                    variant='outlined'
+                                    disabled={!code || applyingCode}
+                                >
+                                    Apply
+                                </Button>
+                            </Box>
+                        </Box>
+                    )}
                     <StyledBillingInformation data-loading>
                         <StyledBillingInformationTextContainer>
                             <Typography>
@@ -123,11 +214,13 @@ export const TrialUpsell = () => {
                                 </StyledDetailList>
                             </StyledDetailListContainer>
                         </StyledBillingInformationTextContainer>
-                        {onUpgrade && (
-                            <Button variant='contained' onClick={onUpgrade}>
-                                Upgrade now
-                            </Button>
-                        )}
+                        <Button
+                            variant='contained'
+                            onClick={onUpgrade}
+                            disabled={applyingCode}
+                        >
+                            Upgrade now
+                        </Button>
                     </StyledBillingInformation>
                 </>
             ) : (

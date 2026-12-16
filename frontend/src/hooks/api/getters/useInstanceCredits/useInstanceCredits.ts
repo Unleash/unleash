@@ -7,7 +7,9 @@ import handleErrorResponses from '../httpErrorResponseHandler.js';
 import { useConditionalSWR } from '../useConditionalSWR/useConditionalSWR.js';
 import type { InstanceCredit } from 'interfaces/instance.js';
 
-type InstanceCredits = { credits: InstanceCredit[] };
+export type InstanceCredits = { credits: InstanceCredit[] };
+
+export const INSTANCE_CREDITS_KEY = formatApiPath('api/instance/credits');
 
 const NO_CREDITS: InstanceCredits = { credits: [] };
 
@@ -17,7 +19,7 @@ export const useInstanceCredits = () => {
     const { data, error, isLoading } = useConditionalSWR<InstanceCredits>(
         paygCredits && hasAccess(ADMIN),
         NO_CREDITS,
-        formatApiPath('api/instance/credits'),
+        INSTANCE_CREDITS_KEY,
         fetcher,
     );
 

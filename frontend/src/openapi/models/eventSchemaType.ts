@@ -198,4 +198,6 @@ export const EventSchemaType = {
     'dynamic-config-created': 'dynamic-config-created',
     'dynamic-config-schema-updated': 'dynamic-config-schema-updated',
     'dynamic-config-environment-updated': 'dynamic-config-environment-updated',
+    'dynamic-config-environment-restored':
+        'dynamic-config-environment-restored',
 } as const;

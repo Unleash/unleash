@@ -22,6 +22,7 @@ export interface DynamicConfigEnvironmentSchema {
     /**
      * The version of the value and overrides in this environment. An environment starts at version 1 when it first gets a value.
      * @minimum 1
+     * @maximum 2147483647
      */
     version: number;
 }

@@ -13,6 +13,7 @@ export interface UpdateDynamicConfigInEnvironmentSchema {
     /**
      * The version of the configuration in this environment, as last read. Left out only while the environment has no value yet.
      * @minimum 1
+     * @maximum 2147483647
      */
     currentVersion?: number;
     /**

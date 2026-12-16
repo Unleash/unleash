@@ -3,6 +3,7 @@ import { BadDataError } from '../../error/index.js';
 import { throwExceedsLimitError } from '../../error/exceeds-limit-error.js';
 import type { Logger } from '../../logger.js';
 import type { UserSettingsSchema } from '../../openapi/spec/user-settings-schema.js';
+import type { IFlagResolver } from '../../types/experimental.js';
 import type { IUnleashConfig } from '../../types/option.js';
 import type { IUser } from '../../types/user.js';
 import type {
@@ -46,12 +47,19 @@ export class UserSettingsService {
 
     private logger: Logger;
 
+    private flagResolver: IFlagResolver;
+
     constructor(
         userSettingsStore: IUserSettingsStore,
-        { eventBus, getLogger }: Pick<IUnleashConfig, 'eventBus' | 'getLogger'>,
+        {
+            eventBus,
+            getLogger,
+            flagResolver,
+        }: Pick<IUnleashConfig, 'eventBus' | 'getLogger' | 'flagResolver'>,
     ) {
         this.userSettingsStore = userSettingsStore;
         this.eventBus = eventBus;
+        this.flagResolver = flagResolver;
         this.logger = getLogger('user-settings-service.ts');
     }
 
@@ -167,6 +175,9 @@ export class UserSettingsService {
     }
 
     async deleteExpiredSettings(): Promise<void> {
+        if (!this.flagResolver.isEnabled('userSettings')) {
+            return;
+        }
         await this.userSettingsStore.deleteExpired();
     }
 }

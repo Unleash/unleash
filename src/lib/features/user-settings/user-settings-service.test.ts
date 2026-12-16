@@ -14,11 +14,15 @@ import {
 } from './user-settings-service.js';
 import type { Logger } from '../../logger.js';
 import noLoggerProvider from '../../../test/fixtures/no-logger.js';
+import { createTestConfig } from '../../../test/config/test-config.js';
 
 const user = { id: 7, isAPI: false };
 const now = new Date('2026-11-25T12:00:00.000Z');
 
-const setup = () => {
+const setup = ({ userSettingsEnabled = true } = {}) => {
+    const { flagResolver } = createTestConfig({
+        experimental: { flags: { userSettings: userSettingsEnabled } },
+    });
     const warnings: { message: string; metadata: unknown }[] = [];
     const logger: Logger = {
         ...noLoggerProvider(),
@@ -29,6 +33,7 @@ const setup = () => {
     const userSettingsService = new UserSettingsService(userSettingsStore, {
         eventBus: new EventEmitter(),
         getLogger: () => logger,
+        flagResolver,
     });
     return { userSettingsStore, userSettingsService, warnings };
 };
@@ -384,6 +389,29 @@ test('removes only the settings that have expired', async () => {
             key: 'onboarding-tour:v1',
             value: true,
             expiresAt: new Date('2026-12-01T12:00:00.000Z'),
+        },
+    ]);
+});
+
+test('keeps expired settings while the user settings flag is off', async () => {
+    const { userSettingsStore, userSettingsService } = setup({
+        userSettingsEnabled: false,
+    });
+    await userSettingsStore.upsert(user.id, [
+        {
+            key: 'feedback-module-survey-grace:v1',
+            value: true,
+            expiresAt: now,
+        },
+    ]);
+
+    await userSettingsService.deleteExpiredSettings();
+
+    expect(userSettingsStore.getRows(user.id)).toEqual([
+        {
+            key: 'feedback-module-survey-grace:v1',
+            value: true,
+            expiresAt: now,
         },
     ]);
 });

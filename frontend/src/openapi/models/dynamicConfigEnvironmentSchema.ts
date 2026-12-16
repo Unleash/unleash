@@ -7,9 +7,14 @@ import type { DynamicConfigEnvironmentSchemaValue } from './dynamicConfigEnviron
 import type { DynamicConfigOverrideSchema } from './dynamicConfigOverrideSchema.ts';
 
 /**
- * The value of a dynamic configuration in one environment: the value everyone receives, optional overrides for targeted audiences, and the version they are at.
+ * The value of a dynamic configuration in one environment: the value everyone receives, optional overrides for targeted audiences, the version they are at, and the message stored with that version.
  */
 export interface DynamicConfigEnvironmentSchema {
+    /**
+     * Describes the change that produced this version.
+     * @maxLength 255
+     */
+    message?: string;
     /** Values for targeted audiences, evaluated in order; the first match wins. Defaults to none. */
     overrides?: DynamicConfigOverrideSchema[];
     /** The complete value served when no override matches. An object or an array, as the JSON Schema of the configuration requires. */

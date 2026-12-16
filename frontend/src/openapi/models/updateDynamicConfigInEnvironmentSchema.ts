@@ -7,7 +7,7 @@ import type { DynamicConfigOverrideSchema } from './dynamicConfigOverrideSchema.
 import type { UpdateDynamicConfigInEnvironmentSchemaValue } from './updateDynamicConfigInEnvironmentSchemaValue.ts';
 
 /**
- * The value and overrides of a dynamic configuration in one environment, and the version they replace.
+ * The value and overrides of a dynamic configuration in one environment, the version they replace, and a message describing the change.
  */
 export interface UpdateDynamicConfigInEnvironmentSchema {
     /**
@@ -15,6 +15,11 @@ export interface UpdateDynamicConfigInEnvironmentSchema {
      * @minimum 1
      */
     currentVersion?: number;
+    /**
+     * Describes the change that produced this version.
+     * @maxLength 255
+     */
+    message?: string;
     /** Values for targeted audiences, evaluated in order; the first match wins. Defaults to none. */
     overrides?: DynamicConfigOverrideSchema[];
     /** The complete value served when no override matches. An object or an array, as the JSON Schema of the configuration requires. */

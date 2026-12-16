@@ -16,6 +16,8 @@ import {
     CREATE_FEATURE_STRATEGY,
     DELETE_FEATURE_STRATEGY,
     UPDATE_FEATURE,
+    UPDATE_FEATURE_DEPENDENCY,
+    UPDATE_FEATURE_ENVIRONMENT,
     UPDATE_FEATURE_ENVIRONMENT_VARIANTS,
     CREATE_TAG_TYPE,
 } from '../../types/index.js';
@@ -119,6 +121,14 @@ export class ImportPermissionsService {
 
         if (featureEnvsWithVariants.length > 0 && mode === 'regular') {
             permissions.push(UPDATE_FEATURE_ENVIRONMENT_VARIANTS);
+        }
+
+        if (dto.data.featureEnvironments?.length && mode === 'regular') {
+            permissions.push(UPDATE_FEATURE_ENVIRONMENT);
+        }
+
+        if (dto.data.dependencies?.length && mode === 'regular') {
+            permissions.push(UPDATE_FEATURE_DEPENDENCY);
         }
 
         if (existingFeatures.length < dto.data.features.length) {

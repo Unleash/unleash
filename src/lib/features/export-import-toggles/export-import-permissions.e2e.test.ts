@@ -334,6 +334,12 @@ test('validate import data', async () => {
                 },
                 createdContextField,
             ],
+            dependencies: [
+                {
+                    feature: newFeature,
+                    dependencies: [{ feature: existingFeature }],
+                },
+            ],
         },
     };
 
@@ -382,6 +388,8 @@ test('validate import data', async () => {
                     'Update variants',
                     'Create feature flags',
                     'Update feature flags',
+                    'Enable/disable flags',
+                    'Update feature dependency',
                     'Create tag types',
                 ],
             },

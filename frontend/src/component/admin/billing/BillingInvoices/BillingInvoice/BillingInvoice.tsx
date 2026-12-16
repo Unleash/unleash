@@ -111,6 +111,7 @@ export const BillingInvoice = ({
     invoiceURL,
     totalAmount,
     subtotal,
+    creditAmount,
     taxAmount,
     taxPercentage,
     currency,
@@ -235,6 +236,7 @@ export const BillingInvoice = ({
 
                     <BillingInvoiceFooter
                         subTotal={calculatedSubtotal}
+                        creditAmount={creditAmount}
                         taxAmount={calculatedTaxAmount}
                         taxPercentage={taxPercentage}
                         totalAmount={calculatedTotalAmount}

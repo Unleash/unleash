@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { styled } from '@mui/material';
+import { useUiFlag } from 'hooks/useUiFlag';
 import { formatCurrency } from '../formatCurrency.ts';
 import { StyledAmountCell, StyledSubgrid } from '../BillingInvoice.styles.tsx';
 
@@ -61,6 +62,7 @@ const TaxRow: FC<{
 
 type BillingInvoiceFooterProps = {
     subTotal?: number;
+    creditAmount?: number;
     taxAmount?: number;
     taxPercentage?: number;
     totalAmount: number;
@@ -70,12 +72,15 @@ type BillingInvoiceFooterProps = {
 
 export const BillingInvoiceFooter = ({
     subTotal,
+    creditAmount,
     taxAmount,
     taxPercentage,
     totalAmount,
     currency,
     status,
 }: BillingInvoiceFooterProps) => {
+    const paygCredits = useUiFlag('paygCredits');
+
     return (
         <StyledTableFooter>
             <StyledTableFooterRow>
@@ -86,6 +91,18 @@ export const BillingInvoiceFooter = ({
                     </StyledAmountCell>
                 </StyledTableFooterCell>
             </StyledTableFooterRow>
+            {paygCredits && creditAmount ? (
+                <StyledTableFooterRow>
+                    <StyledTableFooterCell>
+                        Campaign credit
+                    </StyledTableFooterCell>
+                    <StyledTableFooterCell>
+                        <StyledAmountCell>
+                            {`−${formatCurrency(creditAmount, currency)}`}
+                        </StyledAmountCell>
+                    </StyledTableFooterCell>
+                </StyledTableFooterRow>
+            ) : null}
             <StyledTableFooterRow>
                 <TaxRow
                     value={taxAmount}

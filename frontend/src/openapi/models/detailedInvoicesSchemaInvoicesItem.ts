@@ -6,6 +6,11 @@
 import type { DetailedInvoicesLineSchema } from './detailedInvoicesLineSchema.ts';
 
 export type DetailedInvoicesSchemaInvoicesItem = {
+    /**
+     * Campaign credit taken off the invoice, before tax. Shown as a negative row.
+     * @minimum 0
+     */
+    creditAmount?: number;
     /** The currency code for the invoice */
     currency: string;
     /** When the invoice is due */

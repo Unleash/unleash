@@ -1,5 +1,6 @@
 export type ProjectPage =
     | 'flags'
+    | 'surveys'
     | 'change-requests'
     | 'applications'
     | 'logs'
@@ -19,6 +20,7 @@ export const getProjectPage = (
     }
     const segment = pathname.split('/')[3];
     switch (segment) {
+        case 'surveys':
         case 'change-requests':
         case 'applications':
         case 'logs':

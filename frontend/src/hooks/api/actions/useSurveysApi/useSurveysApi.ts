@@ -1,11 +1,10 @@
 import type { CreateFeatureStrategySchema, FeatureSchema } from 'openapi';
+import { SURVEY_TAG } from 'component/feedbackModule/survey';
 import { NotFoundError } from 'utils/apiUtils';
 import useAPI from '../useApi/useApi.js';
 import useFeatureApi from '../useFeatureApi/useFeatureApi.js';
 import useFeatureStrategyApi from '../useFeatureStrategyApi/useFeatureStrategyApi.js';
 import useTagTypesApi from '../useTagTypesApi/useTagTypesApi.js';
-
-const SURVEY_TAG = { type: 'role', value: 'survey' };
 
 type StepResult = 'added' | 'failed';
 

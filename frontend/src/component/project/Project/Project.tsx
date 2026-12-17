@@ -18,6 +18,7 @@ import { ProjectArchived } from './ArchiveProject/ProjectArchived.tsx';
 import { deleteProjectTracking } from 'component/project/projectTracking';
 import { useNewNavigation } from 'hooks/useNewNavigation';
 import { ProjectHeader } from './ProjectHeader/ProjectHeader.tsx';
+import { ProjectSurveys } from 'component/feedbackModule/ProjectSurveys/ProjectSurveys';
 
 export const Project = () => {
     const projectId = useRequiredPathParam('projectId');
@@ -95,6 +96,7 @@ export const Project = () => {
                 />
                 <Route path='settings/*' element={<ProjectSettings />} />
                 <Route path='applications' element={<ProjectApplications />} />
+                <Route path='surveys' element={<ProjectSurveys />} />
                 <Route path='*' element={<ProjectFlags />} />
             </Routes>
             <ImportModal

@@ -4,6 +4,7 @@ import { getProjectPage } from './getProjectPage.ts';
 test.each([
     ['/projects/alpha', 'flags'],
     ['/projects/alpha/features/my-flag', 'flags'],
+    ['/projects/alpha/surveys', 'surveys'],
     ['/projects/alpha/change-requests/1', 'change-requests'],
     ['/projects/alpha/applications', 'applications'],
     ['/projects/alpha/logs', 'logs'],

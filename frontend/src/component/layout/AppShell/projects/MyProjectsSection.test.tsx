@@ -41,6 +41,7 @@ const setupApi = ({
     });
     testServerRoute(server, '/api/admin/ui-config', {
         versionInfo: { current: { [edition]: 'version' } },
+        flags: { feedbackModule: true },
     });
 };
 
@@ -146,7 +147,7 @@ test('marks private and protected projects with their mode', async () => {
     expect(projectToggle('Gamma')).toBeInTheDocument();
 });
 
-test('expands a project to Flags and Change requests when clicked', async () => {
+test('expands a project to Flags, Surveys and Change requests when clicked', async () => {
     await renderSection();
     expect(projectToggle('Alpha')).toHaveAttribute('aria-expanded', 'false');
 
@@ -157,6 +158,10 @@ test('expands a project to Flags and Change requests when clicked', async () => 
     expect(group.getByRole('link', { name: 'Flags' })).toHaveAttribute(
         'href',
         '/projects/alpha',
+    );
+    expect(group.getByRole('link', { name: 'Surveys' })).toHaveAttribute(
+        'href',
+        '/projects/alpha/surveys',
     );
     expect(
         group.getByRole('link', { name: 'Change requests' }),

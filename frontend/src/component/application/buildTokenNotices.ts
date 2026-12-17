@@ -1,7 +1,7 @@
+import type { ApiTokenSchema } from 'openapi';
 import { capitalizeFirst } from 'utils/capitalizeFirst';
-import { isTokenExpired } from '../isTokenExpired.ts';
-import { pluralize } from '../pluralize.ts';
-import type { IApplicationEnvironment } from './buildApplicationEnvironments.ts';
+import { isTokenExpired } from './isTokenExpired.ts';
+import { pluralize } from './pluralize.ts';
 
 const DAY = 24 * 60 * 60 * 1000;
 const EXPIRES_SOON_DAYS = 14;
@@ -11,7 +11,7 @@ const within = (days: number) => `within ${pluralize(days, 'day')}`;
 // what someone has to act on: an environment whose tokens have all expired, or
 // working tokens that are about to
 export const buildTokenNotices = (
-    environments: Pick<IApplicationEnvironment, 'name' | 'tokens'>[],
+    environments: { name: string; tokens: ApiTokenSchema[] }[],
     // false when a token the viewer can't see could be the working one
     allTokensVisible: boolean,
 ): string[] =>

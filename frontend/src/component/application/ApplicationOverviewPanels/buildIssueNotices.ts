@@ -1,7 +1,7 @@
 import type { ApplicationOverviewSchema } from 'openapi';
 import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { pluralize } from '../pluralize.ts';
-import type { INotice } from './NeedsAttention/NeedsAttention.tsx';
+import type { INotice } from '../NeedsAttention/NeedsAttention.tsx';
 
 const listNames = (names: string[]) => names.join(', ');
 

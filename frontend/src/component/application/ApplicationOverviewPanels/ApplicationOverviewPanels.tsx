@@ -13,8 +13,8 @@ import { ApplicationEnvironments } from './ApplicationEnvironments/ApplicationEn
 import { ApplicationEvaluations } from './ApplicationEvaluations/ApplicationEvaluations.tsx';
 import { buildApplicationEnvironments } from './buildApplicationEnvironments.ts';
 import { buildIssueNotices } from './buildIssueNotices.ts';
-import { NeedsAttention } from './NeedsAttention/NeedsAttention.tsx';
-import { buildTokenNotices } from './buildTokenNotices.ts';
+import { NeedsAttention } from '../NeedsAttention/NeedsAttention.tsx';
+import { buildTokenNotices } from '../buildTokenNotices.ts';
 
 const hiddenTokensNotice = (hiddenTokenTypes: string[], forbidden: boolean) => {
     if (forbidden) {

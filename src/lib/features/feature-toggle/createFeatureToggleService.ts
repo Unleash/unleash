@@ -76,7 +76,10 @@ import {
     createFakeClonePayloadSchemaService,
 } from '../payload-schema/createClonePayloadSchemaService.js';
 import { StrategyValidationService } from './strategy-validation-service.js';
-import { NamingService } from '../naming/naming-service.js';
+import {
+    createFakeNamingService,
+    createNamingService,
+} from '../naming/createNamingService.js';
 
 export const createFeatureToggleService = (
     db: Db,
@@ -166,7 +169,7 @@ export const createFeatureToggleService = (
         featureStrategiesStore,
     });
 
-    const namingService = new NamingService({ projectStore });
+    const namingService = createNamingService(db, config);
 
     const featureToggleService = new FeatureToggleService(
         {
@@ -263,7 +266,7 @@ export const createFakeFeatureToggleService = (
         featureStrategiesStore,
     });
 
-    const namingService = new NamingService({ projectStore });
+    const namingService = createFakeNamingService({ projectStore });
 
     const featureToggleService = new FeatureToggleService(
         {

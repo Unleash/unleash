@@ -3,7 +3,6 @@ import type { Request, Response } from 'express';
 import Controller from '../../../routes/controller.js';
 import { NONE, UPDATE_FEATURE } from '../../../types/permissions.js';
 import type { IUnleashConfig } from '../../../types/option.js';
-import type { FeatureToggleService } from '../feature-toggle-service.js';
 import type { NamingService } from '../../naming/naming-service.js';
 import { querySchema } from '../../../schema/feature-schema.js';
 import type { IFeatureToggleQuery } from '../../../types/model.js';
@@ -30,28 +29,23 @@ const version = 1;
 class FeatureController extends Controller {
     private tagService: WithTransactional<FeatureTagService>;
 
-    private service: FeatureToggleService;
-
     private namingService: NamingService;
 
     constructor(
         config: IUnleashConfig,
         {
             transactionalFeatureTagService,
-            featureToggleService,
             openApiService,
             namingService,
         }: Pick<
             IUnleashServices,
             | 'transactionalFeatureTagService'
-            | 'featureToggleService'
             | 'openApiService'
             | 'namingService'
         >,
     ) {
         super(config);
         this.tagService = transactionalFeatureTagService;
-        this.service = featureToggleService;
         this.namingService = namingService;
 
         this.route({
@@ -260,7 +254,7 @@ class FeatureController extends Controller {
     ): Promise<void> {
         const { name, projectId } = req.body;
 
-        await this.service.validateName(name);
+        await this.namingService.assertValidNewName(name);
         await this.namingService.assertNameMatchesProjectPattern(
             name,
             projectId ?? undefined,

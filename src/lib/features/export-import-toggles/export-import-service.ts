@@ -608,7 +608,7 @@ export default class ExportImportService
                     auditUser,
                 );
             } else {
-                await this.featureToggleService.validateName(feature.name);
+                await this.namingService.assertValidNewName(feature.name);
                 const { archivedAt, createdAt, ...rest } = feature;
                 await this.featureToggleService.createFeatureToggle(
                     dto.project,

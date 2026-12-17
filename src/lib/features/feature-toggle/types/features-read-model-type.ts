@@ -1,4 +1,7 @@
+export type FeatureNameStatus = 'active' | 'archived' | 'free';
+
 export interface IFeaturesReadModel {
+    getNameStatus(featureName: string): Promise<FeatureNameStatus>;
     featureExists(parent: string): Promise<boolean>;
     featureExistsInProject(
         featureName: string,

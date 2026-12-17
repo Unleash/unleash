@@ -1,6 +1,9 @@
+import NameExistsError from '../../error/name-exists-error.js';
 import NotFoundError from '../../error/notfound-error.js';
 import PatternError from '../../error/pattern-error.js';
+import { featureNameSchema } from '../../schema/feature-schema.js';
 import type { IFeatureNaming } from '../../types/index.js';
+import type { IFeaturesReadModel } from '../feature-toggle/types/features-read-model-type.js';
 import type { IProjectStore } from '../project/project-store-type.js';
 import { checkNamesAgainstPattern } from './naming-validation.js';
 
@@ -14,13 +17,24 @@ export type NamingPatternCheckResult =
           featureNaming: IFeatureNaming;
       };
 
+export interface NamingDependencies {
+    projectStore: Pick<IProjectStore, 'get'>;
+    featuresReadModel: Pick<IFeaturesReadModel, 'getNameStatus'>;
+}
+
 export class NamingService {
     private projectStore: Pick<IProjectStore, 'get'>;
 
-    constructor({
-        projectStore,
-    }: { projectStore: Pick<IProjectStore, 'get'> }) {
+    private featuresReadModel: Pick<IFeaturesReadModel, 'getNameStatus'>;
+
+    constructor({ projectStore, featuresReadModel }: NamingDependencies) {
         this.projectStore = projectStore;
+        this.featuresReadModel = featuresReadModel;
+    }
+
+    async assertValidNewName(name: string): Promise<void> {
+        await featureNameSchema.validateAsync({ name });
+        await this.assertNameIsAvailable(name);
     }
 
     async checkNamesAgainstProjectPattern(
@@ -58,6 +72,17 @@ export class NamingService {
             throw new PatternError(`${error}${exampleText}${descriptionText}`, [
                 `The name does not match the pattern.`,
             ]);
+        }
+    }
+
+    private async assertNameIsAvailable(name: string): Promise<void> {
+        const status = await this.featuresReadModel.getNameStatus(name);
+        if (status !== 'free') {
+            throw new NameExistsError(
+                status === 'archived'
+                    ? 'An archived flag with that name already exists'
+                    : 'A flag with that name already exists',
+            );
         }
     }
 

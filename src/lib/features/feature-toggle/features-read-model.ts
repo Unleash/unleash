@@ -1,11 +1,25 @@
 import type { Db } from '../../db/db.js';
-import type { IFeaturesReadModel } from './types/features-read-model-type.js';
+import type {
+    FeatureNameStatus,
+    IFeaturesReadModel,
+} from './types/features-read-model-type.js';
 
 export class FeaturesReadModel implements IFeaturesReadModel {
     private db: Db;
 
     constructor(db: Db) {
         this.db = db;
+    }
+
+    async getNameStatus(featureName: string): Promise<FeatureNameStatus> {
+        const row = await this.db('features')
+            .where('name', featureName)
+            .first('archived_at');
+
+        if (!row) {
+            return 'free';
+        }
+        return row.archived_at === null ? 'active' : 'archived';
     }
 
     async featureExists(name: string): Promise<boolean> {

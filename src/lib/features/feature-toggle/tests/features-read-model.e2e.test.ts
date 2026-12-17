@@ -31,6 +31,11 @@ test('features read model', async () => {
         createdByUserId: 9999,
     });
 
+    // getNameStatus
+    expect(await readModel.getNameStatus('feature-a')).toBe('active');
+    expect(await readModel.getNameStatus('archived-feature')).toBe('archived');
+    expect(await readModel.getNameStatus('no-such-feature')).toBe('free');
+
     // featureExists
     expect(await readModel.featureExists('feature-a')).toBe(true);
     expect(await readModel.featureExists('no-such-feature')).toBe(false);

@@ -1,4 +1,5 @@
 import FakeProjectStore from '../../../test/fixtures/fake-project-store.js';
+import { FakeFeaturesReadModel } from '../feature-toggle/fakes/fake-features-read-model.js';
 import type { IFeatureNaming } from '../../types/index.js';
 import { createFakeNamingService } from './createNamingService.js';
 
@@ -11,7 +12,7 @@ const setup = async (
         name: 'pattern-validation',
         featureNaming,
     });
-    return createFakeNamingService(projectStore);
+    return createFakeNamingService({ projectStore });
 };
 
 test("a name outside the project's naming pattern is refused with the pattern, its example and description", async () => {
@@ -57,8 +58,10 @@ test('any name is accepted in a project that does not exist', async () => {
 test('a failure to read the project is not mistaken for a valid name', async () => {
     const readFailure = new Error('connection lost');
     const namingService = createFakeNamingService({
-        get: async () => {
-            throw readFailure;
+        projectStore: {
+            get: async () => {
+                throw readFailure;
+            },
         },
     });
 
@@ -68,4 +71,40 @@ test('a failure to read the project is not mistaken for a valid name', async () 
             'pattern-validation',
         ),
     ).rejects.toBe(readFailure);
+});
+
+test('a name that no flag uses is available', async () => {
+    const namingService = createFakeNamingService();
+
+    await expect(
+        namingService.assertValidNewName('checkout'),
+    ).resolves.toBeUndefined();
+});
+
+test('a name used by an active flag is refused', async () => {
+    const namingService = createFakeNamingService({
+        featuresReadModel: new FakeFeaturesReadModel({ nameStatus: 'active' }),
+    });
+
+    await expect(
+        namingService.assertValidNewName('checkout'),
+    ).rejects.toMatchObject({
+        name: 'NameExistsError',
+        message: 'A flag with that name already exists',
+    });
+});
+
+test('a name used by an archived flag is refused', async () => {
+    const namingService = createFakeNamingService({
+        featuresReadModel: new FakeFeaturesReadModel({
+            nameStatus: 'archived',
+        }),
+    });
+
+    await expect(
+        namingService.assertValidNewName('checkout'),
+    ).rejects.toMatchObject({
+        name: 'NameExistsError',
+        message: 'An archived flag with that name already exists',
+    });
 });

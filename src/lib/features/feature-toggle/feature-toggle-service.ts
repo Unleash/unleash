@@ -56,12 +56,10 @@ import {
     OperationDeniedError,
     PermissionError,
     BadDataError,
-    NameExistsError,
     InvalidOperationError,
 } from '../../error/index.js';
 import {
     featureMetadataSchema,
-    featureNameSchema,
     variantsArraySchema,
 } from '../../schema/feature-schema.js';
 import NotFoundError from '../../error/notfound-error.js';
@@ -1141,7 +1139,7 @@ export class FeatureToggleService {
         this.logger.info(
             `${auditUser.username} creates feature flag ${value.name}`,
         );
-        await this.validateName(value.name);
+        await this.namingService.assertValidNewName(value.name);
         await this.namingService.assertNameMatchesProjectPattern(
             value.name,
             projectId,
@@ -1240,7 +1238,7 @@ export class FeatureToggleService {
         this.logger.info(
             `${auditUser.username} clones feature flag ${featureName} to ${newFeatureName}`,
         );
-        await this.validateName(newFeatureName);
+        await this.namingService.assertValidNewName(newFeatureName);
 
         const cToggle =
             await this.featureStrategiesStore.getFeatureToggleWithVariantEnvs(
@@ -1463,29 +1461,6 @@ export class FeatureToggleService {
             strategies,
             defaultStrategy,
         };
-    }
-
-    /** Validations  */
-    async validateName(name: string): Promise<string> {
-        await featureNameSchema.validateAsync({ name });
-        await this.validateUniqueFeatureName(name);
-        return name;
-    }
-
-    async validateUniqueFeatureName(name: string): Promise<void> {
-        let msg: string;
-        try {
-            const feature = await this.featureToggleStore.get(name);
-            if (feature === undefined) {
-                return;
-            }
-            msg = feature.archived
-                ? 'An archived flag with that name already exists'
-                : 'A flag with that name already exists';
-        } catch (_error) {
-            return;
-        }
-        throw new NameExistsError(msg);
     }
 
     async hasFeature(name: string): Promise<boolean> {

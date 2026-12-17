@@ -3,6 +3,7 @@ import NotFoundError from '../../error/notfound-error.js';
 import PatternError from '../../error/pattern-error.js';
 import { featureNameSchema } from '../../schema/feature-schema.js';
 import type { IFeatureNaming } from '../../types/index.js';
+import type { IDynamicConfigReadModel } from '../dynamic-config/dynamic-config-read-model-type.js';
 import type { IFeaturesReadModel } from '../feature-toggle/types/features-read-model-type.js';
 import type { IProjectStore } from '../project/project-store-type.js';
 import { checkNamesAgainstPattern } from './naming-validation.js';
@@ -20,6 +21,7 @@ export type NamingPatternCheckResult =
 export interface NamingDependencies {
     projectStore: Pick<IProjectStore, 'get'>;
     featuresReadModel: Pick<IFeaturesReadModel, 'getNameStatus'>;
+    dynamicConfigReadModel: IDynamicConfigReadModel;
 }
 
 export class NamingService {
@@ -27,9 +29,16 @@ export class NamingService {
 
     private featuresReadModel: Pick<IFeaturesReadModel, 'getNameStatus'>;
 
-    constructor({ projectStore, featuresReadModel }: NamingDependencies) {
+    private dynamicConfigReadModel: IDynamicConfigReadModel;
+
+    constructor({
+        projectStore,
+        featuresReadModel,
+        dynamicConfigReadModel,
+    }: NamingDependencies) {
         this.projectStore = projectStore;
         this.featuresReadModel = featuresReadModel;
+        this.dynamicConfigReadModel = dynamicConfigReadModel;
     }
 
     async assertValidNewName(name: string): Promise<void> {
@@ -82,6 +91,11 @@ export class NamingService {
                 status === 'archived'
                     ? 'An archived flag with that name already exists'
                     : 'A flag with that name already exists',
+            );
+        }
+        if (await this.dynamicConfigReadModel.existsByName(name)) {
+            throw new NameExistsError(
+                'A dynamic configuration with that name already exists',
             );
         }
     }

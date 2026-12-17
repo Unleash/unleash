@@ -81,7 +81,7 @@ import type { ISegmentService } from './features/segment/segment-service-interfa
 import type { IAccessReadModel } from './features/access/access-read-model-type.js';
 import type { IStatMonthlyTrafficUsage } from './features/traffic-data-usage/traffic-data-usage-store-type.js';
 import type { Row } from './db/crud/row-type.js';
-import { featureNameSchema, querySchema } from './schema/feature-schema.js';
+import { querySchema } from './schema/feature-schema.js';
 import {
     type BasePaginationParameters,
     basePaginationParameters,
@@ -132,6 +132,7 @@ import {
     createSettingService,
     createFakeEventsService,
     createFakeFeatureToggleService,
+    createFakeNamingService,
     createFakeSegmentService,
     createFakeSettingService,
     createDependentFeaturesService,
@@ -204,6 +205,7 @@ import {
     type VariantJsonPayload,
     VariantPayloadValidator,
 } from './features/payload-schema/variant-payload-validator.js';
+import { NamingService } from './features/naming/naming-service.js';
 import type { IPayloadSchemaReadModel } from './features/payload-schema/payload-schema-read-model-type.js';
 import { hasJsonPayload } from './features/feature-toggle/variant-json-payload.js';
 import { FakeFeaturesReadModel } from './features/feature-toggle/fakes/fake-features-read-model.js';
@@ -545,7 +547,6 @@ export {
     parseEnvVarBoolean,
     parseEnvVarNumber,
     querySchema,
-    featureNameSchema,
     basePaginationParameters,
     migrateDb,
     flattenPayload,
@@ -602,6 +603,7 @@ export {
     SegmentReadModel,
     FeaturesReadModel,
     FakeFeaturesReadModel,
+    NamingService,
     compilePayloadSchema,
     PayloadSchemaStore,
     FakePayloadSchemaStore,
@@ -638,6 +640,7 @@ export {
     createFakeSettingService,
     createSettingService,
     createFakeFeatureToggleService,
+    createFakeNamingService,
     createFakeEventsService,
     createDependentFeaturesService,
     createFakeDependentFeaturesService,

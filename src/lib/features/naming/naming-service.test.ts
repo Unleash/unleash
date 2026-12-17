@@ -1,4 +1,5 @@
 import FakeProjectStore from '../../../test/fixtures/fake-project-store.js';
+import { FakeDynamicConfigReadModel } from '../dynamic-config/fake-dynamic-config-read-model.js';
 import { FakeFeaturesReadModel } from '../feature-toggle/fakes/fake-features-read-model.js';
 import type { IFeatureNaming } from '../../types/index.js';
 import { createFakeNamingService } from './createNamingService.js';
@@ -73,7 +74,7 @@ test('a failure to read the project is not mistaken for a valid name', async () 
     ).rejects.toBe(readFailure);
 });
 
-test('a name that no flag uses is available', async () => {
+test('a name used by neither a flag nor a dynamic configuration is available', async () => {
     const namingService = createFakeNamingService();
 
     await expect(
@@ -106,5 +107,20 @@ test('a name used by an archived flag is refused', async () => {
     ).rejects.toMatchObject({
         name: 'NameExistsError',
         message: 'An archived flag with that name already exists',
+    });
+});
+
+test('a name used by a dynamic configuration is refused', async () => {
+    const namingService = createFakeNamingService({
+        dynamicConfigReadModel: new FakeDynamicConfigReadModel({
+            exists: true,
+        }),
+    });
+
+    await expect(
+        namingService.assertValidNewName('checkout'),
+    ).rejects.toMatchObject({
+        name: 'NameExistsError',
+        message: 'A dynamic configuration with that name already exists',
     });
 });

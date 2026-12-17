@@ -1,4 +1,5 @@
 export * from './access/createAccessService.js';
+export * from './naming/createNamingService.js';
 export * from './export-import-toggles/createExportImportService.js';
 export * from './feature-toggle/createFeatureToggleService.js';
 export * from './release-plans/createReleasePlanMilestoneStrategyService.js';

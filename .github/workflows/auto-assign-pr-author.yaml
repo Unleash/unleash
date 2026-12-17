@@ -1,7 +1,7 @@
 name: Auto Assign Author
 
 on:
-  pull_request_target:
+  pull_request:
     types: [opened, reopened]
 
 permissions:
@@ -9,6 +9,4 @@ permissions:
 
 jobs:
   assign-author:
-    runs-on: ubuntu-latest
-    steps:
-      - uses: toshimaru/auto-author-assign@v3.1.1
+    uses: Unleash/.github/.github/workflows/auto-assign-pr-author.yaml@main

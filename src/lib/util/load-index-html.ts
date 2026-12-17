@@ -8,7 +8,7 @@ export async function loadIndexHTML(
     config: IUnleashConfig,
     publicFolder: string,
 ): Promise<string> {
-    const { cdnPrefix, baseUriPath = '' } = config.server;
+    const { cdnPrefix, baseUriPath = '', selfHostedFontsPath } = config.server;
     const uiFlags = encodeURI(JSON.stringify(config.ui.flags || '{}'));
     const unleashToken = config.unleashFrontendToken;
 
@@ -30,5 +30,6 @@ export async function loadIndexHTML(
         cdnPrefix,
         uiFlags,
         unleashToken,
+        selfHostedFontsPath,
     );
 }

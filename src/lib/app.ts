@@ -140,6 +140,15 @@ export default async function getApp(
     app.use(express.urlencoded({ extended: true }));
     app.use(favicon(path.join(publicFolder, 'favicon.ico')));
     app.use(baseUriPath, favicon(path.join(publicFolder, 'favicon.ico')));
+    // The operator supplies the font files, and may replace them, so they are
+    // served with express.static defaults (no immutable, no long max-age).
+    const selfHostedFontsPath = config.server.selfHostedFontsPath;
+    if (selfHostedFontsPath) {
+        app.use(
+            `${baseUriPath}/fonts`,
+            express.static(selfHostedFontsPath, { index: false }),
+        );
+    }
     app.use(baseUriPath, express.static(publicFolder, { index: false }));
 
     if (config.enableOAS && services.openApiService) {

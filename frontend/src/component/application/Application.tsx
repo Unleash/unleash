@@ -23,6 +23,7 @@ import { PageHeader } from 'component/common/PageHeader/PageHeader';
 import AccessContext from 'contexts/AccessContext';
 import useApplicationsApi from 'hooks/api/actions/useApplicationsApi/useApplicationsApi';
 import useApplication from 'hooks/api/getters/useApplication/useApplication';
+import { useApplicationApiTokens } from 'hooks/api/getters/useApplicationApiTokens/useApplicationApiTokens';
 import { Route, Routes, useLocation, useNavigate } from 'react-router';
 import { useLocationSettings } from 'hooks/useLocationSettings';
 import useToast from 'hooks/useToast';
@@ -34,6 +35,7 @@ import PermissionIconButton from 'component/common/PermissionIconButton/Permissi
 import { ApplicationApiTokens } from './ApplicationApiTokens/ApplicationApiTokens.tsx';
 import { ApplicationFlags } from './ApplicationFlags/ApplicationFlags.tsx';
 import { useUiFlag } from 'hooks/useUiFlag';
+import { pluralize } from './pluralize.ts';
 
 type Tab = {
     title: string;
@@ -85,6 +87,48 @@ const StyledCompactTab = styled(StyledTab)({
     flexGrow: 0,
 });
 
+interface IDeleteApplicationDialogProps {
+    appName: string;
+    onClose: () => void;
+    onDelete: (evt: React.SyntheticEvent) => void;
+}
+
+const DeleteApplicationDialog = ({
+    appName,
+    onClose,
+    onDelete,
+}: IDeleteApplicationDialogProps) => {
+    const { tokens, loading, error, hiddenTokenTypes } =
+        useApplicationApiTokens(appName);
+    const allTokensKnown = !loading && !error && hiddenTokenTypes.length === 0;
+
+    return (
+        <Dialogue
+            open
+            onClose={onClose}
+            onClick={onDelete}
+            title='Are you sure you want to delete this application?'
+            disabledPrimaryButton={loading || tokens.length > 0}
+        >
+            {tokens.length > 0 ? (
+                <Typography>
+                    {pluralize(tokens.length, 'token is', 'tokens are')} linked
+                    to this application. An application can't be deleted while
+                    tokens are linked to it, so, please, delete{' '}
+                    {tokens.length === 1 ? 'it' : 'them'} first.
+                </Typography>
+            ) : (
+                <Typography>
+                    This removes the application and its instances from Unleash.
+                    {allTokensKnown
+                        ? null
+                        : " It can't be deleted while tokens are linked to it."}
+                </Typography>
+            )}
+        </Dialogue>
+    );
+};
+
 export const Application = () => {
     const navigate = useNavigate();
     const name = useRequiredPathParam('name');
@@ -121,14 +165,25 @@ export const Application = () => {
         }
     };
 
-    const renderModal = () => (
-        <Dialogue
-            open={showDialog}
-            onClose={toggleModal}
-            onClick={onDeleteApplication}
-            title='Are you sure you want to delete this application?'
-        />
-    );
+    const renderModal = () => {
+        if (!applicationOverview) {
+            return (
+                <Dialogue
+                    open={showDialog}
+                    onClose={toggleModal}
+                    onClick={onDeleteApplication}
+                    title='Are you sure you want to delete this application?'
+                />
+            );
+        }
+        return showDialog ? (
+            <DeleteApplicationDialog
+                appName={name}
+                onClose={toggleModal}
+                onDelete={onDeleteApplication}
+            />
+        ) : null;
+    };
 
     if (loading) {
         return (

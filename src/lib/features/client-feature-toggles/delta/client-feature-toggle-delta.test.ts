@@ -1283,6 +1283,80 @@ describe('ClientFeatureToggleDelta bootstrap behavior', () => {
         });
     });
 
+    test('a client at a revision the cache still holds gets a hydration when a newer change was evicted', async () => {
+        const flags = Array.from({ length: 21 }, (_, i) => `flag-${i + 10}`);
+        const [archivedFlag, ...remainingFlags] = flags;
+        const toFeature = (name: string) => ({
+            name,
+            project: 'default',
+            enabled: true,
+        });
+        const events = [
+            ...flags.map((featureName, i) => ({
+                id: 101 + i,
+                type: 'feature-strategy-update',
+                featureName,
+                project: 'default',
+                environment: 'production',
+            })),
+            {
+                id: 122,
+                type: FEATURE_ARCHIVED,
+                featureName: archivedFlag,
+                project: 'default',
+            },
+        ];
+        let currentFlags = flags;
+        let currentRevisionId = 100;
+        const delta = createDeltaWithTestSnapshot(
+            {
+                getAll: async ({ toggleNames = flags }) =>
+                    currentFlags
+                        .filter((name) => toggleNames.includes(name))
+                        .map(toFeature),
+            } as any,
+            {
+                getAllForClientIds: async () => [],
+            } as any,
+            {
+                getDeltaRevisionState: async () => ({
+                    projectRevisions: new Map([['default', currentRevisionId]]),
+                    maxReferencedSegmentRevision: 0,
+                    segmentRevisions: new Map(),
+                }),
+                getRevisionRange: async (from: number, to: number) =>
+                    events.filter((event) => event.id > from && event.id <= to),
+                getMaxRevisionId: async () => currentRevisionId,
+            } as any,
+            {
+                on: () => undefined,
+            } as any,
+            {
+                isEnabled: (name: string) => name === 'deltaApi',
+            } as any,
+            createDeltaConfig(),
+        );
+        const query = { environment: 'production', project: ['default'] };
+        await delta.getDelta(undefined, query);
+
+        currentFlags = remainingFlags;
+        currentRevisionId = 122;
+        await delta.onUpdateRevisionEvent();
+        const revisionFromAnotherServer = 121;
+        const result = await delta.getDelta(revisionFromAnotherServer, query);
+
+        expect(result).toEqual({
+            events: [
+                {
+                    eventId: 122,
+                    type: 'hydration',
+                    features: remainingFlags.map(toFeature),
+                    segments: [],
+                },
+            ],
+        });
+    });
+
     test('feature project move emits feature-removed for old project and feature-updated for new project', async () => {
         let currentRevisionId = 1;
         const delta = createDeltaWithTestSnapshot(

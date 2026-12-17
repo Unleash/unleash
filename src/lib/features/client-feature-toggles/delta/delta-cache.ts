@@ -8,6 +8,7 @@ import { createClientPayloadCanonicalizer } from '../client-payload-canonicalize
 export class DeltaCache {
     private events: DeltaEvent[] = [];
     private maxLength: number;
+    private newestEvictedRevision: number = 0;
     private hydrationEvent: DeltaHydrationEvent;
     private canonicalizer = createClientPayloadCanonicalizer();
 
@@ -59,7 +60,11 @@ export class DeltaCache {
 
         this.updateHydrationEvent(canonicalEvents);
         while (this.events.length > this.maxLength) {
-            this.events.shift();
+            const evicted = this.events.shift()!;
+            this.newestEvictedRevision = Math.max(
+                this.newestEvictedRevision,
+                evicted.eventId,
+            );
         }
     }
 
@@ -68,7 +73,10 @@ export class DeltaCache {
     }
 
     public isMissingRevision(revisionId: number): boolean {
-        return !this.events.some((event) => event.eventId === revisionId);
+        return (
+            revisionId < this.newestEvictedRevision ||
+            !this.events.some((event) => event.eventId === revisionId)
+        );
     }
 
     public getHydrationEvent(): DeltaHydrationEvent {
@@ -119,7 +127,10 @@ export class DeltaCache {
                     break;
                 }
             }
-            this.hydrationEvent.eventId = appliedEvent.eventId;
+            this.hydrationEvent.eventId = Math.max(
+                this.hydrationEvent.eventId,
+                appliedEvent.eventId,
+            );
         }
         // small perf hit here but this is a cold path and this is absolutely critical to ensure
         // that down stream Edge instances receive the data in predictable orders because that

@@ -245,4 +245,40 @@ describe('RevisionCache', () => {
         // @ts-expect-error
         expect(deltaCache.events[1]).toStrictEqual(initialFeatureEvent);
     });
+
+    it('should treat a revision as missing when a newer event was evicted before an older one', () => {
+        const deltaCache = new DeltaCache(
+            { eventId: 0, features: [], type: 'hydration', segments: [] },
+            2,
+        );
+
+        deltaCache.addEvents(
+            [4, 1, 2, 3].map((eventId) => ({
+                eventId,
+                type: DELTA_EVENT_TYPES.FEATURE_REMOVED,
+                featureName: `flag-${eventId}`,
+                project: 'default',
+            })),
+        );
+
+        expect(deltaCache.isMissingRevision(3)).toBe(true);
+    });
+
+    it('should keep the newest event id on the hydration event when events arrive out of order', () => {
+        const deltaCache = new DeltaCache(
+            { eventId: 0, features: [], type: 'hydration', segments: [] },
+            2,
+        );
+
+        deltaCache.addEvents(
+            [4, 1, 2, 3].map((eventId) => ({
+                eventId,
+                type: DELTA_EVENT_TYPES.FEATURE_REMOVED,
+                featureName: `flag-${eventId}`,
+                project: 'default',
+            })),
+        );
+
+        expect(deltaCache.getHydrationEvent().eventId).toBe(4);
+    });
 });

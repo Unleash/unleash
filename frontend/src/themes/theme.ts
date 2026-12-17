@@ -237,6 +237,8 @@ const theme = {
             sidebar: '#E4E4E9',
             activeItemText: colors.grey[900], // Same as text.primary
             inactiveItemText: '#434345', // 45% of the way from text.primary to text.secondary
+            scrollbarThumb: colors.grey[600],
+            scrollbarThumbHover: colors.grey[700],
         },
 
         /**

@@ -55,19 +55,32 @@ const StyledNav = styled('nav')(({ theme }) => ({
     borderRight: `1px solid ${theme.palette.divider}`,
 }));
 
-// Only the links scroll and the footer sits below them, so the footer never
-// covers a link and the scroll area needs no bottom scroll padding.
-const StyledScrollArea = styled('div', {
-    shouldForwardProp: (prop) => prop !== 'withHeader',
-})<{ withHeader: boolean }>(({ withHeader }) => ({
+// Only the links scroll, so the scrollbar spans just them and neither the
+// header nor the footer covers a link.
+const StyledScrollArea = styled('div')(({ theme }) => ({
     flex: 1,
     minHeight: 0,
     overflowY: 'auto',
     overscrollBehavior: 'none',
-    scrollbarWidth: 'thin',
-    // Keeps items focused with Tab from scrolling under the sticky logo, so
-    // the value must exceed the logo row's height.
-    scrollPaddingTop: withHeader ? TOP_ROW_HEIGHT + 8 : 0,
+    // The transparent border insets the thumb from the edges.
+    '&::-webkit-scrollbar': { width: 10 },
+    '&::-webkit-scrollbar-track': { background: 'transparent' },
+    '&::-webkit-scrollbar-thumb': {
+        backgroundColor: theme.palette.appShell.scrollbarThumb,
+        border: '2px solid transparent',
+        backgroundClip: 'padding-box',
+        borderRadius: 999,
+    },
+    '&::-webkit-scrollbar-thumb:hover': {
+        backgroundColor: theme.palette.appShell.scrollbarThumbHover,
+    },
+    // Chrome ignores the ::-webkit-scrollbar styles above on an element that
+    // sets scrollbar-width or scrollbar-color, so only browsers without them
+    // (Firefox) get these.
+    '@supports not selector(::-webkit-scrollbar)': {
+        scrollbarWidth: 'thin',
+        scrollbarColor: `${theme.palette.appShell.scrollbarThumb} transparent`,
+    },
 }));
 
 const dividerColor = (theme: Theme, shown: boolean) =>
@@ -76,14 +89,11 @@ const dividerColor = (theme: Theme, shown: boolean) =>
 const StyledHeader = styled('div', {
     shouldForwardProp: (prop) => prop !== 'divided',
 })<{ divided: boolean }>(({ theme, divided }) => ({
-    position: 'sticky',
-    top: 0,
-    zIndex: 1,
+    flex: 'none',
     display: 'flex',
     alignItems: 'center',
     height: TOP_ROW_HEIGHT,
     padding: theme.spacing(0, 1.5),
-    backgroundColor: theme.palette.appShell.sidebar,
     borderBottom: `1px solid ${dividerColor(theme, divided)}`,
 }));
 
@@ -99,7 +109,6 @@ const StyledFooter = styled('div', {
 })<{ divided: boolean }>(({ theme, divided }) => ({
     flex: 'none',
     padding: theme.spacing(1, 1.5, 1.5),
-    backgroundColor: theme.palette.appShell.sidebar,
     borderTop: `1px solid ${dividerColor(theme, divided)}`,
 }));
 
@@ -167,10 +176,10 @@ export const SidebarContent: FC<{
 
     return (
         <StyledNav aria-label='Main' ref={navRef}>
-            <StyledScrollArea ref={scrollAreaRef} withHeader={showHeader}>
-                {showHeader ? (
-                    <SidebarHeader divided={contentHidden.above} />
-                ) : null}
+            {showHeader ? (
+                <SidebarHeader divided={contentHidden.above} />
+            ) : null}
+            <StyledScrollArea ref={scrollAreaRef}>
                 <SidebarBody
                     mode={mode}
                     searchOpen={searchOpen}

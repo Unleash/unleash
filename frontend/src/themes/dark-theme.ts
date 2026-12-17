@@ -181,6 +181,8 @@ const theme = {
             sidebar: '#2B2A3C', // Same as background.elevation1
             activeItemText: '#EEEEFC', // Same as text.primary
             inactiveItemText: '#CBCBDA', // 45% of the way from text.primary to text.secondary
+            scrollbarThumb: 'rgba(255, 255, 255, 0.2)',
+            scrollbarThumbHover: 'rgba(255, 255, 255, 0.32)',
         },
 
         /**

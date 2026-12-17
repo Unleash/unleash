@@ -122,6 +122,8 @@ declare module '@mui/material/styles' {
              * `activeItemText`.
              */
             inactiveItemText: string;
+            scrollbarThumb: string;
+            scrollbarThumbHover: string;
         };
 
         /**

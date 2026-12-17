@@ -25,11 +25,16 @@ export const NewNavigationPopup = () => {
                 <>
                     <Button
                         variant='contained'
+                        size='medium'
                         onClick={() => setEnabled(true)}
                     >
                         Try it now
                     </Button>
-                    <Button color='inherit' onClick={postponeOptInPopup}>
+                    <Button
+                        color='inherit'
+                        size='medium'
+                        onClick={postponeOptInPopup}
+                    >
                         Later
                     </Button>
                 </>

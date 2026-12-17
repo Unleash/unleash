@@ -1,6 +1,18 @@
 import { type FC, type ReactNode, useId } from 'react';
-import { Box, IconButton, Paper, Typography, styled } from '@mui/material';
+import {
+    Box,
+    IconButton,
+    Paper,
+    Typography,
+    keyframes,
+    styled,
+} from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
+
+const slideIn = keyframes({
+    from: { opacity: 0, transform: 'translateX(1rem)' },
+    to: { opacity: 1, transform: 'translateX(0)' },
+});
 
 const StyledPopup = styled(Paper)(({ theme }) => ({
     position: 'fixed',
@@ -15,9 +27,15 @@ const StyledPopup = styled(Paper)(({ theme }) => ({
     padding: theme.spacing(2),
     borderRadius: theme.shape.borderRadiusMedium,
     // Inverted surface, so the popup stands out against the page in both themes.
-    backgroundColor: theme.palette.text.primary,
-    color: theme.palette.background.paper,
+    backgroundColor: theme.palette.inverse.main,
+    color: theme.palette.inverse.contrastText,
     boxShadow: theme.boxShadows.popup,
+    // Ease-out-quint: fast start, long soft landing. `both` keeps the popup
+    // hidden during the delay.
+    animation: `${slideIn} 0.25s cubic-bezier(0.22, 1, 0.36, 1) 0.75s both`,
+    '@media (prefers-reduced-motion: reduce)': {
+        animation: 'none',
+    },
 }));
 
 const StyledIcon = styled(Box, {
@@ -34,14 +52,10 @@ const StyledIcon = styled(Box, {
 const StyledContent = styled(Box)(({ theme }) => ({
     display: 'flex',
     flexDirection: 'column',
-    gap: theme.spacing(1),
+    gap: theme.spacing(0.5),
     flex: 1,
     minWidth: 0,
 }));
-
-const StyledTitle = styled(Typography)({
-    lineHeight: 2,
-});
 
 const StyledDescription = styled(Typography)(({ theme }) => ({
     fontSize: theme.typography.body2.fontSize,
@@ -54,12 +68,14 @@ const StyledActions = styled(Box)(({ theme }) => ({
     marginTop: theme.spacing(1),
 }));
 
-const StyledCloseButton = styled(IconButton)({
-    opacity: 0.8,
+const StyledCloseButton = styled(IconButton)(({ theme }) => ({
+    // Center the button on the title's first line: (24px line - 30px button) / 2.
+    marginTop: theme.spacing(-0.375),
+    opacity: 0.7,
     '&:hover': {
         opacity: 1,
     },
-});
+}));
 
 export const NavigationPopup: FC<{
     icon: ReactNode;
@@ -84,9 +100,9 @@ export const NavigationPopup: FC<{
         <StyledPopup role='region' aria-labelledby={titleId} elevation={0}>
             <StyledIcon tone={iconTone}>{icon}</StyledIcon>
             <StyledContent>
-                <StyledTitle id={titleId} variant='h2'>
+                <Typography id={titleId} variant='h2'>
                     {title}
-                </StyledTitle>
+                </Typography>
                 <StyledDescription>{description}</StyledDescription>
                 <StyledActions>{actions}</StyledActions>
             </StyledContent>
@@ -95,7 +111,7 @@ export const NavigationPopup: FC<{
                 // same color as this popup's background, which hides the icon.
                 // Only the color prop opts out of that; color in styled() doesn't.
                 color='inherit'
-                size='small'
+                size='medium'
                 aria-label={dismissLabel}
                 onClick={onDismiss}
             >

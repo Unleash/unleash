@@ -4,7 +4,7 @@ import { useNewNavigation } from 'hooks/useNewNavigation';
 import { NavigationPopup } from '../NavigationPopup/NavigationPopup.tsx';
 
 export const SwitchBackPopup = () => {
-    const { showSwitchBackPopup, dismissSwitchBackPopup, setEnabled } =
+    const { showSwitchBackPopup, dismissSwitchBackPopup, switchBack } =
         useNewNavigation();
 
     if (!showSwitchBackPopup) {
@@ -23,7 +23,7 @@ export const SwitchBackPopup = () => {
                     color='inherit'
                     size='small'
                     sx={{ borderColor: 'currentColor' }}
-                    onClick={() => setEnabled(false)}
+                    onClick={switchBack}
                 >
                     Switch back
                 </Button>

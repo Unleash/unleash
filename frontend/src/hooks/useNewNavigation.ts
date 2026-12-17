@@ -115,6 +115,10 @@ export const useNewNavigation = () => {
             storedMenuHintPending.set(true);
         },
         showSwitchBackPopup: navigation === 'new' && !switchBackPopupDismissed,
+        switchBack: () => {
+            setNewNavigationEnabled(false, { isServerBacked });
+            storedMenuHintPending.set(true);
+        },
         dismissSwitchBackPopup: () => {
             storedSwitchBackPopupDismissed.set(true, { isServerBacked });
             storedMenuHintPending.set(true);

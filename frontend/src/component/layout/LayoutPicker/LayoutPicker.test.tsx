@@ -248,6 +248,7 @@ test('switches back to the classic navigation from the switch back popup', async
             screen.queryByRole('region', { name: 'Workspace' }),
         ).not.toBeInTheDocument(),
     );
+    expect(menuHint()).toBeInTheDocument();
 });
 
 test('keeps the switch back popup closed after a reload once dismissed', async () => {

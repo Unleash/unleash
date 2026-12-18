@@ -95,6 +95,7 @@ export type IFlagKey =
     | 'sectionedIntegrationForm'
     | 'billingByProject'
     | 'dynamicConfiguration'
+    | 'sdkCompatibilityWarnings'
     | 'recordClientSdkUsage'
     | 'stripBodiesFromBodylessRequests'
     | 'cdcEnabled'
@@ -434,6 +435,10 @@ const flags: IFlags = {
     ),
     dynamicConfiguration: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_DYNAMIC_CONFIGURATION,
+        false,
+    ),
+    sdkCompatibilityWarnings: parseEnvVarBoolean(
+        process.env.UNLEASH_EXPERIMENTAL_SDK_COMPATIBILITY_WARNINGS,
         false,
     ),
     recordClientSdkUsage: parseEnvVarBoolean(

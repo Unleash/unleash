@@ -76,6 +76,7 @@ process.nextTick(async () => {
                         restrictMcpToken: true,
                         sectionedIntegrationForm: true,
                         dynamicConfiguration: true,
+                        sdkCompatibilityWarnings: true,
                         recordClientSdkUsage: true,
                         stripBodiesFromBodylessRequests: true,
                     },

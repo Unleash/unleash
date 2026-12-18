@@ -120,6 +120,7 @@ export type UiFlags = {
     sectionedIntegrationForm?: boolean;
     accountTokenType?: boolean;
     dynamicConfiguration?: boolean;
+    sdkCompatibilityWarnings?: boolean;
 };
 
 export interface IVersionInfo {

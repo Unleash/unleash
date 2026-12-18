@@ -1,3 +1,4 @@
+import { CopyButton } from 'component/common/CopyButton/CopyButton';
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
 import { ToggleCard, ToggleCardDescription } from './ToggleCard.tsx';
 
@@ -16,6 +17,8 @@ export const RemoteMcpToggle = ({
         uiConfig: { unleashUrl },
     } = useUiConfig();
 
+    const mcpUrl = `${unleashUrl}/api/admin/mcp`;
+
     return (
         <ToggleCard
             title='Enable Remote MCP Server for this instance'
@@ -25,7 +28,8 @@ export const RemoteMcpToggle = ({
         >
             <ToggleCardDescription>
                 When enabled, Unleash exposes a Streamable HTTP MCP server at{' '}
-                <code>{unleashUrl}/api/admin/mcp</code>
+                <code>{mcpUrl}</code>{' '}
+                <CopyButton value={mcpUrl} title='Copy MCP URL' />
             </ToggleCardDescription>
             <ToggleCardDescription>
                 Authentication uses standard Unleash PAT tokens — once enabled,

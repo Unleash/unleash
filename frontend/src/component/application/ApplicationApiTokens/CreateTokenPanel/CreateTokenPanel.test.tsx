@@ -15,6 +15,12 @@ const setup = () => {
     });
     testServerRoute(server, '/api/admin/api-tokens', { tokens: [] });
     testServerRoute(server, '/api/admin/projects', { projects: [] });
+    testServerRoute(server, '/api/admin/metrics/applications/checkout/flags', {
+        flags: [],
+        total: 0,
+        limit: 100,
+        offset: 0,
+    });
     testServerRoute(server, '/api/admin/environments', {
         environments: [
             { name: 'production', enabled: true, sortOrder: 1 },
@@ -90,7 +96,7 @@ test('asks for a project instead of defaulting to all projects', async () => {
     expect(requests).toEqual([]);
 });
 
-test("preselects the projects the application's other tokens name", async () => {
+test('falls back to projects from unexpired tokens when no usage was observed', async () => {
     const { requests } = setup();
     testServerRoute(server, '/api/admin/projects', {
         projects: [
@@ -116,13 +122,159 @@ test("preselects the projects the application's other tokens name", async () => 
     });
     await open();
 
+    await screen.findByRole('button', { name: 'DX' });
+    screen.getByRole('button', { name: 'EG' });
+    expect(screen.queryByRole('button', { name: 'SA' })).toBeNull();
+
+    await userEvent.click(screen.getByRole('button', { name: 'Create token' }));
+
+    await screen.findByText('Token created');
+    expect(requests).toMatchObject([{ projects: ['dx', 'eg'] }]);
+});
+
+test('preselects the projects the application was seen using in the chosen environment', async () => {
+    setup();
+    testServerRoute(server, '/api/admin/projects', {
+        projects: [
+            { id: 'dx', name: 'DX' },
+            { id: 'eg', name: 'EG' },
+            { id: 'sa', name: 'SA' },
+        ],
+    });
+    testServerRoute(server, '/api/admin/api-tokens', {
+        tokens: [
+            {
+                tokenName: 'one',
+                type: 'backend',
+                environment: 'production',
+                projects: ['sa'],
+                createdAt: '2026-11-17T10:00:00.000Z',
+            },
+        ],
+    });
+    const flagsIn: Record<string, string[]> = {
+        production: ['dx', 'eg', 'dx'],
+        development: ['eg'],
+    };
+    server.use(
+        http.get(
+            '/api/admin/metrics/applications/checkout/flags',
+            ({ request }) => {
+                const environment =
+                    new URL(request.url).searchParams.get('environment') ?? '';
+                const flags = flagsIn[environment].map((project, index) => ({
+                    name: `flag-${index}`,
+                    project,
+                }));
+                return HttpResponse.json({
+                    flags,
+                    total: flags.length,
+                    limit: 100,
+                    offset: 0,
+                });
+            },
+        ),
+    );
+    await open();
+
     await screen.findByText(
-        "Pre-selected from this application's other tokens.",
+        /Projects this app used in Production in the last 24 h/,
     );
     screen.getByRole('button', { name: 'DX' });
     screen.getByRole('button', { name: 'EG' });
     expect(screen.queryByRole('button', { name: 'SA' })).toBeNull();
 
+    await userEvent.click(screen.getByRole('radio', { name: 'development' }));
+
+    await screen.findByText(/Projects this app used in Development/);
+    screen.getByRole('button', { name: 'EG' });
+    expect(screen.queryByRole('button', { name: 'DX' })).toBeNull();
+});
+
+const observed = (projects: string[]) => {
+    const flags = projects.map((project, index) => ({
+        name: `flag-${index}`,
+        project,
+    }));
+    testServerRoute(server, '/api/admin/metrics/applications/checkout/flags', {
+        flags,
+        total: flags.length,
+        limit: 100,
+        offset: 0,
+    });
+};
+
+test('warns before creating a token that leaves out a project the application was seen using', async () => {
+    const { requests } = setup();
+    testServerRoute(server, '/api/admin/projects', {
+        projects: [
+            { id: 'dx', name: 'DX' },
+            { id: 'eg', name: 'EG' },
+        ],
+    });
+    observed(['dx', 'eg', 'eg']);
+    await open();
+    await userEvent.click(await screen.findByRole('button', { name: 'EG' }));
+    await userEvent.keyboard('{Backspace}');
+    await userEvent.click(screen.getByRole('button', { name: 'Create token' }));
+
+    const warning = await screen.findByRole('alert');
+    expect(warning.textContent).toContain(
+        'checkout evaluated flags from EG in Production',
+    );
+    expect(warning.textContent).toContain('evaluate to false without an error');
+    expect(requests).toEqual([]);
+
+    await userEvent.click(
+        screen.getByRole('button', { name: 'Create without it' }),
+    );
+
+    await screen.findByText('Token created');
+    expect(requests).toMatchObject([{ projects: ['dx'] }]);
+});
+
+test('asks again after the environment changes', async () => {
+    const { requests } = setup();
+    testServerRoute(server, '/api/admin/projects', {
+        projects: [
+            { id: 'dx', name: 'DX' },
+            { id: 'eg', name: 'EG' },
+        ],
+    });
+    observed(['dx', 'eg']);
+    await open();
+    await userEvent.click(await screen.findByRole('button', { name: 'EG' }));
+    await userEvent.keyboard('{Backspace}');
+    await userEvent.click(screen.getByRole('button', { name: 'Create token' }));
+    await screen.findByRole('alert');
+
+    await userEvent.click(screen.getByRole('radio', { name: 'development' }));
+
+    expect(screen.queryByRole('alert')).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: 'Create token' }));
+
+    await screen.findByRole('alert');
+    expect(requests).toEqual([]);
+});
+
+test('adds the projects left out when asked to', async () => {
+    const { requests } = setup();
+    testServerRoute(server, '/api/admin/projects', {
+        projects: [
+            { id: 'dx', name: 'DX' },
+            { id: 'eg', name: 'EG' },
+        ],
+    });
+    observed(['dx', 'eg']);
+    await open();
+    await userEvent.click(await screen.findByRole('button', { name: 'EG' }));
+    await userEvent.keyboard('{Backspace}');
+    await userEvent.click(screen.getByRole('button', { name: 'Create token' }));
+    await userEvent.click(
+        await screen.findByRole('button', { name: 'Add it' }),
+    );
+
+    expect(screen.queryByRole('alert')).toBeNull();
     await userEvent.click(screen.getByRole('button', { name: 'Create token' }));
 
     await screen.findByText('Token created');

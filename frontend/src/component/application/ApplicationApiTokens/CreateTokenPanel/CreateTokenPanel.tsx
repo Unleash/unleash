@@ -1,6 +1,13 @@
 import { displayApplicationName } from 'utils/displayApplicationName';
 import { type FormEvent, useEffect, useState } from 'react';
-import { Button, Checkbox, Radio, RadioGroup, Typography } from '@mui/material';
+import {
+    Alert,
+    Button,
+    Checkbox,
+    Radio,
+    RadioGroup,
+    Typography,
+} from '@mui/material';
 import { AutocompleteField } from 'component/common/AutocompleteField/AutocompleteField';
 import { FormGroup } from 'component/common/FormGroup/FormGroup';
 import { DynamicSidebarModal } from 'component/common/SidebarModal/SidebarModal';
@@ -16,9 +23,11 @@ import { useApiTokens } from 'hooks/api/getters/useApiTokens/useApiTokens';
 import { useApplicationApiTokens } from 'hooks/api/getters/useApplicationApiTokens/useApplicationApiTokens';
 import { useApiTokenLimit } from 'hooks/api/getters/useApiTokenLimit/useApiTokenLimit';
 import { useEnvironments } from 'hooks/api/getters/useEnvironments/useEnvironments';
+import { useObservedProjects } from 'hooks/api/getters/useObservedProjects/useObservedProjects';
 import useProjects from 'hooks/api/getters/useProjects/useProjects';
 import useToast from 'hooks/useToast';
 import { useTracking } from 'hooks/useTracking';
+import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import type { TokenType } from 'interfaces/token';
 import { ALL_PROJECTS } from '../../ApplicationOverviewPanels/buildApplicationEnvironments.ts';
@@ -84,15 +93,22 @@ export const CreateTokenPanel = ({
     }, [appName, environment, nameEdited, setTokenName]);
 
     const [projectsEdited, setProjectsEdited] = useState(false);
+    const { projectsByEnvironment, loading: observedLoading } =
+        useObservedProjects(appName, environment ? [environment] : []);
+    const observedProjects = projectsByEnvironment.get(environment ?? '') ?? [];
     const namedProjects = new Set(
         applicationTokens
             .filter((token) => !isTokenExpired(token))
             .flatMap((token) => token.projects),
     );
-    const suggestedProjects = availableProjects
-        .map((project) => project.id)
-        .filter((id) => namedProjects.has(id))
-        .join(',');
+    const likelyProjects =
+        observedProjects.length > 0 ? new Set(observedProjects) : namedProjects;
+    const suggestedProjects = observedLoading
+        ? ''
+        : availableProjects
+              .map((project) => project.id)
+              .filter((id) => likelyProjects.has(id))
+              .join(',');
     useEffect(() => {
         if (!projectsEdited) {
             setProjects(suggestedProjects ? suggestedProjects.split(',') : []);
@@ -104,6 +120,7 @@ export const CreateTokenPanel = ({
     const [pickedProjects, setPickedProjects] = useState<string[]>([]);
     const changeProjects = (newProjects: string[]) => {
         setProjectsEdited(true);
+        setWarnLeftOut(false);
         setProjects(newProjects);
         clearErrors('projects');
     };
@@ -111,10 +128,19 @@ export const CreateTokenPanel = ({
     const nameHint = nameEdited
         ? undefined
         : 'Suggested from the application name and environment.';
+    const suggestionSource =
+        observedProjects.length > 0
+            ? `Projects this app used in ${capitalizeFirst(environment ?? '')} in the last 24 h. Code that runs rarely may need more. Only projects you can access are listed.`
+            : "Pre-selected from this application's telemetry.";
     const projectsHint =
-        !projectsEdited && suggestedProjects
-            ? "Pre-selected from this application's other tokens."
-            : undefined;
+        !projectsEdited && suggestedProjects ? suggestionSource : undefined;
+
+    const leftOut = allProjects
+        ? []
+        : observedProjects.filter((project) => !projects.includes(project));
+    const projectName = (id: string) =>
+        availableProjects.find((project) => project.id === id)?.name ?? id;
+    const [warnLeftOut, setWarnLeftOut] = useState(false);
 
     const close = () => {
         if (!loading) {
@@ -122,8 +148,7 @@ export const CreateTokenPanel = ({
         }
     };
 
-    const onSubmit = async (event: FormEvent) => {
-        event.preventDefault();
+    const create = async () => {
         const payload = { ...getApiTokenPayload(), appName };
         if (!isValid()) {
             trackCreateApiToken.validationFailed(
@@ -142,6 +167,15 @@ export const CreateTokenPanel = ({
         } catch (error: unknown) {
             setToastApiError(formatUnknownError(error));
         }
+    };
+
+    const onSubmit = (event: FormEvent) => {
+        event.preventDefault();
+        if (isValid() && leftOut.length > 0 && !warnLeftOut) {
+            setWarnLeftOut(true);
+            return;
+        }
+        create();
     };
 
     return (
@@ -186,7 +220,10 @@ export const CreateTokenPanel = ({
                         <FormGroup variant='nested' title='Environment'>
                             <StyledEnvironments
                                 value={environment ?? ''}
-                                onChange={(_, value) => setEnvironment(value)}
+                                onChange={(_, value) => {
+                                    setWarnLeftOut(false);
+                                    setEnvironment(value);
+                                }}
                             >
                                 {environments
                                     .filter(({ enabled }) => enabled)
@@ -281,6 +318,33 @@ export const CreateTokenPanel = ({
                                 }
                             />
                         </StyledSection>
+                        {warnLeftOut && leftOut.length > 0 ? (
+                            <Alert
+                                severity='warning'
+                                action={
+                                    <Button
+                                        color='inherit'
+                                        onClick={() =>
+                                            changeProjects([
+                                                ...projects,
+                                                ...leftOut,
+                                            ])
+                                        }
+                                    >
+                                        Add{' '}
+                                        {leftOut.length === 1 ? 'it' : 'them'}
+                                    </Button>
+                                }
+                            >
+                                In the last 24 hours{' '}
+                                {displayApplicationName(appName)} evaluated
+                                flags from {leftOut.map(projectName).join(', ')}{' '}
+                                in {capitalizeFirst(environment ?? '')}{' '}
+                                environment. If you don't include them, the
+                                flags from those projects will evaluate to false
+                                without an error.
+                            </Alert>
+                        ) : null}
                         <Limit
                             name='Tokens'
                             shortName='tokens'
@@ -303,9 +367,13 @@ export const CreateTokenPanel = ({
                         <Button
                             type='submit'
                             variant='contained'
-                            disabled={loading || limitReached}
+                            disabled={
+                                loading || limitReached || observedLoading
+                            }
                         >
-                            Create token
+                            {warnLeftOut && leftOut.length > 0
+                                ? `Create without ${leftOut.length === 1 ? 'it' : 'them'}`
+                                : 'Create token'}
                         </Button>
                     </StyledFooter>
                 </StyledPanel>

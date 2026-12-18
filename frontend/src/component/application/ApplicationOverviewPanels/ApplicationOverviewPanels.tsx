@@ -3,6 +3,7 @@ import { Alert, LinearProgress } from '@mui/material';
 import { useApplicationApiTokens } from 'hooks/api/getters/useApplicationApiTokens/useApplicationApiTokens';
 import { useApplicationEvaluations } from 'hooks/api/getters/useApplicationEvaluations/useApplicationEvaluations';
 import { useEnvironments } from 'hooks/api/getters/useEnvironments/useEnvironments';
+import { useObservedProjects } from 'hooks/api/getters/useObservedProjects/useObservedProjects';
 import { useRequiredPathParam } from 'hooks/useRequiredPathParam';
 import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { formatUnknownError } from 'utils/formatUnknownError';
@@ -12,6 +13,7 @@ import { CreateTokenPanel } from '../ApplicationApiTokens/CreateTokenPanel/Creat
 import { ApplicationEnvironments } from './ApplicationEnvironments/ApplicationEnvironments.tsx';
 import { ApplicationEvaluations } from './ApplicationEvaluations/ApplicationEvaluations.tsx';
 import { buildApplicationEnvironments } from './buildApplicationEnvironments.ts';
+import { buildCoverageNotices } from './buildCoverageNotices.ts';
 import { buildIssueNotices } from './buildIssueNotices.ts';
 import { NeedsAttention } from '../NeedsAttention/NeedsAttention.tsx';
 import { buildTokenNotices } from '../buildTokenNotices.ts';
@@ -47,6 +49,13 @@ export const ApplicationOverviewPanels = ({
         loading: evaluationsLoading,
         error: evaluationsError,
     } = useApplicationEvaluations(name, 24);
+    const {
+        projectsByEnvironment: observedProjects,
+        loading: observedLoading,
+    } = useObservedProjects(
+        name,
+        overview.environments.map((environment) => environment.name),
+    );
     const [createTokenIn, setCreateTokenIn] = useState<string>();
     const applicationEnvironments = useMemo(
         () =>
@@ -72,6 +81,13 @@ export const ApplicationOverviewPanels = ({
     );
     const notices = [
         ...tokenNotices.map((text) => ({ text, to: tokensPath })),
+        ...(allTokensVisible
+            ? buildCoverageNotices(
+                  applicationEnvironments,
+                  observedProjects,
+                  `/applications/${encodeURIComponent(name)}/flags`,
+              )
+            : []),
         ...buildIssueNotices(
             overview,
             `/applications/${encodeURIComponent(name)}/instances`,
@@ -102,6 +118,9 @@ export const ApplicationOverviewPanels = ({
                     ) : null}
                     <ApplicationEnvironments
                         environments={applicationEnvironments}
+                        observedProjects={
+                            observedLoading ? undefined : observedProjects
+                        }
                         allTokensVisible={allTokensVisible}
                         evaluationsKnown={!evaluationsError}
                         tokensPath={tokensPath}

@@ -183,6 +183,7 @@ const columnHelper = createColumnHelper<IApplicationEnvironment>();
 
 interface IApplicationEnvironmentsProps {
     environments: IApplicationEnvironment[];
+    observedProjects?: Map<string, string[]>;
     // false when the viewer can't read every token type, or the tokens failed to load
     allTokensVisible: boolean;
     // false when the evaluations failed to load
@@ -193,6 +194,7 @@ interface IApplicationEnvironmentsProps {
 
 export const ApplicationEnvironments = ({
     environments,
+    observedProjects,
     allTokensVisible,
     evaluationsKnown,
     tokensPath,
@@ -284,9 +286,20 @@ export const ApplicationEnvironments = ({
             }),
             columnHelper.accessor('linkedProjects', {
                 header: 'Projects',
-                cell: ({ getValue }) => {
+                cell: ({ getValue, row: { original: environment } }) => {
                     if (getValue().length === 0) {
-                        return <None>No projects</None>;
+                        if (!observedProjects) {
+                            return null;
+                        }
+                        const observed =
+                            observedProjects.get(environment.name) ?? [];
+                        return observed.length > 0 ? (
+                            <Typography component='span' color='text.secondary'>
+                                Observed: <Names names={observed} />
+                            </Typography>
+                        ) : (
+                            <None>No projects</None>
+                        );
                     }
                     return getValue().includes(ALL_PROJECTS) ? (
                         'All projects'
@@ -311,6 +324,7 @@ export const ApplicationEnvironments = ({
         ],
         [
             environments,
+            observedProjects,
             allTokensVisible,
             evaluationsKnown,
             tokensPath,

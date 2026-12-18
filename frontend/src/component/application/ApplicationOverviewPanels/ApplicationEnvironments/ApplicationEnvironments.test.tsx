@@ -40,7 +40,11 @@ const environment = (
 
 const renderEnvironments = (
     environments: IApplicationEnvironment[],
-    { allTokensVisible = true, evaluationsKnown = true } = {},
+    {
+        allTokensVisible = true,
+        evaluationsKnown = true,
+        observedProjects = new Map<string, string[]>(),
+    } = {},
 ) => {
     // the Create token button checks the token limit
     testServerRoute(server, '/api/admin/ui-config', {
@@ -51,6 +55,7 @@ const renderEnvironments = (
     render(
         <ApplicationEnvironments
             environments={environments}
+            observedProjects={observedProjects}
             allTokensVisible={allTokensVisible}
             evaluationsKnown={evaluationsKnown}
             tokensPath='/applications/checkout/tokens'
@@ -127,6 +132,19 @@ test('offers a token where an environment reports without one', async () => {
     );
 
     expect(onCreateToken).toHaveBeenCalledWith('development');
+});
+
+test('names the projects seen in use where no linked token names any', () => {
+    renderEnvironments([environment('development', { instanceCount: 3 })], {
+        observedProjects: new Map([['development', ['dx', 'eg']]]),
+    });
+
+    const development = row('Development');
+    within(development).getByText(/Observed:/);
+    expect(within(development).getByText('dx +1')).toHaveAttribute(
+        'title',
+        'dx, eg',
+    );
 });
 
 test('offers no token in a disabled environment', () => {

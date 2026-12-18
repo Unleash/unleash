@@ -64,6 +64,12 @@ const setup = (tokens: ApiTokenSchema[], status = 200) => {
             },
         ],
     });
+    testServerRoute(server, '/api/admin/metrics/applications/checkout/flags', {
+        flags: [],
+        total: 0,
+        limit: 100,
+        offset: 0,
+    });
     testServerRoute(server, '/api/admin/api-tokens', { tokens: [] });
     testServerRoute(
         server,
@@ -179,6 +185,29 @@ test('lists what needs attention: expiring tokens and what the SDKs report', asy
     ).toHaveAttribute('href', '/applications/checkout/tokens');
     screen.getByText(
         'Outdated SDK unleash-client-node:5.1.0 runs in Production',
+    );
+});
+
+test('points out flags the linked tokens of an environment do not reach', async () => {
+    setup([token('checkout-production', 'production', ['dx'])]);
+    testServerRoute(server, '/api/admin/metrics/applications/checkout/flags', {
+        flags: [
+            { name: 'pay', project: 'dx' },
+            { name: 'bill', project: 'billing' },
+        ],
+        total: 2,
+        limit: 100,
+        offset: 0,
+    });
+    renderPanels({ environments: [activity('production', 2)], projects: [] });
+
+    expect(
+        await screen.findByRole('link', {
+            name: "In Production the SDKs ask for flags in projects the linked tokens don't cover: billing",
+        }),
+    ).toHaveAttribute(
+        'href',
+        '/applications/checkout/flags?environment=production',
     );
 });
 

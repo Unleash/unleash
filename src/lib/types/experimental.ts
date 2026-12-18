@@ -95,6 +95,7 @@ export type IFlagKey =
     | 'sectionedIntegrationForm'
     | 'billingByProject'
     | 'dynamicConfiguration'
+    | 'recordClientSdkUsage'
     | 'stripBodiesFromBodylessRequests'
     | 'cdcEnabled'
     | keyof IFlagKeyOverrides;
@@ -433,6 +434,10 @@ const flags: IFlags = {
     ),
     dynamicConfiguration: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_DYNAMIC_CONFIGURATION,
+        false,
+    ),
+    recordClientSdkUsage: parseEnvVarBoolean(
+        process.env.UNLEASH_EXPERIMENTAL_RECORD_CLIENT_SDK_USAGE,
         false,
     ),
     stripBodiesFromBodylessRequests: parseEnvVarBoolean(

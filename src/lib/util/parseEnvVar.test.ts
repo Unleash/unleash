@@ -5,6 +5,7 @@ import {
     parseEnvVarNumber,
     parseEnvVarNumbers,
     parseEnvVarStrings,
+    parseEnvVarBooleanNumberOrString,
 } from './parseEnvVar.js';
 
 test('parseEnvVarNumber', () => {
@@ -78,4 +79,18 @@ test('parseEnvVarNumbers', () => {
     expect(parseEnvVarNumbers('30, 7', [])).toEqual([30, 7]);
     expect(parseEnvVarNumbers('a,7,b', [])).toEqual([7]);
     expect(parseEnvVarNumbers('a,b', [14, 3])).toEqual([14, 3]);
+});
+
+test('parseEnvVarBooleanNumberOrString', () => {
+    expect(parseEnvVarBooleanNumberOrString(undefined, true)).toEqual(true);
+    expect(parseEnvVarBooleanNumberOrString('', true)).toEqual(true);
+    expect(parseEnvVarBooleanNumberOrString('true', false)).toEqual(true);
+    expect(parseEnvVarBooleanNumberOrString('false', true)).toEqual(false);
+    expect(parseEnvVarBooleanNumberOrString('TRUE', false)).toEqual(true);
+    expect(parseEnvVarBooleanNumberOrString('False', true)).toEqual(false);
+    expect(parseEnvVarBooleanNumberOrString('1', true)).toEqual(1);
+    expect(parseEnvVarBooleanNumberOrString('2', true)).toEqual(2);
+    expect(
+        parseEnvVarBooleanNumberOrString('10.0.0.0/8, 192.168.1.1', true),
+    ).toEqual('10.0.0.0/8, 192.168.1.1');
 });

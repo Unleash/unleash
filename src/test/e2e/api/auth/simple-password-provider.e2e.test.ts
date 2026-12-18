@@ -7,7 +7,11 @@ import {
 import UserService from '../../../../lib/services/user-service.js';
 import { AccessService } from '../../../../lib/services/access-service.js';
 import type { IUser } from '../../../../lib/types/user.js';
-import { type IUnleashTest, setupApp } from '../../helpers/test-helper.js';
+import {
+    type IUnleashTest,
+    setupApp,
+    setupAppWithCustomConfig,
+} from '../../helpers/test-helper.js';
 import dbInit, { type ITestDb } from '../../helpers/database-init.js';
 import getLogger from '../../../fixtures/no-logger.js';
 import { EmailService } from '../../../../lib/services/email-service.js';
@@ -107,4 +111,38 @@ test('Gets rate limited after 10 tries', async () => {
             })
             .expect(statusCode);
     }
+});
+
+const loginAsAdminWithForwardedFor = (
+    unleashApp: IUnleashTest,
+    forwardedFor: string,
+) =>
+    unleashApp.request
+        .post('/auth/simple/login')
+        .set('X-Forwarded-For', forwardedFor)
+        .send({
+            username: adminUser.username,
+            password,
+        });
+
+test('Rate limits the client address added by the trusted proxy, not the address the client forwards', async () => {
+    const appBehindOneProxy = await setupAppWithCustomConfig(stores, {
+        server: { trustProxy: 1 },
+        rateLimiting: { simpleLoginMaxPerMinute: 1 },
+    });
+
+    await loginAsAdminWithForwardedFor(
+        appBehindOneProxy,
+        '198.51.100.1, 203.0.113.7',
+    ).expect(200);
+    await loginAsAdminWithForwardedFor(
+        appBehindOneProxy,
+        '198.51.100.2, 203.0.113.7',
+    ).expect(429);
+    await loginAsAdminWithForwardedFor(
+        appBehindOneProxy,
+        '198.51.100.1, 203.0.113.8',
+    ).expect(200);
+
+    await appBehindOneProxy.destroy();
 });

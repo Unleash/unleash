@@ -48,6 +48,7 @@ import {
     parseEnvVarNumber,
     parseEnvVarNumbers,
     parseEnvVarStrings,
+    parseEnvVarBooleanNumberOrString,
 } from './util/parseEnvVar.js';
 import { PROMETHEUS_RESPONSE_BYTES_LIMIT } from './util/constants.js';
 import {
@@ -349,6 +350,7 @@ const defaultServerOption: IServerOption = {
     pipe: undefined,
     host: process.env.HTTP_HOST,
     port: parseEnvVarNumber(process.env.HTTP_PORT || process.env.PORT, 4242),
+    trustProxy: parseEnvVarBooleanNumberOrString(process.env.TRUST_PROXY, true),
     baseUriPath: formatBaseUri(process.env.BASE_URI_PATH),
     cdnPrefix: process.env.CDN_PREFIX,
     edgeUrl: process.env.EDGE_URL,

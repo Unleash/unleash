@@ -127,6 +127,7 @@ export interface IServerOption {
     secret: string;
     enableScheduledCreatedByMigration: boolean;
     clientMetricsRequestBodyLimitKb: number;
+    trustProxy: boolean | number | string;
 }
 
 export interface IClientCachingOption {

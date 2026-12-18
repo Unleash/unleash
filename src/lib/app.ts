@@ -73,7 +73,14 @@ export default async function getApp(
     const indexHTML = await loadIndexHTML(config, publicFolder);
     const logger = config.getLogger('lib/app.ts');
 
-    app.set('trust proxy', true);
+    try {
+        app.set('trust proxy', config.server.trustProxy);
+    } catch (error) {
+        throw new Error(
+            'TRUST_PROXY must be true, false, a whole number of proxies, or a comma-separated list of IP addresses and subnets',
+            { cause: error },
+        );
+    }
     app.disable('x-powered-by');
     app.set('port', config.server.port);
     app.locals.baseUriPath = baseUriPath;

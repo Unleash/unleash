@@ -244,6 +244,12 @@ test('should default demo admin login to false', async () => {
     expect(config.authentication.demoAllowAdminLogin).toBeFalsy();
 });
 
+test('should trust every proxy by default', () => {
+    const config = createConfig({});
+
+    expect(config.server.trustProxy).toBe(true);
+});
+
 test('should load environment overrides from env var', async () => {
     process.env.ENABLED_ENVIRONMENTS = 'default,production';
 

@@ -33,6 +33,14 @@ test('should not throw when valid config', async () => {
     expect(typeof app.listen).toBe('function');
 });
 
+test('should name TRUST_PROXY when the trust proxy setting is invalid', async () => {
+    const config = createTestConfig({ server: { trustProxy: 'yes' } });
+
+    await expect(getApp(config, {}, { openApiService })).rejects.toThrow(
+        'TRUST_PROXY must be',
+    );
+});
+
 test('should call preHook', async () => {
     let called = 0;
     const config = createTestConfig({

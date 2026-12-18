@@ -97,3 +97,25 @@ export function parseEnvVarBooleanOrStringVariant(
         },
     };
 }
+
+export function parseEnvVarBooleanNumberOrString(
+    envVar: string | undefined,
+    defaultVal: boolean | number | string,
+): boolean | number | string {
+    if (!envVar) {
+        return defaultVal;
+    }
+
+    const lowerCased = envVar.toLowerCase();
+
+    if (lowerCased === 'true') {
+        return true;
+    }
+
+    if (lowerCased === 'false') {
+        return false;
+    }
+
+    const isWholeNumber = /^\d+$/.test(envVar);
+    return isWholeNumber ? Number(envVar) : envVar;
+}

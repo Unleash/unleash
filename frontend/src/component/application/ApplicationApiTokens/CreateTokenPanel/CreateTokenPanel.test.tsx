@@ -59,7 +59,7 @@ test('suggests a name, links the token and shows its secret until Done', async (
     screen.getByText('*:development.created-secret');
     screen.getByText(/Copy it now/);
     screen.getByText(/appName: 'checkout'/);
-    screen.getByText(/attributed to checkout, whatever appName the SDK sends/);
+    screen.getByText(/checkout asks for a flag this token doesn't cover/);
     expect(requests).toEqual([
         {
             appName: 'checkout',

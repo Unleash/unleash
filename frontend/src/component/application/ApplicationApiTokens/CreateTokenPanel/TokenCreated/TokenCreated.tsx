@@ -85,9 +85,10 @@ export const TokenCreated = ({
                         {sdkSnippet(unleashUrl, appName, type)}
                     </StyledCode>
                     <Typography variant='body2' color='text.secondary'>
-                        Requests with this token are attributed to{' '}
-                        {displayApplicationName(appName)}, whatever appName the
-                        SDK sends.
+                        Unleash warns you before this token expires, and when{' '}
+                        {displayApplicationName(appName)} asks for a flag this
+                        token doesn't cover. Tokens already in use keep working:
+                        nothing is switched off.
                     </Typography>
                 </StyledSection>
             </StyledBody>

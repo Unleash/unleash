@@ -279,7 +279,7 @@ export default class SlackAppAddon extends Addon {
         let cursor: string | undefined;
         do {
             const response = await client.conversations.list({
-                types: 'public_channel,private_channel',
+                types: 'public_channel',
                 exclude_archived: true,
                 limit: 200,
                 cursor,

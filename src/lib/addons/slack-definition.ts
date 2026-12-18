@@ -71,7 +71,7 @@ const slackDefinition: IAddonDefinition = {
             name: 'defaultChannel',
             displayName: 'Default channel',
             description:
-                '(Required) Default channel to post updates to if not specified in the slack-tag',
+                '(Required) Default channel to post updates to if not specified in the slack-tag. Private channels must be specified manually',
             type: 'text',
             required: true,
             sensitive: false,

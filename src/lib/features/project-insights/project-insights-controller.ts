@@ -38,9 +38,12 @@ export default class ProjectInsightsController extends Controller {
             permission: NONE,
             middleware: [
                 this.openApiService.validPath({
-                    deprecated: true,
                     tags: ['Projects'],
-                    release: { stable: '5.11.0' },
+                    release: {
+                        stable: '5.11.0',
+                        deprecated: '7.0.0',
+                        removed: '9',
+                    },
                     operationId: 'getProjectInsights',
                     summary: 'Get an overview of a project insights.',
                     description:

@@ -209,3 +209,49 @@ test('a route that declares no request body does not let the body decide the per
 
     expect(status).toBe(403);
 });
+
+class RemovedController extends Controller {
+    constructor(
+        config: ReturnType<typeof createTestConfig>,
+        openApiService: OpenApiService,
+    ) {
+        super(config);
+        this.route({
+            method: 'post',
+            path: '/removed',
+            permission: ADMIN,
+            handler: (_req, res) => {
+                res.status(200).end();
+            },
+            middleware: [
+                openApiService.validPath({
+                    tags: ['Operational'],
+                    operationId: 'createRemoved',
+                    release: {
+                        stable: '1.0.0',
+                        deprecated: '1.0.0',
+                        removed: '1.0.0',
+                    },
+                    responses: { 200: emptyResponse },
+                }),
+            ],
+        });
+    }
+}
+
+test('a removed operation answers 404 whatever the content type and permissions', async () => {
+    const config = createTestConfig();
+    const app = express();
+    app.use((req, _res, next) => {
+        Object.assign(req, { checkRbac: async () => false });
+        next();
+    });
+    app.use(new RemovedController(config, new OpenApiService(config)).router);
+
+    const { status } = await supertest(app)
+        .post('/removed')
+        .set('Content-Type', 'text/plain')
+        .send('a');
+
+    expect(status).toBe(404);
+});

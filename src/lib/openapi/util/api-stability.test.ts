@@ -1,4 +1,4 @@
-import { calculateStability } from './api-stability.js';
+import { calculateStability, hasReached } from './api-stability.js';
 
 const currentVersion = '7.6.0';
 
@@ -163,4 +163,28 @@ test.each([
     expected,
 }) => {
     expect(calculateStability(release, currentVersion)).toBe(expected);
+});
+
+test.each([
+    ['7.5.0', true],
+    ['7.6.0', true],
+    ['7.6', true],
+    ['7', true],
+    ['7.6.1', false],
+    ['7.7', false],
+    ['8', false],
+] as const)(`${currentVersion} has reached %s: %s`, (version, expected) => {
+    expect(hasReached(version, currentVersion)).toBe(expected);
+});
+
+test('prereleases count as reaching their version', () => {
+    expect(hasReached('10.0.0', '10.0.0-beta.1')).toBe(true);
+});
+
+test('an undeclared version is never reached', () => {
+    expect(hasReached(undefined, currentVersion)).toBe(false);
+});
+
+test('no version is reached when the current version is invalid', () => {
+    expect(hasReached('7.5.0', 'invalid-current-version')).toBe(false);
 });

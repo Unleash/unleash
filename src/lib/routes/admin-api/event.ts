@@ -54,8 +54,11 @@ export default class EventController extends Controller {
             permission: ADMIN,
             middleware: [
                 openApiService.validPath({
-                    deprecated: true,
-                    release: { stable: '4.14.0' },
+                    release: {
+                        stable: '4.14.0',
+                        deprecated: '7.0.0',
+                        removed: '9',
+                    },
                     operationId: 'getEvents',
                     tags: ['Events'],
                     responses: {
@@ -87,8 +90,11 @@ export default class EventController extends Controller {
             permission: NONE,
             middleware: [
                 openApiService.validPath({
-                    deprecated: true,
-                    release: { stable: '4.14.0' },
+                    release: {
+                        stable: '4.14.0',
+                        deprecated: '7.0.0',
+                        removed: '9',
+                    },
                     operationId: 'getEventsForToggle',
                     tags: ['Events'],
                     responses: {

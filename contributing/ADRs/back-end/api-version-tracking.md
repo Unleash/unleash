@@ -71,7 +71,7 @@ openApiService.validPath({
 
 ### Implementation
 
-1. **ApiOperation Interface**: Added `release: StabilityRelease` to declare the stability milestones. Legacy operations are temporarily tolerated without `release` to allow backfill.
+1. **ApiOperation Interface**: Added `release: StabilityRelease & DeprecationRelease` to declare the stability milestones and, optionally, the deprecation and removal versions. Legacy operations are temporarily tolerated without `release` to allow backfill.
 2. **Stability Calculation**: `calculateStability()` compares the `release` milestones with the current Unleash version.
 3. **OpenAPI Extensions**: Adds only `x-stability-level` to the OpenAPI spec (milestones stay in code as documentation).
 4. **Swagger UI Integration**: 
@@ -92,6 +92,27 @@ Alpha endpoints are **automatically hidden** from the public OpenAPI docs (`/doc
 - 🔍 **Visible in development** - when `NODE_ENV=development`, all alpha endpoints show up for internal testing
 
 This gives us the best of both worlds: we can ship and test alpha APIs internally without formally documenting them, reducing support burden and managing expectations for unstable features.
+
+### Deprecation and Removal
+
+`release` also carries the end of an operation's lifecycle: `{ ..., deprecated: 'x.y.z', removed: 'a.b.c', replacedBy?: string }`. Declaring `deprecated` requires `removed`, so every deprecation comes with a removal version. Like `beta` and `stable`, both accept partial versions such as `'10'` or `'8.5'`. The operation-level `deprecated` flag is not accepted; the version replaces it.
+
+- From `deprecated` on, the operation is marked `deprecated: true` in the OpenAPI document and its description starts with the deprecation and removal versions, followed by `Replaced by <replacedBy>.` In development mode it answers 410.
+- From `removed` on, `Controller.route` doesn't register the route, so requests get the same 404 as an unknown path, and the operation is left out of the OpenAPI document. In development mode a warning says the code should be deleted.
+
+Name what consumers should use instead in `replacedBy`, not in the description; the notice adds the surrounding sentence. Set `deprecated` to the first release that marked the operation deprecated.
+
+```typescript
+openApiService.validPath({
+   summary: 'Deprecated in 8.4, removed in 10',
+   release: {
+      stable: '5.5.0',
+      deprecated: '8.4',
+      removed: '10',
+      replacedBy: 'the regular strategy endpoints',
+   },
+})
+```
 
 ## Consequences
 

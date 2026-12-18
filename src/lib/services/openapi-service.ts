@@ -12,7 +12,10 @@ import type { ApiOperation } from '../openapi/util/api-operation.js';
 import type { Logger } from '../logger.js';
 import { validateSchema } from '../openapi/validate.js';
 import type { IFlagResolver } from '../types/index.js';
-import { calculateStability } from '../openapi/util/api-stability.js';
+import {
+    calculateStability,
+    hasReached,
+} from '../openapi/util/api-stability.js';
 import {
     BODYLESS_REQUEST_BODY_DROPPED,
     BODYLESS_REQUEST_BODY_DROPPED_BAD_REQUEST,
@@ -23,6 +26,9 @@ const hasContent = (body: unknown): boolean =>
     typeof body === 'object' && body !== null
         ? Object.keys(body).length > 0
         : body !== undefined && body !== null;
+
+export const removedOperation: RequestHandler = (_req, _res, next) =>
+    next('route');
 
 const getStabilityLevel = (operation: unknown): string | undefined => {
     if (!operation || typeof operation !== 'object') {
@@ -79,6 +85,15 @@ export class OpenApiService {
         const openapiStaticAssets = `${baseUriPath}/openapi-static`;
 
         const currentVersion = this.api.document.info.version;
+        if (hasReached(release.removed, currentVersion)) {
+            if (this.isDevelopment) {
+                this.logger.warn(
+                    `${op.operationId} was scheduled for removal in Unleash ${release.removed} and is no longer served. Delete it.`,
+                );
+            }
+            return removedOperation;
+        }
+
         const stability = calculateStability(release, currentVersion);
         const summaryWithStability =
             stability !== 'stable' && openapiSpec.summary
@@ -95,7 +110,14 @@ export class OpenApiService {
             `
             : '';
 
-        const failDeprecated = (op.deprecated ?? false) && this.isDevelopment;
+        const deprecated = hasReached(release.deprecated, currentVersion);
+        const deprecationNotice = deprecated
+            ? `**Deprecated** since Unleash ${release.deprecated}. Scheduled for removal in Unleash ${release.removed}.${release.replacedBy ? ` Replaced by ${release.replacedBy}.` : ''}
+
+            `
+            : '';
+
+        const failDeprecated = deprecated && this.isDevelopment;
 
         if (failDeprecated) {
             return (req, res, _next) => {
@@ -109,10 +131,11 @@ export class OpenApiService {
         }
         const validator = this.api.validPath({
             ...openapiSpec,
+            ...(deprecated && { deprecated: true }),
             summary: summaryWithStability,
             'x-stability-level': stability,
             description:
-                `${enterpriseBadge}${stabilityBadge}${op.description}`.replaceAll(
+                `${enterpriseBadge}${stabilityBadge}${deprecationNotice}${op.description}`.replaceAll(
                     /\n\s*/g,
                     '\n\n',
                 ),

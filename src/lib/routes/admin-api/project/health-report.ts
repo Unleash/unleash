@@ -42,8 +42,11 @@ export default class ProjectHealthReport extends Controller {
             middleware: [
                 openApiService.validPath({
                     tags: ['Projects'],
-                    deprecated: true,
-                    release: { stable: '4.13.0' },
+                    release: {
+                        stable: '4.13.0',
+                        deprecated: '6.6.0',
+                        removed: '9',
+                    },
                     operationId: 'getProjectHealthReport',
                     summary: 'Get a health report for a project.',
                     description:

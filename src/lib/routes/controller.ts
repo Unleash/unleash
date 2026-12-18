@@ -23,6 +23,7 @@ import { ForbiddenError, PermissionError } from '../error/index.js';
 import { fromOpenApiValidationErrors } from '../error/bad-data-error.js';
 import { storeRequestedRoute } from '../middleware/response-time-metrics.js';
 import type { AuditMiddleware } from '../middleware/audit-middleware.js';
+import { removedOperation } from '../services/openapi-service.js';
 
 type IRequestHandler<P = any, ResBody = any, ReqBody = any, ReqQuery = any> = (
     req: Request<P, ResBody, ReqBody, ReqQuery>,
@@ -213,6 +214,11 @@ export default class Controller {
     route<const P extends Permission, const M extends RouteMiddleware[] = []>(
         options: IRouteOptions<P, M>,
     ): void {
+        const middleware: RequestHandler[] = (options.middleware ?? []).flat();
+        if (middleware.includes(removedOperation)) {
+            return;
+        }
+
         this.app[options.method](
             options.path,
             storeRequestedRoute,

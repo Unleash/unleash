@@ -1,7 +1,10 @@
-import type { OpenAPIV3 } from 'openapi-types';
 import express from 'express';
 import supertest from 'supertest';
-import type { StabilityRelease } from '../openapi/util/api-operation.js';
+import type { OpenAPIV3 } from 'openapi-types';
+import type {
+    ApiOperation,
+    StabilityRelease,
+} from '../openapi/util/api-operation.js';
 import { OpenApiService } from './openapi-service.js';
 import { createTestConfig } from '../../test/config/test-config.js';
 
@@ -150,4 +153,78 @@ describe('the body a route handler receives', () => {
 
         expect(body.paths['/echo'].post).toMatchObject({ operationId: 'echo' });
     });
+});
+
+const past = '1.0.0';
+const future = '9999.0.0';
+
+const appWithEndpoint = (release: ApiOperation['release']) => {
+    const openApiService = new OpenApiService(createTestConfig());
+    const app = express();
+    app.get(
+        '/endpoint',
+        openApiService.validPath({
+            tags: ['Segments'],
+            operationId: 'getEndpoint',
+            description: 'Gets the endpoint.',
+            release,
+            responses: okResponse,
+        }),
+        (_req, res) => {
+            res.json({ served: true });
+        },
+    );
+    openApiService.useDocs(app);
+    return supertest(app);
+};
+
+const documentedOperation = async (request: ReturnType<typeof supertest>) => {
+    const { body } = await request.get('/docs/openapi.json').expect(200);
+    return body.paths['/endpoint']?.get;
+};
+
+test('a removed endpoint disappears from the API and its OpenAPI document', async () => {
+    const request = appWithEndpoint({
+        stable: past,
+        deprecated: past,
+        removed: past,
+    });
+
+    await request.get('/endpoint').expect(404);
+    expect(await documentedOperation(request)).toBeUndefined();
+});
+
+test('a deprecated endpoint announces its removal version and replacement in its documentation', async () => {
+    const request = appWithEndpoint({
+        stable: past,
+        deprecated: past,
+        removed: future,
+        replacedBy: '/other-endpoint',
+    });
+
+    await request.get('/endpoint').expect(200, { served: true });
+    expect(await documentedOperation(request)).toMatchObject({
+        deprecated: true,
+        description: `**Deprecated** since Unleash ${past}. Scheduled for removal in Unleash ${future}. Replaced by /other-endpoint.\n\nGets the endpoint.`,
+    });
+});
+
+test('an endpoint is not marked deprecated before its deprecation version', async () => {
+    const request = appWithEndpoint({
+        stable: past,
+        deprecated: future,
+        removed: future,
+    });
+
+    await request.get('/endpoint').expect(200, { served: true });
+    const operation = await documentedOperation(request);
+    expect(operation.deprecated).toBeUndefined();
+    expect(operation.description).toBe('Gets the endpoint.');
+});
+
+test('a removal version cannot be declared without a deprecation version', () => {
+    // @ts-expect-error
+    const release: ApiOperation['release'] = { stable: past, removed: future };
+
+    expect(release).toBeDefined();
 });

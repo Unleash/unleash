@@ -21,12 +21,25 @@ export type StrictXyzVersion =
     | `${bigint}.${bigint}`
     | `${bigint}.${bigint}.${bigint}`;
 
+/**
+ * From `deprecated` on, the operation is marked deprecated in the OpenAPI document.
+ * From `removed` on, it is no longer served and is left out of the document.
+ * `replacedBy` names what API consumers should use instead.
+ */
+export type DeprecationRelease =
+    | { deprecated?: never; removed?: never; replacedBy?: never }
+    | {
+          deprecated: StrictXyzVersion;
+          removed: StrictXyzVersion;
+          replacedBy?: string;
+      };
+
 export type ApiOperation<Tag = OpenApiTag> = Omit<
     OpenAPIV3.OperationObject,
-    'tags'
+    'tags' | 'deprecated'
 > & {
     operationId: string;
     tags: [Tag];
     enterpriseOnly?: boolean;
-    release: StabilityRelease;
+    release: StabilityRelease & DeprecationRelease;
 };

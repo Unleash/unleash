@@ -127,9 +127,12 @@ export default class ProjectController extends Controller {
             permission: NONE,
             middleware: [
                 this.openApiService.validPath({
-                    deprecated: true,
                     tags: ['Projects'],
-                    release: { stable: '5.5.0' },
+                    release: {
+                        stable: '5.5.0',
+                        deprecated: '7.0.0',
+                        removed: '9',
+                    },
                     operationId: 'getProjectDora',
                     summary: 'Get an overview project dora metrics.',
                     description:

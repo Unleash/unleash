@@ -1,5 +1,5 @@
 import semver from 'semver';
-import type { StabilityRelease } from './api-operation.js';
+import type { StabilityRelease, StrictXyzVersion } from './api-operation.js';
 
 export function calculateStability(
     release: StabilityRelease | undefined,
@@ -56,4 +56,17 @@ export function calculateStability(
     }
 
     return 'stable';
+}
+
+export function hasReached(
+    version: StrictXyzVersion | undefined,
+    currentVersion: string,
+): boolean {
+    const current = semver.coerce(currentVersion);
+    const target = version ? semver.coerce(version) : null;
+    if (!current || !target) {
+        return false;
+    }
+
+    return semver.gte(current, target);
 }

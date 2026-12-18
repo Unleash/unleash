@@ -18,21 +18,13 @@ export const buildIssueNotices = (
         ...new Set(environments.flatMap((e) => e.issues.missingFeatures)),
     ];
 
-    const outdated = Map.groupBy(
-        environments.flatMap((e) =>
+    return [
+        ...environments.flatMap((e) =>
             e.issues.outdatedSdks.map((sdk) => ({
-                sdk,
-                environment: capitalizeFirst(e.name),
+                text: `Outdated SDK ${sdk} runs in ${capitalizeFirst(e.name)}`,
+                to: `${instancesPath}?${new URLSearchParams({ environment: e.name, query: sdk })}`,
             })),
         ),
-        ({ sdk }) => sdk,
-    );
-
-    return [
-        ...[...outdated].map(([sdk, uses]) => ({
-            text: `Outdated SDK ${sdk} runs in ${listNames(uses.map((use) => use.environment))}`,
-            to: instancesPath,
-        })),
         ...(missingFlags.length > 0
             ? [
                   {

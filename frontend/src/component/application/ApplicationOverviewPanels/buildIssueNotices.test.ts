@@ -14,7 +14,7 @@ const environment = (
     issues: { missingFeatures: [], outdatedSdks: [], ...issues },
 });
 
-test('names each outdated SDK once, with the environments it runs in', () => {
+test('names each outdated SDK in each environment it runs in', () => {
     const notices = buildIssueNotices(
         {
             environments: [
@@ -32,7 +32,8 @@ test('names each outdated SDK once, with the environments it runs in', () => {
     ).map(({ text }) => text);
 
     expect(notices).toEqual([
-        'Outdated SDK unleash-client-node:5.1.0 runs in Development, Staging',
+        'Outdated SDK unleash-client-node:5.1.0 runs in Development',
+        'Outdated SDK unleash-client-node:5.1.0 runs in Staging',
     ]);
 });
 
@@ -47,7 +48,9 @@ test('links an outdated SDK to the instances that run it', () => {
         '/applications/checkout/instances',
     );
 
-    expect(notice.to).toBe('/applications/checkout/instances');
+    expect(notice.to).toBe(
+        '/applications/checkout/instances?environment=production&query=old-sdk%3A1.0.0',
+    );
 });
 
 test('counts once the flags and strategy types that do not exist', () => {

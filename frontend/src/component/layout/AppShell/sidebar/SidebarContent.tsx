@@ -5,6 +5,7 @@ import { ThemeMode } from 'component/common/ThemeMode/ThemeMode';
 import UnleashLogo from 'assets/img/logoDarkWithText.svg?react';
 import UnleashLogoWhite from 'assets/img/logoWithWhiteText.svg?react';
 import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
+import AppsOutlinedIcon from '@mui/icons-material/AppsOutlined';
 import GridViewOutlinedIcon from '@mui/icons-material/GridViewOutlined';
 import FlagOutlinedIcon from '@mui/icons-material/FlagOutlined';
 import AutoFixNormalIcon from '@mui/icons-material/AutoFixNormal';
@@ -17,8 +18,7 @@ import { TOP_ROW_HEIGHT } from '../appShellStyles.ts';
 import { useHiddenScrollContent } from './useHiddenScrollContent.ts';
 import {
     ConfigureWorkspaceNavigation,
-    isConfigureWorkspacePage,
-    configureWorkspaceHome,
+    useConfigureWorkspacePages,
 } from './ConfigureWorkspaceNavigation.tsx';
 import {
     AdminSettingsNavigation,
@@ -133,8 +133,11 @@ type SidebarMode = 'app' | 'workspace' | 'admin';
 
 const hasHeader = (mode: SidebarMode) => mode === 'app';
 
-const getPageMode = (pathname: string): SidebarMode => {
-    if (isConfigureWorkspacePage(pathname)) return 'workspace';
+const getPageMode = (
+    pathname: string,
+    matchesWorkspacePage: (pathname: string) => boolean,
+): SidebarMode => {
+    if (matchesWorkspacePage(pathname)) return 'workspace';
     if (isAdminSettingsPage(pathname)) return 'admin';
     return 'app';
 };
@@ -148,7 +151,9 @@ export const SidebarContent: FC<{
 }> = ({ layout, searchOpen, onSearch, onSearchDocs, onSwitchMode }) => {
     const { pathname } = useLocation();
     const navigate = useNavigate();
-    const mode = getPageMode(pathname);
+    const { matchesPage, home: configureWorkspaceHome } =
+        useConfigureWorkspacePages();
+    const mode = getPageMode(pathname, matchesPage);
     const [focusPendingFor, setFocusPendingFor] = useState<SidebarMode | null>(
         null,
     );
@@ -339,6 +344,12 @@ const WorkspaceSection: FC = () => {
                 {...appNavigationLinks.flagsOverview}
                 icon={<FlagOutlinedIcon />}
             />
+            {visibleLinks.includes(appNavigationLinks.applications) ? (
+                <SidebarLink
+                    {...appNavigationLinks.applications}
+                    icon={<AppsOutlinedIcon />}
+                />
+            ) : null}
             {expanded
                 ? workspaceMoreItems
                       .filter(({ link }) => visibleLinks.includes(link))

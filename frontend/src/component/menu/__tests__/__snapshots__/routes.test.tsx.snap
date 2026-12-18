@@ -135,6 +135,7 @@ exports[`returns all baseRoutes 1`] = `
     "menu": {
       "main": true,
     },
+    "notFlag": "applicationOverview",
     "path": "/applications",
     "title": "Applications",
     "type": "protected",

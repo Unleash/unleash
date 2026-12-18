@@ -67,6 +67,7 @@ export const PrimaryNavigationList: FC<{
 
     const { isOss, isEnterprise } = useUiConfig();
     const impactViewsEnabled = useUiFlag('impactViews');
+    const applicationsEnabled = useUiFlag('applicationOverview');
     const showChangeRequestList = isEnterprise();
 
     return (
@@ -74,6 +75,9 @@ export const PrimaryNavigationList: FC<{
             <PrimaryListItem href='/personal' text='Dashboard' />
             <PrimaryListItem href='/projects' text='Projects' />
             <PrimaryListItem href='/search' text='Flags overview' />
+            {applicationsEnabled ? (
+                <PrimaryListItem href='/applications' text='Applications' />
+            ) : null}
             {showChangeRequestList ? (
                 <PrimaryListItem
                     href='/change-requests'

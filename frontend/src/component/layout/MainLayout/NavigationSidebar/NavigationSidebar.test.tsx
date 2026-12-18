@@ -92,6 +92,20 @@ describe('order of items in navigation', () => {
         expect(await getLinks()).toMatchSnapshot();
     });
 
+    test('applications above projects, and out of configure, with its flag on', async () => {
+        testServerRoute(server, '/api/admin/ui-config', {
+            flags: { applicationOverview: true },
+        });
+        render(<NavigationSidebar />);
+
+        const links = await getLinks();
+        const texts = links.map((link) => link.text);
+        expect(texts.indexOf('Applications')).toBe(
+            texts.indexOf('Flags overview') + 1,
+        );
+        expect(texts.filter((text) => text === 'Applications')).toHaveLength(1);
+    });
+
     test('menu for pro plan', async () => {
         testServerRoute(server, '/api/admin/ui-config', {
             versionInfo: {

@@ -224,6 +224,7 @@ export const routes: IRoute[] = [
         component: PaginatedApplicationList,
         type: 'protected',
         menu: { main: true },
+        notFlag: 'applicationOverview',
     },
 
     // Context

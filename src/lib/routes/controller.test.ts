@@ -189,9 +189,7 @@ class TestController extends Controller {
 }
 
 test('a route that declares no request body does not let the body decide the permission check', async () => {
-    const config = createTestConfig({
-        experimental: { flags: { stripBodiesFromBodylessRequests: true } },
-    });
+    const config = createTestConfig();
     const app = express();
     app.use(express.json());
     app.use((req, _res, next) => {

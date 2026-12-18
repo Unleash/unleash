@@ -69,17 +69,11 @@ describe('the body a route handler receives', () => {
     const setup = ({
         requestBody,
         release = { stable: '4.0.0' },
-        stripBodiesFromBodylessRequests = true,
     }: {
         requestBody?: OpenAPIV3.RequestBodyObject;
         release?: StabilityRelease;
-        stripBodiesFromBodylessRequests?: boolean;
     } = {}) => {
-        const openApiService = new OpenApiService(
-            createTestConfig({
-                experimental: { flags: { stripBodiesFromBodylessRequests } },
-            }),
-        );
+        const openApiService = new OpenApiService(createTestConfig());
         const app = express();
         app.use(express.json());
         app.post(
@@ -126,17 +120,6 @@ describe('the body a route handler receives', () => {
 
     it('is what was sent on an alpha route that declares no request body', async () => {
         const request = setup({ release: { alpha: true } });
-
-        const { body } = await request
-            .post('/echo')
-            .send({ projectId: 'a' })
-            .expect(200);
-
-        expect(body).toEqual({ projectId: 'a' });
-    });
-
-    it('is what was sent while stripping is switched off', async () => {
-        const request = setup({ stripBodiesFromBodylessRequests: false });
 
         const { body } = await request
             .post('/echo')

@@ -97,7 +97,6 @@ export type IFlagKey =
     | 'dynamicConfiguration'
     | 'sdkCompatibilityWarnings'
     | 'recordClientSdkUsage'
-    | 'stripBodiesFromBodylessRequests'
     | 'cdcEnabled'
     | keyof IFlagKeyOverrides;
 
@@ -443,10 +442,6 @@ const flags: IFlags = {
     ),
     recordClientSdkUsage: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_RECORD_CLIENT_SDK_USAGE,
-        false,
-    ),
-    stripBodiesFromBodylessRequests: parseEnvVarBoolean(
-        process.env.UNLEASH_EXPERIMENTAL_STRIP_BODIES_FROM_BODYLESS_REQUESTS,
         false,
     ),
     cdcEnabled: parseEnvVarBoolean(

@@ -16,16 +16,6 @@ import {
     calculateStability,
     hasReached,
 } from '../openapi/util/api-stability.js';
-import {
-    BODYLESS_REQUEST_BODY_DROPPED,
-    BODYLESS_REQUEST_BODY_DROPPED_BAD_REQUEST,
-    BODYLESS_REQUEST_BODY_DROPPED_SERVER_ERROR,
-} from '../features/metrics/impact/define-impact-metrics.js';
-
-const hasContent = (body: unknown): boolean =>
-    typeof body === 'object' && body !== null
-        ? Object.keys(body).length > 0
-        : body !== undefined && body !== null;
 
 export const removedOperation: RequestHandler = (_req, _res, next) =>
     next('route');
@@ -144,35 +134,11 @@ export class OpenApiService {
             return validator;
         }
 
-        const withoutBody: RequestHandler = (req, res, next) => {
-            if (
-                this.flagResolver.isEnabled('stripBodiesFromBodylessRequests')
-            ) {
-                if (hasContent(req.body)) {
-                    this.flagResolver.impactMetrics?.incrementCounter(
-                        BODYLESS_REQUEST_BODY_DROPPED,
-                    );
-                    res.once('finish', () =>
-                        this.countFailureAfterDroppedBody(res.statusCode),
-                    );
-                }
-                req.body = {};
-            }
+        const withoutBody: RequestHandler = (req, _res, next) => {
+            req.body = {};
             next();
         };
         return [withoutBody, validator];
-    }
-
-    private countFailureAfterDroppedBody(statusCode: number): void {
-        if (statusCode >= 500) {
-            this.flagResolver.impactMetrics?.incrementCounter(
-                BODYLESS_REQUEST_BODY_DROPPED_SERVER_ERROR,
-            );
-        } else if (statusCode === 400) {
-            this.flagResolver.impactMetrics?.incrementCounter(
-                BODYLESS_REQUEST_BODY_DROPPED_BAD_REQUEST,
-            );
-        }
     }
 
     useDocs(app: Express): void {

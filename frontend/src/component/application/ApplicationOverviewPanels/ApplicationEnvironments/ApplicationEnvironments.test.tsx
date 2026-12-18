@@ -125,6 +125,9 @@ test('offers a token where an environment reports without one', async () => {
 
     const development = row('Development');
     within(development).getByText('No projects');
+    screen.getByRole('row', {
+        name: /^Runs on a token that is not linked to this application\. Unleash can't warn you when that token expires/,
+    });
     await click(
         within(development).getByRole('button', {
             name: 'Create token in Development',
@@ -159,7 +162,10 @@ test('offers no token in a disabled environment', () => {
 
 test('leaves out the environments the application does not use, and offers a token in the first of them', async () => {
     const onCreateToken = renderEnvironments([
-        environment('production', { instanceCount: 8 }),
+        environment('production', {
+            instanceCount: 8,
+            tokens: [token('checkout-production')],
+        }),
         environment('staging', { used: false }),
         environment('development', { used: false }),
         environment('retired', { used: false, enabled: false }),

@@ -123,9 +123,9 @@ const StyledTable = styled('div')(({ theme }) => ({
     },
 }));
 
-const StyledFootnote = styled(Typography)(({ theme }) => ({
+const StyledNote = styled(Typography)(({ theme }) => ({
     padding: theme.spacing(2, 4),
-    borderTop: `1px solid ${theme.palette.divider}`,
+    borderBottom: `1px solid ${theme.palette.divider}`,
     [theme.breakpoints.down('md')]: {
         padding: theme.spacing(2),
     },
@@ -182,6 +182,7 @@ const FlagsTable = ({
     const {
         tokens,
         hiddenTokenTypes,
+        loading: tokensLoading,
         error: tokensError,
     } = useApplicationApiTokens(appName);
     const linkedProjects = new Set(
@@ -192,12 +193,12 @@ const FlagsTable = ({
             )
             .flatMap((token) => token.projects),
     );
+    const tokensKnown =
+        !tokensLoading && !tokensError && hiddenTokenTypes.length === 0;
     // a flag outside the linked tokens is only worth pointing out when this
     // environment has linked tokens, and when the viewer can see all of them
-    const coverageKnown =
-        linkedProjects.size > 0 &&
-        !tokensError &&
-        hiddenTokenTypes.length === 0;
+    const coverageKnown = linkedProjects.size > 0 && tokensKnown;
+    const noCoverage = tokensKnown && linkedProjects.size === 0;
     const coveredProjects = [...linkedProjects].sort().join(',');
     const tokensPath = `/applications/${encodeURIComponent(appName)}/tokens`;
 
@@ -306,6 +307,13 @@ const FlagsTable = ({
 
     return (
         <>
+            {!loading && !error && flags.length > 0 && noCoverage ? (
+                <StyledNote variant='body2' color='text.secondary'>
+                    No active token is linked in {capitalizeFirst(environment)},
+                    so Unleash can't check whether the token this application
+                    runs on covers these flags.
+                </StyledNote>
+            ) : null}
             <StyledTable ref={bodyLoadingRef}>
                 <SearchHighlightProvider value={tableState.query || ''}>
                     <PaginatedTable tableInstance={table} totalItems={total} />
@@ -332,11 +340,6 @@ const FlagsTable = ({
                         )}
                     </TablePlaceholder>
                 </StyledMessage>
-            ) : null}
-            {!loading && !error ? (
-                <StyledFootnote variant='body2' color='text.secondary'>
-                    Only flags in projects you can access are shown.
-                </StyledFootnote>
             ) : null}
         </>
     );
@@ -380,7 +383,7 @@ export const ApplicationFlags = () => {
                         <Typography color='text.secondary'>
                             Flags this application's SDKs reported evaluating in
                             the last 24 hours. Flags not listed may still be in
-                            use.
+                            use, or be in projects you can't access.
                         </Typography>
                     </StyledHeaderText>
                     <StyledActions>

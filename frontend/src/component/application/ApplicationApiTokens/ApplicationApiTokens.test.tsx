@@ -109,13 +109,13 @@ test('shows a card per enabled environment, with the right message', async () =>
 
     const production = await card('Production');
     within(production).getByText(
-        '4 instances report here without a linked token.',
+        /^4 instances run here on a token that is not linked to checkout\. Unleash can't warn you when that token expires/,
     );
     within(production).getByRole('button', {
         name: 'Create token in Production',
     });
     within(await card('Staging')).getByText(
-        '1 instance reports here without a linked token.',
+        /^1 instance runs here on a token that is not linked to checkout\./,
     );
     within(await card('Development')).getByText(
         'No token for Development yet.',

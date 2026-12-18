@@ -57,8 +57,19 @@ const setup = ({
     testServerRoute(server, '/api/admin/ui-config', {});
     testServerRoute(server, '/api/admin/environments', {
         environments: [
-            { name: 'development', type: 'development', sortOrder: 1 },
-            { name: 'production', type: 'production', sortOrder: 2 },
+            {
+                name: 'development',
+                type: 'development',
+                sortOrder: 1,
+                enabled: true,
+            },
+            {
+                name: 'production',
+                type: 'production',
+                sortOrder: 2,
+                enabled: true,
+            },
+            { name: 'retired', type: 'test', sortOrder: 3, enabled: true },
         ],
     });
     testServerRoute(server, '/api/admin/client-metrics/applications/checkout', {
@@ -151,7 +162,6 @@ test('lists the evaluated flags with what they evaluated to', async () => {
     within(payments).getByText('85,000');
     within(payments).getByText('0%');
     within(payments).getByText('Within the last 4 hours');
-    screen.getByText('Only flags in projects you can access are shown.');
 });
 
 test('starts on production, with all its evaluations added up', async () => {
@@ -183,7 +193,7 @@ test('shows another environment when it is picked', async () => {
     expect(screen.queryByText('checkout')).toBeNull();
 });
 
-test('names the environment without a switch when there is only one', async () => {
+test('opens the menu with one environment, and greys out those with nothing to show', async () => {
     setup({
         evaluations: [evaluation('development', 700)],
         flags: { development: [flag('new-search')] },
@@ -191,8 +201,12 @@ test('names the environment without a switch when there is only one', async () =
     renderTab();
 
     await flagRow('new-search');
-    screen.getByText('Development · 700 evaluations');
-    expect(screen.queryByRole('button', { name: /^Environment/ })).toBeNull();
+    await userEvent.click(screen.getByRole('button', { name: /^Environment/ }));
+
+    screen.getByRole('option', { name: 'Development · 700 evaluations' });
+    expect(
+        screen.getByRole('option', { name: 'Production · no evaluations' }),
+    ).toHaveAttribute('aria-disabled', 'true');
 });
 
 test('says when nothing was evaluated', async () => {
@@ -223,7 +237,6 @@ test('says when the evaluated flags cannot be shown', async () => {
     renderTab();
 
     await screen.findByText(/No flags to show/);
-    screen.getByText('Only flags in projects you can access are shown.');
 });
 
 test('says when the flags could not be loaded', async () => {
@@ -286,6 +299,16 @@ test('says when no flag matches the search', async () => {
     await screen.findByText('No flags found matching “zzz”');
 });
 
+test('says why coverage is unknown when no token is linked in the environment', async () => {
+    setup({ tokens: [] });
+    renderTab();
+
+    await flagRow('checkout');
+    await screen.findByText(
+        /No active token is linked in Production, so Unleash can't check whether the token this application runs on covers these flags\./,
+    );
+});
+
 test('points out a flag the linked tokens of the environment do not cover', async () => {
     setup({
         flags: {
@@ -321,6 +344,7 @@ test.each([
     await flagRow('audit');
     await waitFor(() => expect(tokensLoaded).toBe(true));
     expect(screen.queryByText('Not covered by linked tokens')).toBeNull();
+    await screen.findByText(/No active token is linked in Production/);
 });
 
 test('counts every flag as covered by a linked token for all projects', async () => {

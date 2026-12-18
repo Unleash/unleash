@@ -1,8 +1,9 @@
 import { useState } from 'react';
-import { Button, styled, Typography } from '@mui/material';
+import { Button, styled } from '@mui/material';
 import KeyboardArrowDownOutlined from '@mui/icons-material/KeyboardArrowDownOutlined';
 import { prettifyLargeNumber } from 'component/common/PrettifyLargeNumber/formatLargeNumber';
 import { SelectPopover } from 'component/common/SelectPopover/SelectPopover';
+import { useEnvironments } from 'hooks/api/getters/useEnvironments/useEnvironments';
 import type { IEnvironment } from 'interfaces/environments';
 import { capitalizeFirst } from 'utils/capitalizeFirst';
 import type { ApplicationEvaluationsSchema } from 'openapi';
@@ -74,14 +75,29 @@ export const EvaluatedEnvironmentSelect = ({
     noun = 'evaluation',
 }: IEvaluatedEnvironmentSelectProps) => {
     const [anchorEl, setAnchorEl] = useState<HTMLButtonElement | null>(null);
+    const { environments: allEnvironments } = useEnvironments();
 
     if (!value) {
         return null;
     }
-    if (environments.length === 1) {
-        // nothing to switch between
-        return <Typography>{environmentLabel(value, noun)}</Typography>;
-    }
+
+    const options = [
+        ...environments.map((environment) => ({
+            value: environment.name,
+            label: environmentLabel(environment, noun),
+        })),
+        ...allEnvironments
+            .filter(
+                ({ name, enabled }) =>
+                    enabled &&
+                    !environments.some((shown) => shown.name === name),
+            )
+            .map(({ name }) => ({
+                value: name,
+                label: `${capitalizeFirst(name)} · no ${noun}s`,
+                disabled: true,
+            })),
+    ];
 
     return (
         <>
@@ -100,10 +116,7 @@ export const EvaluatedEnvironmentSelect = ({
                 open={Boolean(anchorEl)}
                 anchorEl={anchorEl}
                 onClose={() => setAnchorEl(null)}
-                options={environments.map((environment) => ({
-                    value: environment.name,
-                    label: environmentLabel(environment, noun),
-                }))}
+                options={options}
                 selected={value.name}
                 onChange={onChange}
                 searchPlaceholderText='Search environments'

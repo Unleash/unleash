@@ -1,3 +1,4 @@
+import { displayApplicationName } from 'utils/displayApplicationName';
 import { useMemo, useState } from 'react';
 import {
     Alert,
@@ -36,6 +37,7 @@ import {
 import type { ApiTokenSchema } from 'openapi';
 import { pluralize } from '../pluralize.ts';
 import { ALL_PROJECTS } from '../ApplicationOverviewPanels/buildApplicationEnvironments.ts';
+import { UNLINKED_TOKEN_COST } from '../unlinkedToken.ts';
 import { isTokenExpired } from '../isTokenExpired.ts';
 import { CreateApplicationTokenButton } from './CreateApplicationTokenButton/CreateApplicationTokenButton.tsx';
 import { CreateTokenPanel } from './CreateTokenPanel/CreateTokenPanel.tsx';
@@ -331,7 +333,7 @@ export const ApplicationApiTokens = () => {
             return `No token you can see for ${label}.`;
         }
         return instances > 0
-            ? `${pluralize(instances, 'instance reports', 'instances report')} here without a linked token.`
+            ? `${pluralize(instances, 'instance runs', 'instances run')} here on a token that is not linked to ${displayApplicationName(name)}. ${UNLINKED_TOKEN_COST}`
             : `No token for ${label} yet.`;
     };
 

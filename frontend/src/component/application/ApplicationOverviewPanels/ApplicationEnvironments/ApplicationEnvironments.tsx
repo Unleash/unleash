@@ -1,4 +1,4 @@
-import { useId, useMemo } from 'react';
+import { Fragment, useId, useMemo } from 'react';
 import {
     Link,
     styled,
@@ -21,6 +21,7 @@ import { ScreenReaderOnly } from 'component/common/ScreenReaderOnly/ScreenReader
 import { prettifyLargeNumber } from 'component/common/PrettifyLargeNumber/formatLargeNumber';
 import { TimeAgo } from 'component/common/TimeAgo/TimeAgo';
 import { capitalizeFirst } from 'utils/capitalizeFirst';
+import { UNLINKED_TOKEN_COST } from '../../unlinkedToken.ts';
 import { CreateApplicationTokenButton } from '../../ApplicationApiTokens/CreateApplicationTokenButton/CreateApplicationTokenButton.tsx';
 import { pluralize } from '../../pluralize.ts';
 import { ApplicationStatus } from '../ApplicationStatus/ApplicationStatus.tsx';
@@ -57,6 +58,11 @@ const StyledCell = styled(TableCell)(({ theme }) => ({
     '&&.MuiTableCell-head': {
         borderRadius: 0,
     },
+}));
+
+const StyledNote = styled(TableCell)(({ theme }) => ({
+    paddingTop: 0,
+    color: theme.palette.text.secondary,
 }));
 
 const StyledCellAction = styled('span')({
@@ -178,6 +184,13 @@ const Names = ({ names }: INamesProps) =>
     ) : (
         names[0]
     );
+
+const runsUnlinked = ({
+    enabled,
+    instanceCount,
+    tokens,
+}: Pick<IApplicationEnvironment, 'enabled' | 'instanceCount' | 'tokens'>) =>
+    enabled && instanceCount > 0 && tokens.length === 0;
 
 const columnHelper = createColumnHelper<IApplicationEnvironment>();
 
@@ -417,16 +430,28 @@ export const ApplicationEnvironments = ({
                 </TableHead>
                 <TableBody>
                     {table.getRowModel().rows.map((row) => (
-                        <TableRow key={row.id}>
-                            {row.getVisibleCells().map((cell) => (
-                                <StyledCell key={cell.id}>
-                                    {flexRender(
-                                        cell.column.columnDef.cell,
-                                        cell.getContext(),
-                                    )}
-                                </StyledCell>
-                            ))}
-                        </TableRow>
+                        <Fragment key={row.id}>
+                            <TableRow>
+                                {row.getVisibleCells().map((cell) => (
+                                    <StyledCell key={cell.id}>
+                                        {flexRender(
+                                            cell.column.columnDef.cell,
+                                            cell.getContext(),
+                                        )}
+                                    </StyledCell>
+                                ))}
+                            </TableRow>
+                            {allTokensVisible && runsUnlinked(row.original) ? (
+                                <TableRow>
+                                    <StyledNote
+                                        colSpan={row.getVisibleCells().length}
+                                    >
+                                        Runs on a token that is not linked to
+                                        this application. {UNLINKED_TOKEN_COST}
+                                    </StyledNote>
+                                </TableRow>
+                            ) : null}
+                        </Fragment>
                     ))}
                 </TableBody>
             </Table>

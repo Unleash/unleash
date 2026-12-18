@@ -50,6 +50,13 @@ const StyledContainerListItem = styled('li')(({ theme }) => ({
     },
 }));
 
+const StyledChangedBy = styled('dd')(({ theme }) => ({
+    display: 'flex',
+    flexWrap: 'wrap',
+    alignItems: 'center',
+    gap: theme.spacing(0.5, 1),
+}));
+
 export const StyledCodeSection = styled('div')(({ theme }) => ({
     backgroundColor: theme.palette.background.paper,
     overflowX: 'auto',
@@ -112,14 +119,12 @@ const EventCard = ({ entry }: IEventCardProps) => {
                 <StyledDefinitionTerm>Event:</StyledDefinitionTerm>
                 <dd>{entry.type}</dd>
                 <StyledDefinitionTerm>Changed by:</StyledDefinitionTerm>
-                <dd title={entry.createdBy}>
+                <StyledChangedBy title={entry.createdBy}>
                     {entry.createdBy}
                     {entry.authMethod === 'mcp' ? (
-                        <Badge color='secondary' sx={{ ml: 1 }}>
-                            via MCP
-                        </Badge>
+                        <Badge color='secondary'>via MCP</Badge>
                     ) : null}
-                </dd>
+                </StyledChangedBy>
                 {entry.ip && (
                     <>
                         <StyledDefinitionTerm>IP:</StyledDefinitionTerm>

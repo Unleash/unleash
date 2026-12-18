@@ -11,12 +11,17 @@ import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
 import useToast from 'hooks/useToast';
 import { useRemoteMcpSettings } from 'hooks/api/getters/useRemoteMcpSettings/useRemoteMcpSettings';
 import { useRemoteMcpSettingsApi } from 'hooks/api/actions/useRemoteMcpSettingsApi/useRemoteMcpSettingsApi';
-import { useEventTracker } from 'hooks/useEventTracker';
+import { useTracking } from 'hooks/useTracking';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import { RemoteMcpToggle } from './RemoteMcpToggle.tsx';
 import { RemoteMcpFeedbackToggle } from './RemoteMcpFeedbackToggle.tsx';
 import { RemoteMcpAllowedClients } from './RemoteMcpAllowedClients.tsx';
 import { useUiFlag } from 'hooks/useUiFlag';
+import {
+    editRemoteMcpSettingsTracking,
+    openRemoteMcpDocsTracking,
+    settingChange,
+} from './remoteMcpTracking.ts';
 
 const DOCS_URL = 'https://docs.getunleash.io/integrate/mcp#remote-mcp-server';
 
@@ -93,7 +98,8 @@ const RemoteMcpPage = () => {
     const { settings, loading, refetch } = useRemoteMcpSettings();
     const { setRemoteMcpSettings, loading: saving } = useRemoteMcpSettingsApi();
     const { setToastData, setToastApiError } = useToast();
-    const { trackEvent } = useEventTracker();
+    const trackEditSettings = useTracking(editRemoteMcpSettingsTracking);
+    const trackOpenDocs = useTracking(openRemoteMcpDocsTracking);
 
     const savedFeedbackOptIn = settings.feedbackOptIn ?? true;
     const [enabled, setEnabled] = useState(settings.enabled);
@@ -114,10 +120,19 @@ const RemoteMcpPage = () => {
 
     const handleSave = async () => {
         try {
-            await setRemoteMcpSettings({ enabled, feedbackOptIn });
-            trackEvent('remote-mcp', {
-                props: { eventType: enabled ? 'enabled' : 'disabled' },
-            });
+            await trackEditSettings.mutation(
+                () => setRemoteMcpSettings({ enabled, feedbackOptIn }),
+                {
+                    enabledChange: settingChange({
+                        from: settings.enabled,
+                        to: enabled,
+                    }),
+                    feedbackOptInChange: settingChange({
+                        from: savedFeedbackOptIn,
+                        to: feedbackOptIn,
+                    }),
+                },
+            );
             setToastData({
                 type: 'success',
                 text: `Remote MCP server has been successfully ${enabled ? 'enabled' : 'disabled'}`,
@@ -185,6 +200,7 @@ const RemoteMcpPage = () => {
                     href={DOCS_URL}
                     target='_blank'
                     rel='noopener noreferrer'
+                    onClick={() => trackOpenDocs('succeeded')}
                 >
                     <MenuBookIcon fontSize='small' />
                     Read the docs

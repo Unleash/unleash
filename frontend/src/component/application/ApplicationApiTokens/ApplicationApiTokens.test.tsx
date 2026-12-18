@@ -153,6 +153,24 @@ test('lists the linked tokens in their environment card', async () => {
     expect(screen.queryByText(/tokens are not listed/)).toBeNull();
 });
 
+test('points out the tokens that expired or are about to', async () => {
+    const DAY = 24 * 60 * 60 * 1000;
+    setup([
+        token('checkout-soon', 'production', {
+            expiresAt: new Date(Date.now() + 3 * DAY).toISOString(),
+        }),
+        token('checkout-gone', 'staging', {
+            expiresAt: '2020-01-01T00:00:00.000Z',
+        }),
+    ]);
+    renderTab();
+
+    await screen.findByText('1 token in Production expires within 3 days');
+    screen.getByText('Staging has no working token: its token has expired');
+    within(await card('Production')).getByText('Expires within 3 days');
+    within(await card('Staging')).getByText('Expired');
+});
+
 test('refreshes the list and the tab count while the new secret is shown', async () => {
     const { requests } = setup();
     renderTab();

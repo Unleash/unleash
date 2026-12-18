@@ -6,6 +6,16 @@ import { pluralize } from './pluralize.ts';
 const DAY = 24 * 60 * 60 * 1000;
 const EXPIRES_SOON_DAYS = 14;
 
+export const expiresSoonInDays = ({
+    expiresAt,
+}: Pick<ApiTokenSchema, 'expiresAt'>) => {
+    if (!expiresAt) {
+        return undefined;
+    }
+    const days = Math.ceil((Date.parse(expiresAt) - Date.now()) / DAY);
+    return days <= EXPIRES_SOON_DAYS ? days : undefined;
+};
+
 const within = (days: number) => `within ${pluralize(days, 'day')}`;
 
 // what someone has to act on: an environment whose tokens have all expired, or
@@ -28,12 +38,7 @@ export const buildTokenNotices = (
             ];
         }
         const daysLeft = working
-            .flatMap(({ expiresAt }) =>
-                expiresAt
-                    ? [Math.ceil((Date.parse(expiresAt) - Date.now()) / DAY)]
-                    : [],
-            )
-            .filter((days) => days <= EXPIRES_SOON_DAYS)
+            .flatMap((token) => expiresSoonInDays(token) ?? [])
             .sort((a, b) => a - b);
         if (daysLeft.length === 0) {
             return [];

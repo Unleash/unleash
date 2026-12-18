@@ -38,6 +38,8 @@ import type { ApiTokenSchema } from 'openapi';
 import { pluralize } from '../pluralize.ts';
 import { ALL_PROJECTS } from '../ApplicationOverviewPanels/buildApplicationEnvironments.ts';
 import { UNLINKED_TOKEN_COST } from '../unlinkedToken.ts';
+import { buildTokenNotices, expiresSoonInDays } from '../buildTokenNotices.ts';
+import { NeedsAttention } from '../NeedsAttention/NeedsAttention.tsx';
 import { isTokenExpired } from '../isTokenExpired.ts';
 import { CreateApplicationTokenButton } from './CreateApplicationTokenButton/CreateApplicationTokenButton.tsx';
 import { CreateTokenPanel } from './CreateTokenPanel/CreateTokenPanel.tsx';
@@ -157,12 +159,19 @@ const TokensTable = ({ tokens, onDelete }: ITokensTableProps) => {
             columnHelper.display({
                 id: 'status',
                 header: 'Status',
-                cell: ({ row }) =>
-                    isTokenExpired(row.original) ? (
-                        <Badge color='error'>Expired</Badge>
-                    ) : (
+                cell: ({ row }) => {
+                    if (isTokenExpired(row.original)) {
+                        return <Badge color='error'>Expired</Badge>;
+                    }
+                    const days = expiresSoonInDays(row.original);
+                    return days === undefined ? (
                         <Badge color='success'>Active</Badge>
-                    ),
+                    ) : (
+                        <Badge color='warning'>
+                            Expires within {pluralize(days, 'day')}
+                        </Badge>
+                    );
+                },
             }),
             columnHelper.display({
                 id: 'actions',
@@ -325,6 +334,13 @@ export const ApplicationApiTokens = () => {
             ...tokensByEnvironment.keys(),
         ]),
     ];
+    const notices = buildTokenNotices(
+        cardEnvironments.map((name) => ({
+            name,
+            tokens: tokensByEnvironment.get(name) ?? [],
+        })),
+        allTokensVisible,
+    ).map((text) => ({ text }));
     const instanceCount = (environment: string) =>
         overview.environments.find((e) => e.name === environment)
             ?.instanceCount ?? 0;
@@ -349,6 +365,9 @@ export const ApplicationApiTokens = () => {
                         them.
                     </Alert>
                 )}
+                {notices.length > 0 ? (
+                    <NeedsAttention notices={notices} />
+                ) : null}
                 {cardEnvironments.map((environment) => {
                     const environmentTokens =
                         tokensByEnvironment.get(environment) ?? [];

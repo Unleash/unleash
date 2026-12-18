@@ -2,14 +2,63 @@ import { type FC, useEffect, useMemo } from 'react';
 import { useRequiredPathParam } from 'hooks/useRequiredPathParam';
 import { useConnectedInstancesTable } from './useConnectedInstancesTable.tsx';
 import { ConnectedInstancesTable } from './ConnectedInstancesTable.tsx';
-import { Box, ToggleButton, ToggleButtonGroup } from '@mui/material';
+import {
+    Box,
+    styled,
+    ToggleButton,
+    ToggleButtonGroup,
+    Typography,
+} from '@mui/material';
+import { PageContent } from 'component/common/PageContent/PageContent';
 import { useApplicationOverview } from 'hooks/api/getters/useApplicationOverview/useApplicationOverview';
 import { useConnectedInstances } from 'hooks/api/getters/useConnectedInstances/useConnectedInstances';
 import type { ApplicationEnvironmentInstancesSchemaInstancesItem } from '../../../openapi/index.ts';
 import { StringParam, useQueryParam, withDefault } from 'use-query-params';
+import { Search } from 'component/common/Search/Search';
 import { useEventTracker } from 'hooks/useEventTracker';
 import { useUiFlag } from 'hooks/useUiFlag';
+import { capitalizeFirst } from 'utils/capitalizeFirst';
+import { NeedsAttention } from '../NeedsAttention/NeedsAttention.tsx';
 import { EvaluatedEnvironmentSelect } from '../EvaluatedEnvironmentSelect/EvaluatedEnvironmentSelect.tsx';
+import { pluralize } from '../pluralize.ts';
+
+const StyledHeader = styled('div')(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'flex-start',
+    justifyContent: 'space-between',
+    flexWrap: 'wrap',
+    gap: theme.spacing(2),
+    padding: theme.spacing(1, 0),
+}));
+
+const StyledHeaderText = styled('div')(({ theme }) => ({
+    display: 'flex',
+    flexDirection: 'column',
+    gap: theme.spacing(1),
+    maxWidth: theme.spacing(90),
+}));
+
+const StyledActions = styled('div')(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    flexWrap: 'wrap',
+    gap: theme.spacing(2),
+}));
+
+const StyledNotice = styled('div')(({ theme }) => ({
+    padding: theme.spacing(2, 4, 0),
+}));
+
+const StyledTable = styled('div')(({ theme }) => ({
+    '& tbody td': {
+        height: theme.spacing(8),
+    },
+    [theme.breakpoints.up('md')]: {
+        '& th:first-of-type, & td:first-of-type': {
+            paddingLeft: theme.spacing(2),
+        },
+    },
+}));
 
 const useEnvironments = (application: string) => {
     const { data: applicationOverview } = useApplicationOverview(application);
@@ -35,6 +84,10 @@ const useEnvironments = (application: string) => {
         currentEnvironment,
         setCurrentEnvironment,
         environments: applicationEnvironments,
+        outdatedSdks:
+            applicationOverview.environments.find(
+                (env) => env.name === currentEnvironment,
+            )?.issues?.outdatedSdks ?? [],
         selectable: applicationEnvironments.map((name) => ({
             name,
             count:
@@ -72,6 +125,7 @@ export const ConnectedInstances: FC = () => {
         currentEnvironment,
         setCurrentEnvironment,
         environments,
+        outdatedSdks,
         selectable,
     } = useEnvironments(name);
 
@@ -91,14 +145,29 @@ export const ConnectedInstances: FC = () => {
             ip: clientIp || '',
             sdkVersion: sdkVersion || '',
             lastSeen: lastSeen || '',
+            outdated:
+                overviewEnabled && outdatedSdks.includes(sdkVersion ?? ''),
         });
         if (!currentEnvironment) {
             return [];
         }
         return connectedInstances.instances.map(map);
-    }, [JSON.stringify(connectedInstances), currentEnvironment]);
+    }, [
+        JSON.stringify(connectedInstances),
+        currentEnvironment,
+        overviewEnabled,
+        outdatedSdks.join(),
+    ]);
+    const outdatedCount = tableData.filter(
+        (instance) => instance.outdated,
+    ).length;
 
-    const { table } = useConnectedInstancesTable(tableData);
+    const [query, setQuery] = useQueryParam(
+        'query',
+        withDefault(StringParam, ''),
+    );
+    const search = overviewEnabled ? query : '';
+    const { table } = useConnectedInstancesTable(tableData, search);
     const changeEnvironment = (environment: string) => {
         trackEnvironmentChange();
         setCurrentEnvironment(environment);
@@ -106,47 +175,95 @@ export const ConnectedInstances: FC = () => {
 
     useEffect(() => {
         table.setPageIndex(0);
-    }, [currentEnvironment, tableData.length]);
+    }, [currentEnvironment, tableData.length, query]);
 
-    return (
-        <Box>
-            <Box sx={{ mb: 3 }}>
-                <Box sx={{ mb: 2 }}>
-                    Select which environment to display data for. Only
-                    environments that have received traffic for this application
-                    will be shown here.
-                </Box>
-                {overviewEnabled ? (
-                    <EvaluatedEnvironmentSelect
-                        noun='instance'
-                        value={selectable.find(
-                            (env) => env.name === currentEnvironment,
-                        )}
-                        environments={selectable}
-                        onChange={changeEnvironment}
-                    />
-                ) : currentEnvironment ? (
-                    <ToggleButtonGroup
-                        color='primary'
-                        value={currentEnvironment}
-                        exclusive
-                        onChange={(_event, value) => {
-                            if (value !== null) {
-                                changeEnvironment(value);
-                            }
-                        }}
-                    >
-                        {environments.map((env) => {
-                            return (
+    const instances = (
+        <ConnectedInstancesTable
+            loading={loading}
+            table={table}
+            query={search}
+        />
+    );
+
+    if (!overviewEnabled) {
+        return (
+            <Box>
+                <Box sx={{ mb: 3 }}>
+                    <Box sx={{ mb: 2 }}>
+                        Select which environment to display data for. Only
+                        environments that have received traffic for this
+                        application will be shown here.
+                    </Box>
+                    {currentEnvironment ? (
+                        <ToggleButtonGroup
+                            color='primary'
+                            value={currentEnvironment}
+                            exclusive
+                            onChange={(_event, value) => {
+                                if (value !== null) {
+                                    changeEnvironment(value);
+                                }
+                            }}
+                        >
+                            {environments.map((env) => (
                                 <ToggleButton key={env} value={env}>
                                     {env}
                                 </ToggleButton>
-                            );
-                        })}
-                    </ToggleButtonGroup>
-                ) : null}
+                            ))}
+                        </ToggleButtonGroup>
+                    ) : null}
+                </Box>
+                {instances}
             </Box>
-            <ConnectedInstancesTable loading={loading} table={table} />
-        </Box>
+        );
+    }
+
+    return (
+        <PageContent
+            disableLoading
+            bodyClass='no-padding'
+            header={
+                <StyledHeader>
+                    <StyledHeaderText>
+                        <Typography variant='h2'>Instances</Typography>
+                        <Typography color='text.secondary'>
+                            Instances of this application that reported in the
+                            last 24 hours. Switch environment in the menu on the
+                            right.
+                        </Typography>
+                    </StyledHeaderText>
+                    <StyledActions>
+                        <Search
+                            initialValue={query}
+                            onChange={(value) => setQuery(value, 'replaceIn')}
+                            placeholder='Search by instance, SDK or IP'
+                        />
+                        <EvaluatedEnvironmentSelect
+                            noun='instance'
+                            value={selectable.find(
+                                (env) => env.name === currentEnvironment,
+                            )}
+                            environments={selectable}
+                            onChange={changeEnvironment}
+                        />
+                    </StyledActions>
+                </StyledHeader>
+            }
+        >
+            {outdatedCount > 0 ? (
+                <StyledNotice>
+                    <NeedsAttention
+                        notices={[
+                            {
+                                text: `${pluralize(outdatedCount, 'instance')} seen in ${capitalizeFirst(currentEnvironment)} in the last 24 hours ${
+                                    outdatedCount === 1 ? 'runs' : 'run'
+                                } an outdated SDK. Instances replaced by an upgrade stay listed until 24 hours after they were last seen.`,
+                            },
+                        ]}
+                    />
+                </StyledNotice>
+            ) : null}
+            <StyledTable>{instances}</StyledTable>
+        </PageContent>
     );
 };

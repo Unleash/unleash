@@ -4,21 +4,25 @@ import { HighlightCell } from 'component/common/Table/cells/HighlightCell/Highli
 import {
     type ColumnDef,
     getCoreRowModel,
+    getFilteredRowModel,
     getPaginationRowModel,
     getSortedRowModel,
     useReactTable,
 } from '@tanstack/react-table';
 import { TimeAgoCell } from 'component/common/Table/cells/TimeAgoCell/TimeAgoCell';
+import { Badge } from 'component/common/Badge/Badge';
 
 type ConnectedInstancesTableData = {
     instanceId: string;
     ip: string;
     sdkVersion: string;
     lastSeen: string;
+    outdated: boolean;
 };
 
 export const useConnectedInstancesTable = (
     instanceData: ConnectedInstancesTableData[],
+    query: string,
 ) => {
     const initialState = useMemo(
         () => ({
@@ -41,7 +45,19 @@ export const useConnectedInstancesTable = (
                 id: 'sdkVersion',
                 header: 'SDK',
                 accessorKey: 'sdkVersion',
-                cell: HighlightCell,
+                cell: ({ row: { original: instance } }) => (
+                    <HighlightCell
+                        value={instance.sdkVersion}
+                        afterTitle={
+                            instance.outdated ? (
+                                <>
+                                    {' '}
+                                    <Badge color='warning'>Outdated</Badge>
+                                </>
+                            ) : null
+                        }
+                    />
+                ),
                 meta: { width: '20%' },
             },
             {
@@ -49,6 +65,7 @@ export const useConnectedInstancesTable = (
                 header: 'Last seen',
                 accessorKey: 'lastSeen',
                 cell: TimeAgoCell,
+                enableGlobalFilter: false,
                 meta: { width: '20%' },
             },
             {
@@ -66,7 +83,9 @@ export const useConnectedInstancesTable = (
         columns,
         data: instanceData,
         initialState,
+        state: { globalFilter: query },
         getCoreRowModel: getCoreRowModel(),
+        getFilteredRowModel: getFilteredRowModel(),
         getSortedRowModel: getSortedRowModel(),
         getPaginationRowModel: getPaginationRowModel(),
         autoResetAll: false,

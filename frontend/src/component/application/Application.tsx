@@ -297,24 +297,29 @@ export const Application = () => {
                 show={<div>{renderModal()}</div>}
             />
             <Routes>
-                <Route
-                    path='instances'
-                    element={
-                        <PageContent>
-                            <ConnectedInstances />
-                        </PageContent>
-                    }
-                />
                 {applicationOverview ? (
                     // these bring their own page content, with a header
                     <>
+                        <Route
+                            path='instances'
+                            element={<ConnectedInstances />}
+                        />
                         <Route
                             path='tokens'
                             element={<ApplicationApiTokens />}
                         />
                         <Route path='flags' element={<ApplicationFlags />} />
                     </>
-                ) : null}
+                ) : (
+                    <Route
+                        path='instances'
+                        element={
+                            <PageContent>
+                                <ConnectedInstances />
+                            </PageContent>
+                        }
+                    />
+                )}
                 <Route
                     path='*'
                     element={

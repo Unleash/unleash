@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { screen } from '@testing-library/react';
+import { screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { render } from 'utils/testRenderer';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
@@ -12,15 +12,18 @@ const setupApi = ({
     enabled,
     feedbackOptIn,
     postStatus = 204,
+    flags,
 }: {
     enabled: boolean;
     feedbackOptIn?: boolean;
     postStatus?: number;
+    flags?: Record<string, boolean>;
 }) => {
     testServerRoute(server, '/api/admin/ui-config', {
         environment: 'Enterprise',
         versionInfo: { current: { enterprise: 'version' } },
         unleashUrl: 'https://unleash.example.com',
+        flags,
     });
     testServerRoute(server, '/api/admin/remote-mcp/settings', {
         enabled,
@@ -194,6 +197,58 @@ describe('RemoteMcpAdmin', () => {
         expect(getServerSwitch()).toBeChecked();
         expect(getFeedbackSwitch()).toBeChecked();
         expect(getSaveButton()).toBeDisabled();
+    });
+
+    test('saving the allowed apps sends the edited list', async () => {
+        setupApi({ enabled: true, flags: { mcpAdminAllowedClients: true } });
+        testServerRoute(server, '/api/admin/remote-mcp/allowed-clients', {
+            redirectUris: ['https://claude.ai/api/mcp/auth_callback'],
+            allowLocalClients: true,
+        });
+        const { requests } = testServerRoute(
+            server,
+            '/api/admin/remote-mcp/allowed-clients',
+            null,
+            'post',
+            204,
+        );
+        const savedAllowedClients = {
+            redirectUris: [
+                'https://claude.ai/api/mcp/auth_callback',
+                'https://app.example.com/oauth/*',
+            ],
+            allowLocalClients: false,
+        };
+
+        renderPage();
+
+        const redirectUris = await screen.findByRole('textbox', {
+            name: 'Redirect URIs',
+        });
+        await userEvent.type(
+            redirectUris,
+            '\n\n  https://app.example.com/oauth/*  ',
+        );
+        await userEvent.click(
+            screen.getByRole('switch', {
+                name: 'Allow apps on the user’s own computer',
+            }),
+        );
+        testServerRoute(
+            server,
+            '/api/admin/remote-mcp/allowed-clients',
+            savedAllowedClients,
+        );
+        const saveButton = screen.getByRole('button', {
+            name: 'Save allowed apps',
+        });
+        await userEvent.click(saveButton);
+
+        expect(
+            await screen.findByText('Allowed apps saved'),
+        ).toBeInTheDocument();
+        expect(requests).toEqual([savedAllowedClients]);
+        await waitFor(() => expect(saveButton).toBeDisabled());
     });
 
     test('shows error toast when save fails', async () => {

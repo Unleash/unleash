@@ -15,6 +15,8 @@ import { useEventTracker } from 'hooks/useEventTracker';
 import { formatUnknownError } from 'utils/formatUnknownError';
 import { RemoteMcpToggle } from './RemoteMcpToggle.tsx';
 import { RemoteMcpFeedbackToggle } from './RemoteMcpFeedbackToggle.tsx';
+import { RemoteMcpAllowedClients } from './RemoteMcpAllowedClients.tsx';
+import { useUiFlag } from 'hooks/useUiFlag';
 
 const DOCS_URL = 'https://docs.getunleash.io/integrate/mcp#remote-mcp-server';
 
@@ -42,6 +44,12 @@ const StyledDocsLink = styled('a')(({ theme }) => ({
     '&:hover': { textDecoration: 'underline' },
 }));
 
+const StyledCards = styled(Box)(({ theme }) => ({
+    display: 'flex',
+    flexDirection: 'column',
+    gap: theme.spacing(2),
+}));
+
 const Footer = styled('div')(({ theme }) => ({
     display: 'flex',
     justifyContent: 'flex-end',
@@ -52,6 +60,7 @@ const Footer = styled('div')(({ theme }) => ({
 
 export const RemoteMcpAdmin = () => {
     const { isEnterprise } = useUiConfig();
+    const allowedClientsEnabled = useUiFlag('mcpAdminAllowedClients');
 
     if (!isEnterprise()) {
         return <PremiumFeature feature='remote-mcp' page />;
@@ -60,7 +69,21 @@ export const RemoteMcpAdmin = () => {
     return (
         <div>
             <PermissionGuard permissions={[ADMIN]}>
-                <RemoteMcpPage />
+                <StyledCards>
+                    <RemoteMcpPage />
+                    {allowedClientsEnabled ? (
+                        <PageContent
+                            header={
+                                <PageHeader
+                                    heading='Apps allowed to connect'
+                                    variant='h2'
+                                />
+                            }
+                        >
+                            <RemoteMcpAllowedClients />
+                        </PageContent>
+                    ) : null}
+                </StyledCards>
             </PermissionGuard>
         </div>
     );

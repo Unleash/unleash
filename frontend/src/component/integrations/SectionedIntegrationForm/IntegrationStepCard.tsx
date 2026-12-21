@@ -11,6 +11,7 @@ import CheckIcon from '@mui/icons-material/Check';
 import { type ReactNode, useId, useRef } from 'react';
 import { Badge } from 'component/common/Badge/Badge';
 import { ScreenReaderOnly } from 'component/common/ScreenReaderOnly/ScreenReaderOnly';
+import { Truncator } from 'component/common/Truncator/Truncator';
 import { focusFirstInvalidField } from './focusFirstInvalidField.ts';
 import type { IntegrationSteps } from './useIntegrationSteps.ts';
 
@@ -48,6 +49,18 @@ const StyledCurrentBadge = styled(Badge)(({ theme }) => ({
     border: `1px solid ${theme.palette.primary.main}`,
 }));
 
+const StyledTitle = styled('span')({
+    flexShrink: 0,
+});
+
+const StyledSummary = styled('span')(({ theme }) => ({
+    marginLeft: 'auto',
+    minWidth: 0,
+    fontSize: theme.typography.body2.fontSize,
+    fontWeight: theme.typography.fontWeightRegular,
+    color: theme.palette.text.secondary,
+}));
+
 const StyledAccordionDetails = styled(AccordionDetails)(({ theme }) => ({
     borderTop: `1px solid ${theme.palette.divider}`,
     padding: theme.spacing(3, 3.5, 3, 6.5),
@@ -81,6 +94,7 @@ interface IIntegrationStepCardProps {
     stepId: string;
     title: string;
     steps: IntegrationSteps;
+    summary?: string;
     children: ReactNode;
 }
 
@@ -88,6 +102,7 @@ export const IntegrationStepCard = ({
     stepId,
     title,
     steps,
+    summary,
     children,
 }: IIntegrationStepCardProps) => {
     const header = useRef<HTMLDivElement>(null);
@@ -97,6 +112,7 @@ export const IntegrationStepCard = ({
     const isOpen = steps.openStepId === stepId;
     const isCompleted = steps.isStepCompleted(stepId);
     const position = `Step ${stepNumber} of ${steps.stepCount}`;
+    const closedSummary = isCompleted && !isOpen ? summary : undefined;
 
     const focusOpenedStep = (content: HTMLElement) => {
         if (content.contains(document.activeElement)) {
@@ -142,7 +158,14 @@ export const IntegrationStepCard = ({
                         isOpen={isOpen}
                     />
                 </span>
-                {title}
+                <StyledTitle>{title}</StyledTitle>
+                {closedSummary ? (
+                    <StyledSummary>
+                        <Truncator title={closedSummary} arrow>
+                            {closedSummary}
+                        </Truncator>
+                    </StyledSummary>
+                ) : null}
             </StyledAccordionSummary>
             <StyledAccordionDetails>{children}</StyledAccordionDetails>
         </StyledAccordion>

@@ -27,12 +27,14 @@ interface IIntegrationStepProps {
     section: IIntegrationSection;
     form: IntegrationFormState;
     steps: IntegrationSteps;
+    summary: string;
 }
 
 export const IntegrationStep = ({
     section,
     form,
     steps,
+    summary,
 }: IIntegrationStepProps) => {
     const fields = useRef<HTMLDivElement>(null);
 
@@ -62,6 +64,7 @@ export const IntegrationStep = ({
             stepId={section.id}
             title={section.title}
             steps={steps}
+            summary={summary}
         >
             <StyledFields ref={fields} onKeyDown={continueOnEnter}>
                 {section.fields.map((field) => (

@@ -4,7 +4,11 @@ import { useEnvironments } from 'hooks/api/getters/useEnvironments/useEnvironmen
 import useProjects from 'hooks/api/getters/useProjects/useProjects';
 import { IntegrationMultiSelector } from '../IntegrationFields/IntegrationMultiSelector/IntegrationMultiSelector.tsx';
 import { IntegrationParameterTextField } from '../IntegrationFields/IntegrationParameterTextField.tsx';
-import type { IntegrationField } from './integrationSections.ts';
+import {
+    ALL_ENVIRONMENTS_LABEL,
+    ALL_PROJECTS_LABEL,
+    type IntegrationField,
+} from './integrationSections.ts';
 import type { IntegrationFormState } from './useIntegrationForm.ts';
 
 interface IFieldProps {
@@ -54,7 +58,7 @@ const ProjectsField = ({ form }: IFieldProps) => {
             selectedItems={form.values.projects ?? []}
             onChange={form.setProjects}
             entityName='project'
-            allLabel='All projects'
+            allLabel={ALL_PROJECTS_LABEL}
             description='Select specific projects to only receive events from them.'
         />
     );
@@ -73,7 +77,7 @@ const EnvironmentsField = ({ form }: IFieldProps) => {
             selectedItems={form.values.environments ?? []}
             onChange={form.setEnvironments}
             entityName='environment'
-            allLabel='All environments'
+            allLabel={ALL_ENVIRONMENTS_LABEL}
             description='Select specific environments to only receive events from them. Global events that are not specific to an environment will still be received.'
         />
     );

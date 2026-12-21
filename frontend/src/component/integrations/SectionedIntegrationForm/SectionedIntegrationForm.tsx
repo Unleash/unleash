@@ -4,12 +4,14 @@ import type { AddonTypeSchema } from 'openapi';
 import FormTemplate, {
     type FormTemplateLayout,
 } from 'component/common/FormTemplate/FormTemplate';
+import useProjects from 'hooks/api/getters/useProjects/useProjects';
 import { IntegrationReview } from './IntegrationReview.tsx';
 import { IntegrationStep } from './IntegrationStep.tsx';
 import { IntegrationStepCard } from './IntegrationStepCard.tsx';
 import {
     type IIntegrationSection,
     REVIEW_STEP_ID,
+    summarizeSection,
 } from './integrationSections.ts';
 import type { IntegrationFormState } from './useIntegrationForm.ts';
 import type { IntegrationSteps } from './useIntegrationSteps.ts';
@@ -60,6 +62,22 @@ export const SectionedIntegrationForm = ({
     onSubmit,
     actions,
 }: ISectionedIntegrationFormProps) => {
+    const { projects } = useProjects();
+    const projectNames = new Map(projects.map(({ id, name }) => [id, name]));
+    const summarizedSections = sections.map((section) => ({
+        section,
+        summary: summarizeSection({
+            section,
+            values: form.values,
+            projectNames,
+        }),
+    }));
+    const reviewRows = summarizedSections.map(({ section, summary }) => ({
+        id: section.id,
+        title: section.title,
+        summary,
+    }));
+
     const submit: FormEventHandler<HTMLFormElement> = (event) => {
         event.preventDefault();
         onSubmit();
@@ -76,12 +94,13 @@ export const SectionedIntegrationForm = ({
         >
             <StyledTitle>{title}</StyledTitle>
             <StyledSteps ref={formRef} id={formId} onSubmit={submit} noValidate>
-                {sections.map((section) => (
+                {summarizedSections.map(({ section, summary }) => (
                     <IntegrationStep
                         key={section.id}
                         section={section}
                         form={form}
                         steps={steps}
+                        summary={summary}
                     />
                 ))}
                 <IntegrationStepCard
@@ -90,6 +109,8 @@ export const SectionedIntegrationForm = ({
                     steps={steps}
                 >
                     <IntegrationReview
+                        rows={reviewRows}
+                        onEdit={steps.openStep}
                         description={form.values.description ?? ''}
                         onDescriptionChange={form.setDescription}
                         isEnabled={form.values.enabled}

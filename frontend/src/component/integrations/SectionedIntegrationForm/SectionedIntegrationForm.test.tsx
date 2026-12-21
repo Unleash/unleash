@@ -107,6 +107,14 @@ const createIntegration = async () => {
     );
 };
 
+const reachReview = async () => {
+    await userEvent.type(await findField(/^Channel/), 'general');
+    await continueStep();
+    await pick(/Events/, 'feature-created');
+    await continueStep();
+    await findField(/^Description/);
+};
+
 test('should take the user to the missing required field instead of continuing', async () => {
     setupApi();
     renderNewIntegration(chatProvider());
@@ -271,4 +279,46 @@ test('should not offer a project picker inside a project, and save to the projec
     await createIntegration();
 
     await waitFor(() => expect(createdInProject.requests).toHaveLength(1));
+});
+
+test('should show what was chosen in each finished step, on its header and in the review', async () => {
+    setupApi();
+    renderNewIntegration(chatProvider());
+    await userEvent.type(await findField(/^Channel/), 'general');
+    await continueStep();
+    await pick(/Events/, 'feature-created');
+    await pick(/Projects/, 'Checkout');
+
+    await continueStep();
+
+    expect(stepHeader('Channels')).toHaveAccessibleName(/general$/);
+    expect(
+        (await screen.findAllByRole('definition')).map(
+            (row) => row.textContent,
+        ),
+    ).toEqual(['general', 'Edit', '1 event · Checkout', 'Edit']);
+});
+
+test('should open a step from its row in the review', async () => {
+    setupApi();
+    renderNewIntegration(chatProvider());
+    await reachReview();
+
+    await userEvent.click(
+        screen.getByRole('button', { name: 'Edit Channels' }),
+    );
+
+    expect(await findField(/^Channel/)).toBeVisible();
+});
+
+test('should show a summary only on finished steps that are closed', async () => {
+    setupApi();
+    renderNewIntegration(chatProvider());
+    await userEvent.type(await findField(/^Channel/), 'general');
+    await continueStep();
+
+    await userEvent.click(stepHeader('Channels'));
+
+    expect(stepHeader('Channels')).toHaveAccessibleName(/Channels$/);
+    expect(stepHeader('Events')).toHaveAccessibleName(/Events$/);
 });

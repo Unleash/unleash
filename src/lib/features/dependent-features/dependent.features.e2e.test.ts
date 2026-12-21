@@ -440,3 +440,12 @@ describe('cross-project feature-dependency mutations are rejected', () => {
         expect(await getRecordedEventTypesForDependencies()).toEqual([]);
     });
 });
+
+test('GET parent-variants cannot target a feature in another project', async () => {
+    const otherProject = randomId();
+    await createProject(otherProject);
+    const parent = randomId();
+    await app.createFeature(parent, otherProject);
+
+    await getPossibleParentVariants(parent, 404);
+});

@@ -263,7 +263,20 @@ export class DependentFeaturesService {
         );
     }
 
-    async getPossibleParentVariants(parentFeature: string): Promise<string[]> {
+    async getPossibleParentVariants(
+        parentFeature: string,
+        projectId: string,
+    ): Promise<string[]> {
+        const parentInProject =
+            await this.featuresReadModel.featureExistsInProject(
+                parentFeature,
+                projectId,
+            );
+        if (!parentInProject) {
+            throw new NotFoundError(
+                `Could not find feature with name ${parentFeature} in project ${projectId}`,
+            );
+        }
         return this.dependentFeaturesReadModel.getPossibleParentVariants(
             parentFeature,
         );

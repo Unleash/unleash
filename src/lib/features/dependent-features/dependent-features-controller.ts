@@ -303,11 +303,12 @@ export default class DependentFeaturesController extends Controller {
         req: IAuthRequest<ParentVariantsParams, any, any>,
         res: Response<ParentVariantOptionsSchema>,
     ): Promise<void> {
-        const { parent } = req.params;
+        const { projectId, parent } = req.params;
 
         const options =
             await this.dependentFeaturesService.getPossibleParentVariants(
                 parent,
+                projectId,
             );
 
         this.openApiService.respondWithValidation(

@@ -2,6 +2,7 @@ import { styled, Tooltip, Typography } from '@mui/material';
 import { TimeAgo } from 'component/common/TimeAgo/TimeAgo';
 import type { InstanceCredit } from 'interfaces/instance';
 import { formatDateYMDHM } from 'utils/formatDate';
+import { isActiveCampaign, sumActiveOfferCents } from 'utils/instanceCredits';
 import { formatCurrency } from '../BillingInvoices/BillingInvoice/formatCurrency.ts';
 
 const StyledOfferCard = styled('div')(({ theme }) => ({
@@ -34,19 +35,6 @@ const StyledEndedOffers = styled('div')(({ theme }) => ({
     marginTop: theme.spacing(1.5),
 }));
 
-const isActive = ({ campaign }: InstanceCredit) =>
-    campaign.offerStatus === 'active';
-
-export const filterUnredeemedCredits = (credits: InstanceCredit[]) =>
-    credits.filter(
-        ({ status }) => status === 'attached' || status === 'granted',
-    );
-
-export const sumActiveOfferCents = (credits: InstanceCredit[]) =>
-    credits
-        .filter(isActive)
-        .reduce((sum, { amountCents }) => sum + amountCents, 0);
-
 const formatCredit = (cents: number) => formatCurrency(cents / 100, 'USD');
 
 export const TrialUpsellOfferView = ({
@@ -56,8 +44,8 @@ export const TrialUpsellOfferView = ({
     credits: InstanceCredit[];
     locale: string;
 }) => {
-    const active = credits.filter(isActive);
-    const ended = credits.filter((credit) => !isActive(credit));
+    const active = credits.filter(isActiveCampaign);
+    const ended = credits.filter((credit) => !isActiveCampaign(credit));
 
     return (
         <>

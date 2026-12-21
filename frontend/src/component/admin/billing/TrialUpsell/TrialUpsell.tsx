@@ -18,8 +18,8 @@ import { useInstanceCredits } from 'hooks/api/getters/useInstanceCredits/useInst
 import {
     sumActiveOfferCents,
     filterUnredeemedCredits,
-    TrialUpsellOfferView,
-} from './TrialUpsellOffer.tsx';
+} from 'utils/instanceCredits';
+import { TrialUpsellOfferView } from './TrialUpsellOffer.tsx';
 import useLoading from 'hooks/useLoading';
 
 const StyledBillingInformation = styled('div')(({ theme }) => ({

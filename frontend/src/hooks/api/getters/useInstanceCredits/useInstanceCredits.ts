@@ -11,11 +11,11 @@ type InstanceCredits = { credits: InstanceCredit[] };
 
 const NO_CREDITS: InstanceCredits = { credits: [] };
 
-export const useInstanceCredits = () => {
+export const useInstanceCredits = (enabled = true) => {
     const { hasAccess } = useContext(AccessContext);
     const paygCredits = useUiFlag('paygCredits');
     const { data, error, isLoading } = useConditionalSWR<InstanceCredits>(
-        paygCredits && hasAccess(ADMIN),
+        enabled && paygCredits && hasAccess(ADMIN),
         NO_CREDITS,
         formatApiPath('api/instance/credits'),
         fetcher,

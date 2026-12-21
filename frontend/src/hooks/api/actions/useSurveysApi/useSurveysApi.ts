@@ -74,7 +74,7 @@ export const useSurveysApi = () => {
             }
             await createTagType({
                 name: SURVEY_TAG.type,
-                description: 'What a flag is used for',
+                description: 'Reserved for Unleash internal use',
             });
         }
     };

@@ -191,7 +191,7 @@ export const CreateSurvey = () => {
         if (result.tag === 'failed' || result.strategies === 'failed') {
             setToastData({
                 type: 'error',
-                text: 'Survey created, but some steps failed. Make sure the strategy is set up and the role:survey tag is applied.',
+                text: 'Survey created, but some steps failed. Make sure the strategy is set up and the survey tag is applied.',
                 persist: true,
             });
         } else {

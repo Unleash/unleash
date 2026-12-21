@@ -21,7 +21,7 @@ const setupApi = (features: object[] = defaultFeatures) => {
         200,
         {
             project: 'IS:alpha',
-            tag: 'INCLUDE:role:survey',
+            tag: 'INCLUDE:__internal__:survey',
             sortBy: 'name',
         },
     );

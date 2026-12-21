@@ -43,8 +43,8 @@ const setupApi = ({
     );
     testServerRoute(
         server,
-        '/api/admin/tag-types/role',
-        { name: 'role' },
+        '/api/admin/tag-types/__internal__',
+        { name: '__internal__' },
         'get',
         tagStatus,
     );
@@ -172,7 +172,7 @@ describe('CreateSurvey', () => {
 
         await screen.findByText('Flag page for default/survey-onboarding');
         await screen.findByText(
-            'Survey created, but some steps failed. Make sure the strategy is set up and the role:survey tag is applied.',
+            'Survey created, but some steps failed. Make sure the strategy is set up and the survey tag is applied.',
         );
     });
 

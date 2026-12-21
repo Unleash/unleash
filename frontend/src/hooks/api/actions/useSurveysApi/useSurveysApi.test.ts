@@ -21,7 +21,13 @@ const setupApi = ({
         {},
         'post',
     );
-    testServerRoute(server, '/api/admin/tag-types/role', {}, 'get', 404);
+    testServerRoute(
+        server,
+        '/api/admin/tag-types/__internal__',
+        {},
+        'get',
+        404,
+    );
     const createTagType = testServerRoute(
         server,
         '/api/admin/tag-types',
@@ -72,10 +78,15 @@ describe('useSurveysApi', () => {
         expect(api.createFlag.requests).toEqual([
             { name: 'survey-onboarding', type: 'experiment' },
         ]);
-        expect(api.createTagType.requests).toMatchObject([{ name: 'role' }]);
+        expect(api.createTagType.requests).toMatchObject([
+            {
+                name: '__internal__',
+                description: 'Reserved for Unleash internal use',
+            },
+        ]);
         expect(api.updateTags.requests).toEqual([
             {
-                addedTags: [{ type: 'role', value: 'survey' }],
+                addedTags: [{ type: '__internal__', value: 'survey' }],
                 removedTags: [],
             },
         ]);
@@ -111,10 +122,10 @@ describe('useSurveysApi', () => {
         }
     });
 
-    it('reuses an existing role tag type', async () => {
+    it('reuses an existing __internal__ tag type', async () => {
         const api = setupApi({});
-        testServerRoute(server, '/api/admin/tag-types/role', {
-            tagType: { name: 'role' },
+        testServerRoute(server, '/api/admin/tag-types/__internal__', {
+            tagType: { name: '__internal__' },
         });
 
         await createSurvey();
@@ -125,7 +136,13 @@ describe('useSurveysApi', () => {
 
     it('leaves the tag out when the tag type cannot be checked', async () => {
         const api = setupApi({});
-        testServerRoute(server, '/api/admin/tag-types/role', {}, 'get', 500);
+        testServerRoute(
+            server,
+            '/api/admin/tag-types/__internal__',
+            {},
+            'get',
+            500,
+        );
 
         const result = await createSurvey();
 

@@ -1,4 +1,4 @@
-import type { FormEventHandler, ReactNode } from 'react';
+import type { FormEventHandler, ReactNode, RefObject } from 'react';
 import { styled } from '@mui/material';
 import type { AddonTypeSchema } from 'openapi';
 import FormTemplate, {
@@ -33,6 +33,7 @@ const StyledActions = styled('div')(({ theme }) => ({
 
 interface ISectionedIntegrationFormProps {
     formId: string;
+    formRef: RefObject<HTMLFormElement | null>;
     provider: AddonTypeSchema;
     sections: IIntegrationSection[];
     form: IntegrationFormState;
@@ -47,6 +48,7 @@ interface ISectionedIntegrationFormProps {
 
 export const SectionedIntegrationForm = ({
     formId,
+    formRef,
     provider,
     sections,
     form,
@@ -73,7 +75,7 @@ export const SectionedIntegrationForm = ({
             footer={<StyledActions>{actions}</StyledActions>}
         >
             <StyledTitle>{title}</StyledTitle>
-            <StyledSteps id={formId} onSubmit={submit} noValidate>
+            <StyledSteps ref={formRef} id={formId} onSubmit={submit} noValidate>
                 {sections.map((section) => (
                     <IntegrationStep
                         key={section.id}

@@ -86,10 +86,13 @@ const findField = (name: RegExp) => screen.findByRole('textbox', { name });
 
 const findPicker = (name: RegExp) => screen.findByRole('combobox', { name });
 
-const stepHeader = (name: string) => screen.getByRole('button', { name });
+const stepHeader = (name: string) =>
+    screen.getByRole('button', { name: new RegExp(`^Step .*${name}`) });
 
-const openStep = async (name: string) => {
-    await userEvent.click(stepHeader(name));
+const continueStep = async () => {
+    await userEvent.click(
+        await screen.findByRole('button', { name: 'Continue' }),
+    );
 };
 
 const pick = async (picker: RegExp, option: string) => {
@@ -104,44 +107,73 @@ const createIntegration = async () => {
     );
 };
 
-test('should open the step with a missing required value instead of creating the integration', async () => {
-    const { created } = setupApi();
+test('should take the user to the missing required field instead of continuing', async () => {
+    setupApi();
     renderNewIntegration(chatProvider());
-    await findField(/^Channel/);
-    await openStep('Events');
-    await pick(/Events/, 'feature-created');
 
-    await createIntegration();
+    await continueStep();
 
-    await waitFor(() =>
-        expect(stepHeader('Channels')).toHaveAttribute('aria-expanded', 'true'),
-    );
-    expect(await findField(/^Channel/)).toHaveAccessibleDescription(
-        /Channel is required\./,
-    );
-    expect(created.requests).toHaveLength(0);
+    const channel = screen.getByRole('textbox', { name: /^Channel/ });
+    expect(channel).toHaveAccessibleDescription(/Channel is required\./);
+    await waitFor(() => expect(channel).toHaveFocus());
+    expect(stepHeader('Events')).toBeDisabled();
 });
 
-test('should open the events step instead of creating the integration when no event is chosen', async () => {
-    const { created } = setupApi();
+test('should keep the user on the events step when no event is chosen', async () => {
+    setupApi();
     renderNewIntegration(chatProvider());
     await userEvent.type(await findField(/^Channel/), 'general');
+    await continueStep();
 
-    await createIntegration();
+    await continueStep();
 
     expect(await findPicker(/Events/)).toHaveAccessibleDescription(
         /You must listen to at least one event\./,
     );
-    expect(created.requests).toHaveLength(0);
+    expect(stepHeader('Review and create')).toBeDisabled();
 });
 
-test('should create the integration with the choices made in the steps', async () => {
+test('should continue to the next step when Enter is pressed in a field', async () => {
+    setupApi();
+    renderNewIntegration(chatProvider());
+
+    await userEvent.type(await findField(/^Channel/), 'general{Enter}');
+
+    expect(await findPicker(/Events/)).toBeVisible();
+});
+
+test('should move focus to the step that opens', async () => {
+    setupApi();
+    renderNewIntegration(chatProvider());
+    await userEvent.type(await findField(/^Channel/), 'general');
+
+    await continueStep();
+
+    await waitFor(() => expect(stepHeader('Events')).toHaveFocus());
+});
+
+test('should return to the review when continuing from a step reopened after it', async () => {
+    setupApi();
+    renderNewIntegration(chatProvider());
+    await userEvent.type(await findField(/^Channel/), 'general');
+    await continueStep();
+    await pick(/Events/, 'feature-created');
+    await continueStep();
+    await findField(/^Description/);
+    await userEvent.click(stepHeader('Channels'));
+
+    await continueStep();
+
+    expect(await findField(/^Description/)).toBeVisible();
+});
+
+test('should create the integration from the review with the choices made in the steps', async () => {
     const { created } = setupApi();
     renderNewIntegration(chatProvider());
     await userEvent.type(await findField(/^Channel/), 'general');
-    await openStep('Events');
+    await continueStep();
     await pick(/Events/, 'feature-created');
-    await openStep('Review and create');
+    await continueStep();
     await userEvent.type(
         await findField(/^Description/),
         'For the checkout team',
@@ -165,14 +197,36 @@ test('should create the integration with the choices made in the steps', async (
     );
 });
 
+test('should open the step with a missing required value instead of creating the integration', async () => {
+    const { created } = setupApi();
+    renderNewIntegration(chatProvider());
+    await userEvent.type(await findField(/^Channel/), 'general');
+    await continueStep();
+    await pick(/Events/, 'feature-created');
+    await continueStep();
+    await findField(/^Description/);
+    await userEvent.click(stepHeader('Channels'));
+    await userEvent.clear(await findField(/^Channel/));
+    await userEvent.click(stepHeader('Review and create'));
+    await findField(/^Description/);
+
+    await createIntegration();
+
+    const channel = await findField(/^Channel/);
+    expect(channel).toHaveAccessibleDescription(/Channel is required\./);
+    await waitFor(() => expect(channel).toHaveFocus());
+    expect(created.requests).toHaveLength(0);
+});
+
 test('should send no projects when All projects is chosen after a project', async () => {
     const { created } = setupApi();
     renderNewIntegration(chatProvider());
     await userEvent.type(await findField(/^Channel/), 'general');
-    await openStep('Events');
+    await continueStep();
     await pick(/Events/, 'feature-created');
     await pick(/Projects/, 'Checkout');
     await pick(/Projects/, 'All projects');
+    await continueStep();
 
     await createIntegration();
 
@@ -187,8 +241,9 @@ test('should leave an emptied field out of the request', async () => {
     await userEvent.type(await findField(/^Channel/), 'general');
     await userEvent.type(await findField(/^Topic/), 'releases');
     await userEvent.clear(await findField(/^Topic/));
-    await openStep('Events');
+    await continueStep();
     await pick(/Events/, 'feature-created');
+    await continueStep();
 
     await createIntegration();
 
@@ -205,13 +260,14 @@ test('should not offer a project picker inside a project, and save to the projec
         path: '/projects/:projectId/*',
     });
     await userEvent.type(await findField(/^Channel/), 'general');
-    await openStep('Events');
+    await continueStep();
 
     expect(await findPicker(/Events/)).toBeVisible();
     expect(
         screen.queryByRole('combobox', { name: /Projects/ }),
     ).not.toBeInTheDocument();
     await pick(/Events/, 'feature-created');
+    await continueStep();
     await createIntegration();
 
     await waitFor(() => expect(createdInProject.requests).toHaveLength(1));

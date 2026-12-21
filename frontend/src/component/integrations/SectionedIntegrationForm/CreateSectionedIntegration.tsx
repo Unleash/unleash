@@ -1,4 +1,5 @@
-import { useId } from 'react';
+import { useId, useRef } from 'react';
+import { flushSync } from 'react-dom';
 import { Button } from '@mui/material';
 import { useNavigate } from 'react-router';
 import type { AddonSchema, AddonTypeSchema } from 'openapi';
@@ -16,6 +17,7 @@ import {
     formatIntegrationApiPath,
     formatIntegrationListPath,
 } from '../integrationPaths.ts';
+import { focusFirstInvalidField } from './focusFirstInvalidField.ts';
 import { visibleSections } from './integrationSections.ts';
 import { SectionedIntegrationForm } from './SectionedIntegrationForm.tsx';
 import { useIntegrationForm } from './useIntegrationForm.ts';
@@ -40,14 +42,21 @@ export const CreateSectionedIntegration = ({
     const { createAddon, loading: isSaving } = useAddonsApi();
     const { setToastData, setToastApiError } = useToast();
     const formId = useId();
+    const formElement = useRef<HTMLFormElement>(null);
     const form = useIntegrationForm(addon);
     const sections = visibleSections(provider, projectId);
-    const steps = useIntegrationSteps(sections[0].id);
+    const steps = useIntegrationSteps(sections);
 
     const createIntegration = async () => {
-        const invalidSection = form.validate(sections);
+        const invalidSection = flushSync(() => {
+            const section = form.validate(sections);
+            if (section) {
+                steps.openStep(section.id);
+            }
+            return section;
+        });
         if (invalidSection) {
-            steps.openStep(invalidSection.id);
+            focusFirstInvalidField(formElement.current);
             return;
         }
 
@@ -70,6 +79,7 @@ export const CreateSectionedIntegration = ({
     return (
         <SectionedIntegrationForm
             formId={formId}
+            formRef={formElement}
             provider={provider}
             sections={sections}
             form={form}

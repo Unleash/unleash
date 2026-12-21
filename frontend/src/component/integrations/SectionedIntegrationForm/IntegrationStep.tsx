@@ -1,4 +1,7 @@
-import { formHelperTextClasses, styled } from '@mui/material';
+import { type KeyboardEvent, useRef } from 'react';
+import { flushSync } from 'react-dom';
+import { Button, formHelperTextClasses, styled } from '@mui/material';
+import { focusFirstInvalidField } from './focusFirstInvalidField.ts';
 import { IntegrationFormField } from './IntegrationFormField.tsx';
 import { IntegrationStepCard } from './IntegrationStepCard.tsx';
 import { fieldName, type IIntegrationSection } from './integrationSections.ts';
@@ -14,6 +17,12 @@ const StyledFields = styled('div')(({ theme }) => ({
     },
 }));
 
+const StyledActions = styled('div')(({ theme }) => ({
+    display: 'flex',
+    justifyContent: 'flex-end',
+    gap: theme.spacing(2),
+}));
+
 interface IIntegrationStepProps {
     section: IIntegrationSection;
     form: IntegrationFormState;
@@ -24,20 +33,62 @@ export const IntegrationStep = ({
     section,
     form,
     steps,
-}: IIntegrationStepProps) => (
-    <IntegrationStepCard
-        stepId={section.id}
-        title={section.title}
-        steps={steps}
-    >
-        <StyledFields>
-            {section.fields.map((field) => (
-                <IntegrationFormField
-                    key={fieldName(field)}
-                    field={field}
-                    form={form}
-                />
-            ))}
-        </StyledFields>
-    </IntegrationStepCard>
-);
+}: IIntegrationStepProps) => {
+    const fields = useRef<HTMLDivElement>(null);
+
+    const continueStep = () => {
+        const invalidSection = flushSync(() => form.validate([section]));
+        if (invalidSection) {
+            focusFirstInvalidField(fields.current);
+        } else {
+            steps.continueFrom(section.id);
+        }
+    };
+
+    const continueOnEnter = (event: KeyboardEvent<HTMLDivElement>) => {
+        if (
+            event.key !== 'Enter' ||
+            event.defaultPrevented ||
+            !(event.target instanceof HTMLInputElement)
+        ) {
+            return;
+        }
+        event.preventDefault();
+        continueStep();
+    };
+
+    return (
+        <IntegrationStepCard
+            stepId={section.id}
+            title={section.title}
+            steps={steps}
+        >
+            <StyledFields ref={fields} onKeyDown={continueOnEnter}>
+                {section.fields.map((field) => (
+                    <IntegrationFormField
+                        key={fieldName(field)}
+                        field={field}
+                        form={form}
+                    />
+                ))}
+                <StyledActions>
+                    {steps.canGoBackFrom(section.id) ? (
+                        <Button
+                            type='button'
+                            onClick={() => steps.goBackFrom(section.id)}
+                        >
+                            Back
+                        </Button>
+                    ) : null}
+                    <Button
+                        type='button'
+                        variant='contained'
+                        onClick={continueStep}
+                    >
+                        Continue
+                    </Button>
+                </StyledActions>
+            </StyledFields>
+        </IntegrationStepCard>
+    );
+};

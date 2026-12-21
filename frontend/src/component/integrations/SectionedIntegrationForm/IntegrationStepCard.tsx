@@ -2,10 +2,16 @@ import {
     Accordion,
     AccordionDetails,
     AccordionSummary,
+    accordionClasses,
+    accordionSummaryClasses,
     styled,
 } from '@mui/material';
 import ExpandMoreIcon from '@mui/icons-material/ExpandMore';
-import { type ReactNode, useId } from 'react';
+import CheckIcon from '@mui/icons-material/Check';
+import { type ReactNode, useId, useRef } from 'react';
+import { Badge } from 'component/common/Badge/Badge';
+import { ScreenReaderOnly } from 'component/common/ScreenReaderOnly/ScreenReaderOnly';
+import { focusFirstInvalidField } from './focusFirstInvalidField.ts';
 import type { IntegrationSteps } from './useIntegrationSteps.ts';
 
 const StyledAccordion = styled(Accordion)(({ theme }) => ({
@@ -15,16 +21,61 @@ const StyledAccordion = styled(Accordion)(({ theme }) => ({
     '&:before': {
         display: 'none',
     },
+    [`&.${accordionClasses.disabled}`]: {
+        backgroundColor: theme.palette.background.paper,
+    },
 }));
 
 const StyledAccordionSummary = styled(AccordionSummary)(({ theme }) => ({
     fontWeight: theme.typography.fontWeightBold,
+    [`&.${accordionSummaryClasses.disabled}`]: {
+        opacity: 1,
+        [`& .${accordionSummaryClasses.expandIconWrapper}`]: {
+            opacity: 0.5,
+        },
+    },
+}));
+
+const StyledCompletedBadge = styled(Badge)(({ theme }) => ({
+    backgroundColor: theme.palette.success.main,
+    color: theme.palette.success.contrastText,
+    border: `1px solid ${theme.palette.success.main}`,
+}));
+
+const StyledCurrentBadge = styled(Badge)(({ theme }) => ({
+    backgroundColor: theme.palette.primary.main,
+    color: theme.palette.primary.contrastText,
+    border: `1px solid ${theme.palette.primary.main}`,
 }));
 
 const StyledAccordionDetails = styled(AccordionDetails)(({ theme }) => ({
     borderTop: `1px solid ${theme.palette.divider}`,
-    padding: theme.spacing(3, 3.5, 3, 2),
+    padding: theme.spacing(3, 3.5, 3, 6.5),
 }));
+
+interface IStepBadgeProps {
+    stepNumber: number;
+    isCompleted: boolean;
+    isOpen: boolean;
+}
+
+const StepBadge = ({ stepNumber, isCompleted, isOpen }: IStepBadgeProps) => {
+    if (isCompleted) {
+        return (
+            <StyledCompletedBadge round>
+                <CheckIcon fontSize='small' />
+            </StyledCompletedBadge>
+        );
+    }
+    if (isOpen) {
+        return <StyledCurrentBadge round>{stepNumber}</StyledCurrentBadge>;
+    }
+    return (
+        <Badge color='neutral' round>
+            {stepNumber}
+        </Badge>
+    );
+};
 
 interface IIntegrationStepCardProps {
     stepId: string;
@@ -39,21 +90,58 @@ export const IntegrationStepCard = ({
     steps,
     children,
 }: IIntegrationStepCardProps) => {
+    const header = useRef<HTMLDivElement>(null);
     const headerId = useId();
     const contentId = useId();
+    const stepNumber = steps.stepNumber(stepId);
+    const isOpen = steps.openStepId === stepId;
+    const isCompleted = steps.isStepCompleted(stepId);
+    const position = `Step ${stepNumber} of ${steps.stepCount}`;
+
+    const focusOpenedStep = (content: HTMLElement) => {
+        if (content.contains(document.activeElement)) {
+            return;
+        }
+        if (!focusFirstInvalidField(content)) {
+            header.current?.focus();
+        }
+    };
 
     return (
         <StyledAccordion
             square
-            expanded={steps.openStepId === stepId}
+            expanded={isOpen}
+            disabled={steps.isStepLocked(stepId)}
             onChange={() => steps.toggleStep(stepId)}
-            slotProps={{ heading: { component: 'h2' } }}
+            slotProps={{
+                heading: { component: 'h2' },
+                transition: { onEntered: focusOpenedStep },
+            }}
         >
             <StyledAccordionSummary
                 expandIcon={<ExpandMoreIcon />}
+                ref={header}
                 id={headerId}
                 aria-controls={contentId}
+                slotProps={{
+                    content: {
+                        sx: (theme) => ({
+                            alignItems: 'center',
+                            gap: theme.spacing(1.5),
+                        }),
+                    },
+                }}
             >
+                <ScreenReaderOnly as='span'>
+                    {isCompleted ? `${position}, completed` : position}
+                </ScreenReaderOnly>
+                <span aria-hidden>
+                    <StepBadge
+                        stepNumber={stepNumber}
+                        isCompleted={isCompleted}
+                        isOpen={isOpen}
+                    />
+                </span>
                 {title}
             </StyledAccordionSummary>
             <StyledAccordionDetails>{children}</StyledAccordionDetails>

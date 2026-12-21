@@ -569,8 +569,8 @@ importers:
   frontend:
     dependencies:
       '@fern-api/search-widget':
-        specifier: 0.6.0
-        version: 0.6.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
+        specifier: 0.6.1
+        version: 0.6.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)
       chartjs-plugin-datalabels:
         specifier: ^2.2.0
         version: 2.2.0(chart.js@4.5.1)
@@ -1399,8 +1399,8 @@ packages:
     peerDependencies:
       vitest: ^4.1.0 || ^5.0.0
 
-  '@fern-api/search-widget@0.6.0':
-    resolution: {integrity: sha512-J+YWHu7gik4+/YyfuR3XIsuG67GSqSuqSkEaBtgXeFM0W1lQ3ZzEcVG4Xi6cPJ0qJo3HjH05S/a+0Aecz80ArA==}
+  '@fern-api/search-widget@0.6.1':
+    resolution: {integrity: sha512-Rl4VHFzwQlIu+aKzFn/8T+V5mPR99ziTqBqrKRiVWPUtaozu9UGV8c3TwwDD/rgOkW3yiqgd3bAVNQQvAkSIEg==}
     peerDependencies:
       react: ^19.0.0
       react-dom: ^19.0.0
@@ -6997,7 +6997,7 @@ snapshots:
       - '@vitest/ui'
       - jsdom
 
-  '@fern-api/search-widget@0.6.0(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
+  '@fern-api/search-widget@0.6.1(react-dom@19.2.8(react@19.2.8))(react@19.2.8)':
     dependencies:
       es-toolkit: 1.49.0
       react: 19.2.8

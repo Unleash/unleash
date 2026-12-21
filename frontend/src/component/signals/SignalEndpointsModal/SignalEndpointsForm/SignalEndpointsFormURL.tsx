@@ -1,8 +1,6 @@
-import { IconButton, Tooltip, styled } from '@mui/material';
-import CopyIcon from '@mui/icons-material/FileCopy';
-import copy from 'copy-to-clipboard';
+import { styled } from '@mui/material';
+import { CopyButton } from 'component/common/CopyButton/CopyButton';
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
-import useToast from 'hooks/useToast';
 
 const StyledSignalEndpointUrlSection = styled('div')(({ theme }) => ({
     display: 'flex',
@@ -39,17 +37,8 @@ export const SignalEndpointsFormURL = ({
     name,
 }: ISignalEndpointsFormURLProps) => {
     const { uiConfig } = useUiConfig();
-    const { setToastData } = useToast();
 
     const url = `${uiConfig.unleashUrl}/api/signal-endpoint/${name}`;
-
-    const onCopyToClipboard = () => {
-        copy(url);
-        setToastData({
-            type: 'success',
-            text: 'Copied to clipboard',
-        });
-    };
 
     return (
         <StyledSignalEndpointUrlSection>
@@ -58,11 +47,7 @@ export const SignalEndpointsFormURL = ({
             </StyledSignalEndpointUrlSectionDescription>
             <StyledSignalEndpointUrl>
                 {url}
-                <Tooltip title='Copy URL' arrow>
-                    <IconButton onClick={onCopyToClipboard} size='large'>
-                        <CopyIcon />
-                    </IconButton>
-                </Tooltip>
+                <CopyButton value={url} title='Copy URL' />
             </StyledSignalEndpointUrl>
         </StyledSignalEndpointUrlSection>
     );

@@ -1,8 +1,6 @@
 import { type FC, type ComponentProps, useRef, useEffect } from 'react';
-import copy from 'copy-to-clipboard';
-import useToast from 'hooks/useToast';
-import { IconButton, styled, Tooltip } from '@mui/material';
-import CopyIcon from '@mui/icons-material/FileCopy';
+import { styled } from '@mui/material';
+import { CopyButton } from 'component/common/CopyButton/CopyButton';
 import type { SdkName } from './sharedTypes.ts';
 import android from './snippets/android.md?raw';
 import go from './snippets/go.md?raw';
@@ -157,7 +155,7 @@ const StyledCodeBlock = styled('pre')(({ theme }) => ({
     '.hljs-strong': { fontWeight: 'bold' },
 }));
 
-const CopyToClipboard = styled(Tooltip)(({ theme }) => ({
+const CopyButtonContainer = styled('span')(({ theme }) => ({
     position: 'absolute',
     top: theme.spacing(1),
     right: theme.spacing(1),
@@ -179,16 +177,6 @@ const CopyBlock: FC<{ title: string; code: string; language: string }> = ({
     code,
     language,
 }) => {
-    const { setToastData } = useToast();
-
-    const onCopyToClipboard = (data: string) => () => {
-        copy(data);
-        setToastData({
-            type: 'success',
-            text: 'Copied to clipboard',
-        });
-    };
-
     const highlightedHtml = highlight(code, language);
 
     return (
@@ -198,11 +186,9 @@ const CopyBlock: FC<{ title: string; code: string; language: string }> = ({
             ) : (
                 <code>{code}</code>
             )}
-            <CopyToClipboard title={title} arrow>
-                <IconButton onClick={onCopyToClipboard(code)} size='small'>
-                    <CopyIcon />
-                </IconButton>
-            </CopyToClipboard>
+            <CopyButtonContainer>
+                <CopyButton value={code} title={title} />
+            </CopyButtonContainer>
         </StyledCodeBlock>
     );
 };

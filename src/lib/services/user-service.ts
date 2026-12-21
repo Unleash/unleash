@@ -203,7 +203,7 @@ export class UserService {
             // create default admin user
             try {
                 this.logger.info(
-                    `Creating default admin user, with username '${username}' and password '${password}'`,
+                    `Creating default admin user, with username '${username}' and password (hidden)`,
                 );
                 const user = await this.store.insert({
                     username,

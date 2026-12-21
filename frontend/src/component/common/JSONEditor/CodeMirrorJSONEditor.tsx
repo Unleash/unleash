@@ -10,14 +10,12 @@ import {
     useMemo,
     useState,
 } from 'react';
-import { type EditorStyle, editorHeight } from './editorStyle.ts';
+import { contentToText } from './contentToText.ts';
+import { type EditorStyle, editorFrame } from './editorStyle.ts';
 import { JSONEditorContext } from './JSONEditorContext.ts';
-import type { JSONContent, JSONEditorProps } from './types.ts';
+import type { JSONEditorProps } from './types.ts';
 
 const fillOverrides = (theme: Theme) => ({
-    height: '100%',
-    border: 0,
-    backgroundColor: 'transparent',
     '&:hover, &:focus-within': {
         borderColor: 'transparent',
         boxShadow: 'none',
@@ -36,14 +34,10 @@ const StyledEditorWrapper = styled(Box, {
     shouldForwardProp: (prop) => prop !== 'editorStyle' && prop !== 'hasError',
 })<{ editorStyle: EditorStyle; hasError: boolean }>(
     ({ theme, editorStyle, hasError }) => ({
-        border: `1px solid ${
-            hasError ? theme.palette.error.main : theme.palette.divider
-        }`,
-        borderRadius: theme.shape.borderRadiusMedium,
+        ...editorFrame(theme, editorStyle),
+        ...(hasError && { borderColor: theme.palette.error.main }),
         overflow: 'hidden',
         position: 'relative',
-        backgroundColor: theme.palette.background.paper,
-        ...editorHeight(theme, editorStyle),
         '&:hover': {
             borderColor: theme.palette.action.disabled,
         },
@@ -128,7 +122,6 @@ const StyledEditorWrapper = styled(Box, {
         },
         ...(editorStyle === 'embedded' &&
             !hasError && {
-                borderColor: 'transparent',
                 '&:hover': {
                     borderColor: 'transparent',
                 },
@@ -178,14 +171,6 @@ const StyledEditorContainer = styled('div', {
         flexDirection: 'column',
     }),
 }));
-
-const contentToText = (content: JSONContent): string => {
-    if ('text' in content) {
-        return content.text;
-    }
-
-    return JSON.stringify(content.json, undefined, 2) ?? '';
-};
 
 const getJsonValidationError = (value: string): string | undefined => {
     if (value.trim() === '') {

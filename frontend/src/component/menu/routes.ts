@@ -10,6 +10,7 @@ import ResetPassword from 'component/user/ResetPassword/ResetPassword';
 import ResetPasswordSuccess from 'component/user/ResetPassword/ResetPasswordSuccess';
 import ForgottenPassword from 'component/user/ForgottenPassword/ForgottenPassword';
 import SignedOut from 'component/user/SignedOut/SignedOut';
+import { McpConsent } from 'component/user/McpConsent/McpConsent';
 import { ProjectList } from 'component/project/ProjectList/ProjectList';
 import { ArchiveProjectList } from 'component/project/ProjectList/ArchiveProjectList';
 import CreateEnvironment from 'component/environments/CreateEnvironment/CreateEnvironment';
@@ -609,6 +610,16 @@ export const routes: IRoute[] = [
         type: 'unprotected',
         menu: {},
         isStandalone: true,
+    },
+    {
+        path: '/mcp/consent',
+        title: 'Connect an app',
+        hidden: true,
+        component: McpConsent,
+        type: 'protected',
+        menu: {},
+        isStandalone: true,
+        enterprise: true,
     },
     {
         path: '/_stories',

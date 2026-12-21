@@ -138,7 +138,6 @@ const StyledEditorWrapper = styled(Box, {
                     borderColor: 'transparent',
                 },
             }),
-        ...(editorStyle === 'sidePanel' && fillOverrides(theme)),
         ...(editorStyle === 'fill' && {
             ...fillOverrides(theme),
             minHeight: 0,
@@ -162,14 +161,6 @@ const StyledActions = styled('div')(({ theme }) => ({
     zIndex: 1,
     display: 'flex',
     gap: theme.spacing(1),
-}));
-
-const StyledStatusBar = styled('div')(({ theme }) => ({
-    padding: theme.spacing(0.5, 1),
-    borderTop: `1px solid ${theme.palette.divider}`,
-    backgroundColor: theme.palette.background.alternative,
-    color: theme.palette.text.secondary,
-    fontSize: theme.fontSizes.smallBody,
 }));
 
 const StyledEditorContainer = styled('div', {
@@ -212,7 +203,6 @@ const CodeMirrorJSONEditor: FC<JSONEditorProps> = ({
     placeholder,
     validationError: validationErrorProp,
     readOnly = false,
-    statusBar = false,
     editorStyle = 'default',
     actions,
     slotProps,
@@ -299,7 +289,6 @@ const CodeMirrorJSONEditor: FC<JSONEditorProps> = ({
                         highlightActiveLineGutter: false,
                     }}
                 />
-                {statusBar ? <StyledStatusBar>JSON</StyledStatusBar> : null}
             </StyledEditorWrapper>
             <div role='status'>
                 {validationErrorProp ? (

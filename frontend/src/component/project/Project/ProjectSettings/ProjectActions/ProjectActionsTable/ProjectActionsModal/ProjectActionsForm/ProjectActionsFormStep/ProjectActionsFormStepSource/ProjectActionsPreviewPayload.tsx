@@ -77,8 +77,7 @@ export const ProjectActionsPreviewPayload = ({
                 <JSONEditor
                     content={{ json: payload }}
                     readOnly
-                    statusBar={false}
-                    editorStyle='sidePanel'
+                    editorStyle='fill'
                 />
             </StyledAccordionDetails>
         </StyledAccordion>

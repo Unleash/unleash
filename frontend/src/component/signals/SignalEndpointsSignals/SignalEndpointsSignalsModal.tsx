@@ -135,8 +135,7 @@ export const SignalEndpointsSignalsModal = ({
                             <JSONEditor
                                 content={{ json: event.payload }}
                                 readOnly
-                                statusBar={false}
-                                editorStyle='sidePanel'
+                                editorStyle='fill'
                             />
                         )}
                         listEnd={

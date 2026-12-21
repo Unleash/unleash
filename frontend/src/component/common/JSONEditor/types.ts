@@ -20,7 +20,6 @@ export type JSONEditorProps = EditorLabel & {
     placeholder?: string;
     validationError?: string;
     readOnly?: boolean;
-    statusBar?: boolean;
     editorStyle?: EditorStyle;
     actions?: ReactNode;
     slotProps?: {

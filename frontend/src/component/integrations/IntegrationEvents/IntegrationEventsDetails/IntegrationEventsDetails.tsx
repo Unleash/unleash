@@ -52,15 +52,13 @@ export const IntegrationEventsDetails = ({
                 <JSONEditor
                     content={{ json: event }}
                     readOnly
-                    statusBar={false}
-                    editorStyle='sidePanel'
+                    editorStyle='fill'
                 />
             </IntegrationEventsDetailsAccordion>
             <JSONEditor
                 content={{ json: details }}
                 readOnly
-                statusBar={false}
-                editorStyle='sidePanel'
+                editorStyle='fill'
             />
         </StyledDetails>
     );

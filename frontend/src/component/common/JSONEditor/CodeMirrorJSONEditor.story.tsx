@@ -30,15 +30,6 @@ export const Default: Story = () => (
     <Controlled initial={JSON.stringify(sampleJson, undefined, 2)} />
 );
 
-const ControlledWithStatusBar = () => {
-    const [text, setText] = useState(JSON.stringify(sampleJson, undefined, 2));
-    return (
-        <CodeMirrorJSONEditor content={{ text }} onChange={setText} statusBar />
-    );
-};
-
-export const WithStatusBar: Story = () => <ControlledWithStatusBar />;
-
 const ControlledWithCustomActions = () => {
     const [text, setText] = useState(JSON.stringify(sampleJson, undefined, 2));
     return (

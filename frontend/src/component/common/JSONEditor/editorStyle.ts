@@ -1,14 +1,14 @@
 import type { Theme } from '@mui/material';
 
-export type EditorStyle = 'default' | 'embedded' | 'sidePanel' | 'fill';
+export type EditorStyle = 'default' | 'embedded' | 'fill';
 
 export const editorHeight = (theme: Theme, editorStyle: EditorStyle) =>
-    editorStyle === 'sidePanel' || editorStyle === 'fill'
+    editorStyle === 'fill'
         ? { height: '100%' }
         : { minHeight: theme.spacing(8) };
 
 export const editorFrame = (theme: Theme, editorStyle: EditorStyle) =>
-    editorStyle === 'sidePanel' || editorStyle === 'fill'
+    editorStyle === 'fill'
         ? {
               ...editorHeight(theme, editorStyle),
               border: 0,

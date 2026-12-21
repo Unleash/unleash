@@ -16,6 +16,6 @@ export const Default: Story = () => (
     <ReadOnlyJSON content={{ json: sampleJson }} />
 );
 
-export const SidePanel: Story = () => (
-    <ReadOnlyJSON content={{ json: sampleJson }} editorStyle='sidePanel' />
+export const Fill: Story = () => (
+    <ReadOnlyJSON content={{ json: sampleJson }} editorStyle='fill' />
 );

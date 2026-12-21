@@ -64,8 +64,7 @@ export const ProjectActionsEventsDetailsSourceSignalEndpoint = ({
                 <JSONEditor
                     content={{ json: signal.payload }}
                     readOnly
-                    statusBar={false}
-                    editorStyle='sidePanel'
+                    editorStyle='fill'
                 />
             </AccordionDetails>
         </StyledAccordion>

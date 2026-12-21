@@ -12,11 +12,11 @@ import { useContext, type ReactNode } from 'react';
 import AccessContext from 'contexts/AccessContext';
 import { ADMIN } from 'component/providers/AccessProvider/permissions';
 import {
-    trialHasExpired,
-    trialExpiresSoon,
+    formatTrialTimeLeft,
     isTrialInstance,
+    trialExpiresSoon,
+    trialHasExpired,
 } from 'utils/instanceTrial';
-import { formatDistanceToNowStrict, parseISO } from 'date-fns';
 import useUiConfig from '../../../hooks/api/getters/useUiConfig/useUiConfig.ts';
 import { useInstanceCredits } from 'hooks/api/getters/useInstanceCredits/useInstanceCredits';
 import {
@@ -150,9 +150,8 @@ const StatusBarExpired = (props: IInstanceStatusBarProps) => (
 );
 
 const StatusBarExpiresSoon = (props: IInstanceStatusBarProps) => {
-    const timeRemaining = formatDistanceToNowStrict(
-        parseISO(props.instanceStatus.trialExpiry!),
-        { roundingMethod: 'floor' },
+    const timeRemaining = formatTrialTimeLeft(
+        props.instanceStatus.trialExpiry!,
     );
 
     return (

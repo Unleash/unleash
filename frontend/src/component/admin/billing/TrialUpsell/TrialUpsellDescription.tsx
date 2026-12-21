@@ -1,5 +1,4 @@
-import { Link, Typography } from '@mui/material';
-import OpenInNewIcon from '@mui/icons-material/OpenInNew';
+import { Typography } from '@mui/material';
 import { useInstanceStatus } from 'hooks/api/getters/useInstanceStatus/useInstanceStatus';
 import { trialHasExpired } from 'utils/instanceTrial';
 import { parseISO } from 'date-fns';
@@ -26,24 +25,7 @@ export const TrialUpsellDescription = () => {
 
     const descriptionText = trialExpired
         ? 'Your free trial has expired and your account is scheduled for deletion. Upgrade to preserve your projects and feature flags.'
-        : `Your trial expires ${expiryText}. Upgrade now to get uninterrupted usage of Unleash.`;
+        : `Your trial expires ${expiryText}. Upgrade now to keep your projects, flags and Enterprise features.`;
 
-    return (
-        <Typography variant='body2'>
-            {descriptionText}{' '}
-            <Link
-                href='https://www.getunleash.io/pricing'
-                target='_blank'
-                rel='noreferrer'
-                sx={{
-                    display: 'inline-flex',
-                    alignItems: 'center',
-                    gap: 0.5,
-                }}
-            >
-                View full pricing
-                <OpenInNewIcon fontSize='inherit' />
-            </Link>
-        </Typography>
-    );
+    return <Typography variant='body2'>{descriptionText}</Typography>;
 };

@@ -1,4 +1,9 @@
-import { parseISO, isPast, differenceInDays } from 'date-fns';
+import {
+    differenceInDays,
+    formatDistanceToNowStrict,
+    isPast,
+    parseISO,
+} from 'date-fns';
 import {
     type IInstanceStatus,
     InstancePlan,
@@ -66,3 +71,8 @@ export const canExtendTrial = (
             !instanceStatus.trialExtended,
     );
 };
+
+export const formatTrialTimeLeft = (trialExpiry: string): string =>
+    formatDistanceToNowStrict(parseISO(trialExpiry), {
+        roundingMethod: 'floor',
+    });

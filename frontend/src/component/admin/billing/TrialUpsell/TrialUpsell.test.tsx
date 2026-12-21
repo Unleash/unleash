@@ -147,10 +147,7 @@ describe('TrialUpsell', () => {
         render(<TrialUpsell />, { permissions: [{ permission: ADMIN }] });
 
         expect(
-            screen.getByText('Upgrade and add a card to use it.'),
-        ).toBeInTheDocument();
-        expect(
-            screen.getByText('Pay by credit card to use your credit'),
+            screen.getByText('Add a card to claim your credit'),
         ).toBeInTheDocument();
         expect(
             screen.queryByText('Pay by credit card'),
@@ -211,11 +208,16 @@ describe('TrialUpsell', () => {
             screen.getByRole('button', { name: /upgrade now/i }),
         ).toBeInTheDocument();
         expect(
-            screen.getByText(/Your trial expires on 03\/19\/2028/),
+            screen.getByText(
+                /Your trial expires on 03\/19\/2028\. Upgrade now to keep your projects, flags and Enterprise features\./,
+            ),
         ).toBeInTheDocument();
         expect(
             screen.getByText('Trusted by enterprises like'),
         ).toBeInTheDocument();
+        expect(
+            screen.getByRole('link', { name: /View full pricing/ }),
+        ).toHaveAttribute('href', 'https://www.getunleash.io/pricing');
     });
 
     it('shows contact-admin alert for non-admins and hides pricing', () => {
@@ -228,6 +230,9 @@ describe('TrialUpsell', () => {
         expect(
             screen.queryByRole('button', { name: /upgrade now/i }),
         ).not.toBeInTheDocument();
+        expect(
+            screen.getByRole('link', { name: /View full pricing/ }),
+        ).toBeInTheDocument();
     });
 
     it('falls back to "soon" when no trialExpiry is provided', () => {
@@ -287,5 +292,28 @@ describe('TrialUpsell', () => {
         );
 
         vi.unstubAllGlobals();
+    });
+
+    it('counts down the days left in the heading', () => {
+        vi.useFakeTimers({ now: new Date('2028-03-15T12:00:00.000Z') });
+
+        render(<TrialUpsell />, { permissions: [{ permission: ADMIN }] });
+
+        expect(
+            screen.getByRole('heading', { name: 'Your trial ends in 4 days' }),
+        ).toBeInTheDocument();
+    });
+
+    it('offers to claim the active credit from the upgrade button', () => {
+        withCredits([credit('LENNY1K', 100000, 'active')]);
+
+        render(<TrialUpsell />, { permissions: [{ permission: ADMIN }] });
+
+        expect(
+            screen.getByRole('button', { name: 'Claim $1,000 credit' }),
+        ).toBeInTheDocument();
+        expect(
+            screen.queryByRole('button', { name: /upgrade now/i }),
+        ).not.toBeInTheDocument();
     });
 });

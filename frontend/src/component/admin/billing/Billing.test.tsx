@@ -47,7 +47,7 @@ beforeEach(() => {
 test('shows trial upsell for pay-as-you-go trial with no invoices for admins', async () => {
     render(<Billing />, { permissions: [{ permission: 'ADMIN' }] });
 
-    expect(await screen.findByText('14 day free trial')).toBeInTheDocument();
+    expect(await screen.findByText(/^Your trial ends in/)).toBeInTheDocument();
 });
 
 test('shows trial upsell for pay-as-you-go trial with no invoices for users', async () => {
@@ -92,7 +92,9 @@ test('shows an attached campaign without offering code entry on Billing', async 
     expect(
         screen.queryByRole('button', { name: 'Apply' }),
     ).not.toBeInTheDocument();
-    expect(screen.getByRole('button', { name: 'Upgrade now' })).toBeEnabled();
+    expect(
+        screen.getByRole('button', { name: 'Claim $500 credit' }),
+    ).toBeEnabled();
 });
 
 test.each([
@@ -111,6 +113,6 @@ test.each([
         permissions: [{ permission: 'ADMIN' }],
     });
 
-    expect(await screen.findByText('14 day free trial')).toBeInTheDocument();
+    expect(await screen.findByText(/^Your trial ends in/)).toBeInTheDocument();
     expect(screen.getByRole('alert')).toHaveTextContent(message);
 });

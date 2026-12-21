@@ -5,7 +5,7 @@ import { ADMIN } from 'component/providers/AccessProvider/permissions';
 import { ConditionallyRender } from 'component/common/ConditionallyRender/ConditionallyRender';
 import { PermissionGuard } from 'component/common/PermissionGuard/PermissionGuard';
 import { useInstanceStatus } from 'hooks/api/getters/useInstanceStatus/useInstanceStatus';
-import { Alert, Box, Paper, styled, Typography } from '@mui/material';
+import { Alert, Box, styled, Typography } from '@mui/material';
 import { BillingDashboard } from './BillingDashboard/BillingDashboard.tsx';
 import { BillingHistory } from './BillingHistory/BillingHistory.tsx';
 import useInvoices from 'hooks/api/getters/useInvoices/useInvoices';
@@ -46,11 +46,6 @@ const StyledSideColumn = styled(Box)(({ theme }) => ({
     display: 'flex',
     flexDirection: 'column',
     gap: theme.spacing(2),
-}));
-
-const StyledTrialUpsellPaper = styled(Paper)(({ theme }) => ({
-    padding: theme.spacing(3, 4, 4),
-    borderRadius: theme.shape.borderRadius,
 }));
 
 const checkoutErrorMessages = new Map([
@@ -102,13 +97,10 @@ export const Billing = () => {
         invoices.length === 0
     ) {
         return (
-            <StyledDetailedBillingContainer>
-                <StyledHeader>Billing</StyledHeader>
+            <PageContent header='Billing'>
                 {checkoutAlert}
-                <StyledTrialUpsellPaper elevation={1}>
-                    <TrialUpsell />
-                </StyledTrialUpsellPaper>
-            </StyledDetailedBillingContainer>
+                <TrialUpsell />
+            </PageContent>
         );
     }
 

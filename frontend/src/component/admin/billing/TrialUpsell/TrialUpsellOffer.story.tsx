@@ -1,6 +1,6 @@
 import type { Story, StoryMeta } from 'component/stories/types';
 import type { InstanceCredit } from 'interfaces/instance';
-import { TrialUpsellOfferView } from './TrialUpsellOffer.tsx';
+import { EndedOffers, TrialUpsellOfferView } from './TrialUpsellOffer.tsx';
 
 export const meta: StoryMeta = {
     title: 'Billing / TrialUpsellOffer',
@@ -28,27 +28,29 @@ const credit = (
     },
 });
 
+const Offers = ({ credits }: { credits: InstanceCredit[] }) => (
+    <>
+        <TrialUpsellOfferView credits={credits} locale='en-US' />
+        <EndedOffers credits={credits} />
+    </>
+);
+
 export const OneActiveOffer: Story = () => (
-    <TrialUpsellOfferView
+    <Offers
         credits={[credit('LENNY1K', "Lenny's Newsletter", 100000, 'active')]}
-        locale='en-US'
     />
 );
 
 export const ActiveAndEndedOffers: Story = () => (
-    <TrialUpsellOfferView
+    <Offers
         credits={[
             credit('LENNY1K', "Lenny's Newsletter", 100000, 'active'),
             credit('SPRING', 'Spring promo', 50000, 'active', 180),
             credit('LAUNCH', 'Launch week', 25000, 'ended'),
         ]}
-        locale='en-US'
     />
 );
 
 export const AllOffersEnded: Story = () => (
-    <TrialUpsellOfferView
-        credits={[credit('LAUNCH', 'Launch week', 25000, 'ended')]}
-        locale='en-US'
-    />
+    <Offers credits={[credit('LAUNCH', 'Launch week', 25000, 'ended')]} />
 );

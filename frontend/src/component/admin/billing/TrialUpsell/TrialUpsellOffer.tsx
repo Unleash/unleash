@@ -6,10 +6,10 @@ import { isActiveCampaign, sumActiveOfferCents } from 'utils/instanceCredits';
 import { formatCurrency } from '../BillingInvoices/BillingInvoice/formatCurrency.ts';
 
 const StyledOfferCard = styled('div')(({ theme }) => ({
-    marginTop: theme.spacing(2),
-    padding: theme.spacing(2, 3),
+    padding: theme.spacing(2),
+    overflowWrap: 'anywhere',
     borderRadius: theme.shape.borderRadiusMedium,
-    border: `1px solid ${theme.palette.primary.main}`,
+    border: `1px solid ${theme.palette.primary.containerBorder}`,
     backgroundColor: theme.palette.primary.container,
     display: 'flex',
     flexDirection: 'column',
@@ -22,7 +22,7 @@ const StyledOfferTitle = styled(Typography)(({ theme }) => ({
 }));
 
 const StyledSecondary = styled(Typography)(({ theme }) => ({
-    fontSize: theme.fontSizes.smallBody,
+    fontSize: theme.fontSizes.smallerBody,
     color: theme.palette.text.secondary,
 }));
 
@@ -31,67 +31,67 @@ const StyledDeadline = styled('span')({
     cursor: 'help',
 });
 
-const StyledEndedOffers = styled('div')(({ theme }) => ({
-    marginTop: theme.spacing(1.5),
-}));
+const StyledEndedOffers = styled('div')({
+    overflowWrap: 'anywhere',
+});
 
-const formatCredit = (cents: number) => formatCurrency(cents / 100, 'USD');
+export const formatCredit = (cents: number) =>
+    formatCurrency(cents / 100, 'USD');
+
+type OfferProps = {
+    credits: InstanceCredit[];
+};
 
 export const TrialUpsellOfferView = ({
     credits,
     locale,
-}: {
-    credits: InstanceCredit[];
-    locale: string;
-}) => {
+}: OfferProps & { locale: string }) => {
     const active = credits.filter(isActiveCampaign);
-    const ended = credits.filter((credit) => !isActiveCampaign(credit));
+    if (active.length === 0) return null;
 
     return (
-        <>
-            {active.length > 0 && (
-                <StyledOfferCard>
-                    <StyledOfferTitle>
-                        {`You get ${formatCredit(sumActiveOfferCents(active))} in credit`}
-                    </StyledOfferTitle>
-                    {active.map(({ amountCents, campaign }) => (
-                        <div key={campaign.code}>
-                            <Typography>
-                                {`From ${campaign.name} · code ${campaign.code}`}
-                                {active.length > 1 &&
-                                    ` · ${formatCredit(amountCents)}`}
-                            </Typography>
-                            <StyledSecondary>
-                                Limited offer: ends{' '}
-                                <Tooltip
-                                    title={formatDateYMDHM(
-                                        campaign.redeemableUntil,
-                                        locale,
-                                    )}
-                                    arrow
-                                >
-                                    <StyledDeadline tabIndex={0}>
-                                        <TimeAgo
-                                            date={campaign.redeemableUntil}
-                                        />
-                                    </StyledDeadline>
-                                </Tooltip>
-                                , while spots last.
-                            </StyledSecondary>
-                        </div>
-                    ))}
-                    <Typography>Upgrade and add a card to use it.</Typography>
-                </StyledOfferCard>
-            )}
-            {ended.length > 0 && (
-                <StyledEndedOffers>
-                    {ended.map(({ amountCents, campaign }) => (
-                        <StyledSecondary key={campaign.code}>
-                            {`${campaign.code} · ${formatCredit(amountCents)} · This offer has ended`}
-                        </StyledSecondary>
-                    ))}
-                </StyledEndedOffers>
-            )}
-        </>
+        <StyledOfferCard>
+            <StyledOfferTitle>
+                {`You get ${formatCredit(sumActiveOfferCents(active))} in credit`}
+            </StyledOfferTitle>
+            {active.map(({ amountCents, campaign }) => (
+                <div key={campaign.code}>
+                    <Typography variant='body2'>
+                        Limited offer: ends{' '}
+                        <Tooltip
+                            title={formatDateYMDHM(
+                                campaign.redeemableUntil,
+                                locale,
+                            )}
+                            arrow
+                        >
+                            <StyledDeadline tabIndex={0}>
+                                <TimeAgo date={campaign.redeemableUntil} />
+                            </StyledDeadline>
+                        </Tooltip>
+                        , while spots last.
+                    </Typography>
+                    <StyledSecondary>
+                        {`From ${campaign.name} · code ${campaign.code}`}
+                        {active.length > 1 && ` · ${formatCredit(amountCents)}`}
+                    </StyledSecondary>
+                </div>
+            ))}
+        </StyledOfferCard>
+    );
+};
+
+export const EndedOffers = ({ credits }: OfferProps) => {
+    const ended = credits.filter((credit) => !isActiveCampaign(credit));
+    if (ended.length === 0) return null;
+
+    return (
+        <StyledEndedOffers>
+            {ended.map(({ amountCents, campaign }) => (
+                <StyledSecondary key={campaign.code}>
+                    {`${campaign.code} · ${formatCredit(amountCents)} · This offer has ended`}
+                </StyledSecondary>
+            ))}
+        </StyledEndedOffers>
     );
 };

@@ -1,5 +1,7 @@
 import { json, jsonParseLinter } from '@codemirror/lang-json';
+import { HighlightStyle, syntaxHighlighting } from '@codemirror/language';
 import { linter } from '@codemirror/lint';
+import { tags } from '@lezer/highlight';
 import { Box, FormHelperText, styled, type Theme } from '@mui/material';
 import CodeMirror, { EditorView, type Extension } from '@uiw/react-codemirror';
 import {
@@ -13,7 +15,17 @@ import {
 import { contentToText } from './contentToText.ts';
 import { type EditorStyle, editorFrame } from './editorStyle.ts';
 import { JSONEditorContext } from './JSONEditorContext.ts';
+import { jsonSyntaxColors } from './jsonSyntaxColors.ts';
 import type { JSONEditorProps } from './types.ts';
+
+const jsonHighlighting = syntaxHighlighting(
+    HighlightStyle.define([
+        { tag: tags.string, color: jsonSyntaxColors.string },
+        { tag: tags.number, color: jsonSyntaxColors.number },
+        { tag: tags.null, color: jsonSyntaxColors.null },
+        { tag: tags.bool, color: jsonSyntaxColors.bool },
+    ]),
+);
 
 const fillOverrides = (theme: Theme) => ({
     '&:hover, &:focus-within': {
@@ -213,6 +225,7 @@ const CodeMirrorJSONEditor: FC<JSONEditorProps> = ({
     const extensions = useMemo(() => {
         const extensions: Extension[] = [
             json(),
+            jsonHighlighting,
             EditorView.contentAttributes.of({
                 ...(id && { id }),
                 ...(ariaLabel && { 'aria-label': ariaLabel }),

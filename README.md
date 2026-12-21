@@ -174,7 +174,7 @@ You can visit the Unleash documentation at https://docs.getunleash.io. As of 2 F
 
 ### Looking for more features?
 
-If you're looking for one of the following features, please take a look at our [Pro and Enterprise plans](https://www.getunleash.io/plans):
+If you're looking for one of the following features, please take a look at [Unleash Enterprise](https://www.getunleash.io/plans):
 
 - [role-based access control (RBAC)](https://docs.getunleash.io/concepts/rbac)
 - [single sign-on (SSO)](https://docs.getunleash.io/concepts/sso)

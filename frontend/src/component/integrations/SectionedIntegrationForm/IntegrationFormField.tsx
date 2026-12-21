@@ -34,6 +34,7 @@ const EventsField = ({ form, options }: IEventsFieldProps) => {
             selectedItems={form.values.events}
             onChange={form.setEvents}
             entityName='event'
+            error={form.errors.events}
             description='Select which events you want your integration to be notified about.'
             required
         />
@@ -53,6 +54,7 @@ const ProjectsField = ({ form }: IFieldProps) => {
             selectedItems={form.values.projects ?? []}
             onChange={form.setProjects}
             entityName='project'
+            allLabel='All projects'
             description='Select specific projects to only receive events from them.'
         />
     );
@@ -71,6 +73,7 @@ const EnvironmentsField = ({ form }: IFieldProps) => {
             selectedItems={form.values.environments ?? []}
             onChange={form.setEnvironments}
             entityName='environment'
+            allLabel='All environments'
             description='Select specific environments to only receive events from them. Global events that are not specific to an environment will still be received.'
         />
     );
@@ -80,7 +83,7 @@ const ParameterField = ({ definition, form }: IParameterFieldProps) => (
     <IntegrationParameterTextField
         definition={definition}
         config={form.values}
-        parametersErrors={{}}
+        parametersErrors={form.errors.parameters}
         setParameterValue={form.setParameterValue}
         description={
             definition.description ? (

@@ -1,4 +1,4 @@
-import { styled } from '@mui/material';
+import { formHelperTextClasses, styled } from '@mui/material';
 import { IntegrationFormField } from './IntegrationFormField.tsx';
 import { IntegrationStepCard } from './IntegrationStepCard.tsx';
 import { fieldName, type IIntegrationSection } from './integrationSections.ts';
@@ -9,6 +9,9 @@ const StyledFields = styled('div')(({ theme }) => ({
     display: 'flex',
     flexDirection: 'column',
     gap: theme.spacing(3),
+    [`& .${formHelperTextClasses.root}`]: {
+        marginTop: theme.spacing(1),
+    },
 }));
 
 interface IIntegrationStepProps {

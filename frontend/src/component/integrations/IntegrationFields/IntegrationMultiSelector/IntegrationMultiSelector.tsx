@@ -11,6 +11,7 @@ import {
     Paper,
     TextField,
     Autocomplete,
+    autocompleteClasses,
 } from '@mui/material';
 import CheckBoxOutlineBlankIcon from '@mui/icons-material/CheckBoxOutlineBlank';
 import CheckBoxIcon from '@mui/icons-material/CheckBox';
@@ -26,11 +27,21 @@ export interface IIntegrationMultiSelectorProps {
     description: string;
     note?: string;
     required?: boolean;
+    allLabel?: string;
 }
 
 const StyledCheckbox = styled(Checkbox)(() => ({
     marginRight: '0.2em',
 }));
+
+const ALL_VALUE = '';
+
+const CHOSEN_PLACEHOLDER_SX = {
+    [`& .${autocompleteClasses.input}::placeholder`]: {
+        color: 'text.primary',
+        opacity: 1,
+    },
+};
 
 const CustomPaper = ({ ...props }) => <Paper elevation={8} {...props} />;
 
@@ -44,7 +55,16 @@ export const IntegrationMultiSelector = ({
     description,
     note,
     required,
+    allLabel,
 }: IIntegrationMultiSelectorProps) => {
+    const hasSelection = selectedItems.length > 0;
+    const filterPlaceholder = `Select ${entityName}s to filter by`;
+    const allPlaceholder = hasSelection ? undefined : allLabel;
+    const selectableOptions = allLabel
+        ? [{ value: ALL_VALUE, label: allLabel }, ...options]
+        : options;
+    const isChecked = (option: IAutocompleteBoxOption, selected: boolean) =>
+        option.value === ALL_VALUE ? !hasSelection : selected;
     const fieldLabel = (
         <>
             {capitalize(`${entityName}s`)}
@@ -58,7 +78,7 @@ export const IntegrationMultiSelector = ({
             error={Boolean(error)}
             helperText={error || note}
             variant='outlined'
-            placeholder={`Select ${entityName}s to filter by`}
+            placeholder={allLabel ? allPlaceholder : filterPlaceholder}
             onFocus={onFocus}
             data-testid={`select-${entityName}-input`}
         />
@@ -70,12 +90,14 @@ export const IntegrationMultiSelector = ({
         { selected }: AutocompleteRenderOptionState,
     ) => {
         const { key, ...rest } = props;
+        const checked = isChecked(option, selected);
+        const optionProps = { ...rest, 'aria-selected': checked };
         return (
-            <li key={key} {...rest}>
+            <li key={key} {...optionProps}>
                 <StyledCheckbox
                     icon={<CheckBoxOutlineBlankIcon fontSize='small' />}
                     checkedIcon={<CheckBoxIcon fontSize='small' />}
-                    checked={selected}
+                    checked={checked}
                 />
                 {option.label}
             </li>
@@ -87,7 +109,7 @@ export const IntegrationMultiSelector = ({
             size='large'
             multiple
             limitTags={2}
-            options={options}
+            options={selectableOptions}
             disableCloseOnSelect
             getOptionLabel={({ label }) => label}
             fullWidth
@@ -98,11 +120,12 @@ export const IntegrationMultiSelector = ({
             )}
             onChange={(_, input) => {
                 const state = input.map(({ value }) => value);
-                onChange(state);
+                onChange(state.includes(ALL_VALUE) ? [] : state);
             }}
             slots={{
                 paper: CustomPaper,
             }}
+            sx={allLabel ? CHOSEN_PLACEHOLDER_SX : undefined}
         />
     );
 

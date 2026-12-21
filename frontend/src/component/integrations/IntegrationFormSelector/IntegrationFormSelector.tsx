@@ -41,6 +41,7 @@ export const IntegrationFormSelector = ({
                 key={provider.name}
                 provider={provider}
                 addon={addon}
+                onSaved={refetchAddons}
                 layout={layout}
             />
         );

@@ -7,6 +7,9 @@ export const useIntegrationSteps = (startStepId: string) => {
 
     return {
         openStepId,
+        openStep: (stepId: string) => {
+            setOpenStepId(stepId);
+        },
         toggleStep: (stepId: string) => {
             setOpenStepId((open) => (open === stepId ? undefined : stepId));
         },

@@ -18,6 +18,8 @@ export interface IIntegrationSection
     fields: IntegrationField[];
 }
 
+export const REVIEW_STEP_ID = 'review';
+
 const toField = (
     name: string,
     provider: AddonTypeSchema,

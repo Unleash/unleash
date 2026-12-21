@@ -1,11 +1,16 @@
-import type { ReactNode } from 'react';
+import type { FormEventHandler, ReactNode } from 'react';
 import { styled } from '@mui/material';
 import type { AddonTypeSchema } from 'openapi';
 import FormTemplate, {
     type FormTemplateLayout,
 } from 'component/common/FormTemplate/FormTemplate';
+import { IntegrationReview } from './IntegrationReview.tsx';
 import { IntegrationStep } from './IntegrationStep.tsx';
-import type { IIntegrationSection } from './integrationSections.ts';
+import { IntegrationStepCard } from './IntegrationStepCard.tsx';
+import {
+    type IIntegrationSection,
+    REVIEW_STEP_ID,
+} from './integrationSections.ts';
 import type { IntegrationFormState } from './useIntegrationForm.ts';
 import type { IntegrationSteps } from './useIntegrationSteps.ts';
 
@@ -14,7 +19,7 @@ const StyledTitle = styled('h1')(({ theme }) => ({
     margin: theme.spacing(0, 0, 3),
 }));
 
-const StyledSteps = styled('div')(({ theme }) => ({
+const StyledSteps = styled('form')(({ theme }) => ({
     display: 'flex',
     flexDirection: 'column',
     gap: theme.spacing(2),
@@ -27,41 +32,69 @@ const StyledActions = styled('div')(({ theme }) => ({
 }));
 
 interface ISectionedIntegrationFormProps {
+    formId: string;
     provider: AddonTypeSchema;
     sections: IIntegrationSection[];
     form: IntegrationFormState;
     steps: IntegrationSteps;
     title: string;
+    reviewTitle: string;
+    formatApiCode: () => string;
     layout?: FormTemplateLayout;
+    onSubmit: () => void;
     actions: ReactNode;
 }
 
 export const SectionedIntegrationForm = ({
+    formId,
     provider,
     sections,
     form,
     steps,
     title,
+    reviewTitle,
+    formatApiCode,
     layout,
+    onSubmit,
     actions,
-}: ISectionedIntegrationFormProps) => (
-    <FormTemplate
-        layout={layout}
-        description={provider.description}
-        documentationLink={provider.documentationUrl}
-        documentationLinkLabel={`${provider.displayName} documentation`}
-        footer={<StyledActions>{actions}</StyledActions>}
-    >
-        <StyledTitle>{title}</StyledTitle>
-        <StyledSteps>
-            {sections.map((section) => (
-                <IntegrationStep
-                    key={section.id}
-                    section={section}
-                    form={form}
+}: ISectionedIntegrationFormProps) => {
+    const submit: FormEventHandler<HTMLFormElement> = (event) => {
+        event.preventDefault();
+        onSubmit();
+    };
+
+    return (
+        <FormTemplate
+            layout={layout}
+            description={provider.description}
+            documentationLink={provider.documentationUrl}
+            documentationLinkLabel={`${provider.displayName} documentation`}
+            formatApiCode={formatApiCode}
+            footer={<StyledActions>{actions}</StyledActions>}
+        >
+            <StyledTitle>{title}</StyledTitle>
+            <StyledSteps id={formId} onSubmit={submit} noValidate>
+                {sections.map((section) => (
+                    <IntegrationStep
+                        key={section.id}
+                        section={section}
+                        form={form}
+                        steps={steps}
+                    />
+                ))}
+                <IntegrationStepCard
+                    stepId={REVIEW_STEP_ID}
+                    title={reviewTitle}
                     steps={steps}
-                />
-            ))}
-        </StyledSteps>
-    </FormTemplate>
-);
+                >
+                    <IntegrationReview
+                        description={form.values.description ?? ''}
+                        onDescriptionChange={form.setDescription}
+                        isEnabled={form.values.enabled}
+                        onToggleEnabled={form.toggleEnabled}
+                    />
+                </IntegrationStepCard>
+            </StyledSteps>
+        </FormTemplate>
+    );
+};

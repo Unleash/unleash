@@ -737,3 +737,4 @@ export {
 export * as eventtypes from './events/index.js';
 export * as interfaces from './interfaces/index.js';
 export { maskSecret } from './services/api-token-service.js';
+export { enrichContextWithIp } from './features/frontend-api/create-context.js';

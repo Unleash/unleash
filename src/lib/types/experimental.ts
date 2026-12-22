@@ -98,6 +98,7 @@ export type IFlagKey =
     | 'sdkCompatibilityWarnings'
     | 'recordClientSdkUsage'
     | 'cdcEnabled'
+    | 'disableIntegrations'
     | keyof IFlagKeyOverrides;
 
 export type IFlags = Partial<{ [key in IFlagKey]: boolean | Variant }>;
@@ -446,6 +447,10 @@ const flags: IFlags = {
     ),
     cdcEnabled: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_CDC_ENABLED,
+        false,
+    ),
+    disableIntegrations: parseEnvVarBoolean(
+        process.env.UNLEASH_EXPERIMENTAL_DISABLE_INTEGRATIONS,
         false,
     ),
 };

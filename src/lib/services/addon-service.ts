@@ -35,7 +35,11 @@ import type {
 import { minutesToMilliseconds } from 'date-fns';
 import type EventService from '../features/events/event-service.js';
 import { omitKeys } from '../util/index.js';
-import { BadDataError, NotFoundError } from '../error/index.js';
+import {
+    BadDataError,
+    NotFoundError,
+    OperationDeniedError,
+} from '../error/index.js';
 import type { IntegrationEventsService } from '../features/integration-events/integration-events-service.js';
 import { type IEvent, type IEventType, IEventTypes } from '../events/index.js';
 import { validateUrl } from '../http/index.js';
@@ -202,6 +206,7 @@ export default class AddonService {
                 )
                 .filter((addon) => addonProviders[addon.provider])
                 .filter((addon) => this.isProviderEnabled(addon.provider))
+                .filter((addon) => !this.isIntegrationDisabled(addon.provider))
                 .map((addon) =>
                     addonProviders[addon.provider].handleEvent(
                         event,
@@ -296,6 +301,12 @@ export default class AddonService {
         return !flag || this.flagResolver.isEnabled(flag);
     }
 
+    private isIntegrationDisabled(provider: string): boolean {
+        return this.flagResolver.isEnabled('disableIntegrations', {
+            integration: provider,
+        });
+    }
+
     async addTagTypes(providerName: string): Promise<void> {
         const provider = this.addonProviders[providerName];
         if (provider) {
@@ -328,6 +339,11 @@ export default class AddonService {
         }
         await this.validateKnownProvider(addonConfig);
         this.validateProviderEnabled(addonConfig);
+        if (this.isIntegrationDisabled(addonConfig.provider)) {
+            throw new OperationDeniedError(
+                'This integration is currently disabled.',
+            );
+        }
         this.applyProviderOwnedValues(addonConfig);
         this.validateEventsOfferedByProvider(addonConfig);
         await this.validateRequiredParameters(addonConfig);

@@ -18,6 +18,7 @@ import type { IAddonDto } from '../types/stores/addon-store.js';
 import SimpleAddon from './addon-service-test-simple-addon.js';
 import type { IAddonProviders } from '../addons/index.js';
 import {
+    type IFlagContext,
     type IFlagKey,
     type IFlagResolver,
     type IUnleashConfig,
@@ -38,7 +39,7 @@ let addonProvider: IAddonProviders;
 
 const config: IUnleashConfig = createTestConfig();
 
-function getSetup(flagResolver = {} as IFlagResolver) {
+function getSetup(flagResolver = config.flagResolver) {
     const stores = createStores();
     const eventService = createFakeEventsService(config);
     const tagTypeService = new TagTypeService(
@@ -1200,7 +1201,8 @@ describe('with a provider behind a feature flag', () => {
     const setupWithFlaggedProvider = (initiallyEnabled: boolean) => {
         let flagEnabled = initiallyEnabled;
         const setup = getSetup({
-            isEnabled: () => flagEnabled,
+            isEnabled: (flag: IFlagKey) =>
+                flag === 'serviceNowIntegration' && flagEnabled,
         } as unknown as IFlagResolver);
         const flagged = new FlaggedAddon({
             getLogger,
@@ -1305,5 +1307,44 @@ describe('with a provider behind a feature flag', () => {
         await eventService.storeEvent(featureCreated());
 
         expect(flagged.received).toHaveLength(1);
+    });
+});
+
+describe('with an integration disabled by the kill switch', () => {
+    const flagResolver = {
+        isEnabled: (flag: IFlagKey, context?: IFlagContext) =>
+            flag === 'disableIntegrations' && context?.integration === 'simple',
+    } as unknown as IFlagResolver;
+
+    test.each([
+        { scope: 'globally', project: undefined },
+        { scope: 'in a project', project: 'my-project' },
+    ])('should reject creating it $scope', async ({ project }) => {
+        const { addonService, stores } = getSetup(flagResolver);
+
+        await expect(
+            addonService.createAddon(
+                simpleAddonFor(),
+                TEST_AUDIT_USER,
+                project,
+            ),
+        ).rejects.toThrow('This integration is currently disabled.');
+        expect(await stores.addonStore.getAll()).toStrictEqual([]);
+    });
+
+    test('should not send events to the ones already saved', async () => {
+        const { stores, eventService } = getSetup(flagResolver);
+        await stores.addonStore.insert(simpleAddonFor());
+
+        await eventService.storeEvent({
+            type: FEATURE_CREATED,
+            createdBy: SYSTEM_USER.username!,
+            createdByUserId: SYSTEM_USER.id,
+            data: { name: 'some-toggle' },
+            ip: '127.0.0.1',
+        });
+
+        const simpleProvider = addonProvider.simple as SimpleAddon;
+        expect(simpleProvider.getEvents()).toStrictEqual([]);
     });
 });

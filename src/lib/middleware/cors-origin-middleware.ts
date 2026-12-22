@@ -38,7 +38,12 @@ export const corsOriginMiddleware = (
             callback(null, {
                 origin: resolveOrigin(frontendApiOrigins),
                 maxAge: config.accessControlMaxAge,
-                exposedHeaders: 'ETag',
+                exposedHeaders: [
+                    'ETag',
+                    ...(config.flagResolver.isEnabled('dynamicConfiguration')
+                        ? ['Unleash-Dynamic-Config-Version']
+                        : []),
+                ],
                 credentials: true,
             });
         } catch (error) {

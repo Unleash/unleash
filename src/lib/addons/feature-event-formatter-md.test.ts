@@ -723,7 +723,7 @@ test.each(
     expect(text).not.toContain('&lt;unleashUrl');
 });
 
-test('should leave user text as typed for Markdown targets', () => {
+test('should escape only link and HTML syntax in user text for Markdown targets', () => {
     const formatter = new FeatureEventFormatterMd({ unleashUrl: 'unleashUrl' });
 
     const { text } = formatter.format({
@@ -739,6 +739,41 @@ test('should leave user text as typed for Markdown targets', () => {
     });
 
     expect(text).toBe(
-        '*user@company.com* added strategy *R&D <team>* to *[my-flag](unleashUrl/projects/my-project/features/my-flag)* for the *production* environment in project *[my-project](unleashUrl/projects/my-project)*',
+        '*user@company.com* added strategy *R&D \\<team>* to *[my-flag](unleashUrl/projects/my-project/features/my-flag)* for the *production* environment in project *[my-project](unleashUrl/projects/my-project)*',
     );
+});
+
+test('should show a link in user text as text for Markdown targets', () => {
+    const formatter = new FeatureEventFormatterMd({ unleashUrl: 'unleashUrl' });
+
+    const { text } = formatter.format({
+        id: 1,
+        createdAt: new Date(),
+        createdBy: '[a](https://evil.example)',
+        createdByUserId: SYSTEM_USER_ID,
+        type: FEATURE_STRATEGY_ADD,
+        data: { name: 'default', title: '[b\\\\](https://evil.example)' },
+    });
+
+    expect(text).toContain('*[a\\](https://evil.example)* added strategy');
+    expect(text).toContain('*[b\\\\\\\\\\](https://evil.example)*');
+});
+
+test('should show a link in a changed groupId as text for Markdown targets', () => {
+    const formatter = new FeatureEventFormatterMd({ unleashUrl: 'unleashUrl' });
+
+    const { text } = formatter.format({
+        id: 1,
+        createdAt: new Date(),
+        createdBy: 'user@company.com',
+        createdByUserId: SYSTEM_USER_ID,
+        type: FEATURE_STRATEGY_UPDATE,
+        preData: { name: 'flexibleRollout', parameters: { groupId: 'old' } },
+        data: {
+            name: 'flexibleRollout',
+            parameters: { groupId: '[x](https://evil.example)' },
+        },
+    });
+
+    expect(text).toContain('groupId from old to [x\\](https://evil.example)');
 });

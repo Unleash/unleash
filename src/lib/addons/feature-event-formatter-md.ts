@@ -29,6 +29,16 @@ const escapeSlackMrkdwn = (text: string): string =>
         .replaceAll('<', '&lt;')
         .replaceAll('>', '&gt;');
 
+const backslashesBeforeBracketOrEnd = /\\(?=\\*(?:[\]<]|$))/g;
+const bracketClosingLinkText = /\](?=[([:])/g;
+const angleBracketOpeningTagOrAutolink = /<(?=[A-Za-z/!?])/g;
+
+const escapeMarkdownLinks = (text: string): string =>
+    text
+        .replace(backslashesBeforeBracketOrEnd, '\\\\')
+        .replace(bracketClosingLinkText, '\\]')
+        .replace(angleBracketOpeningTagOrAutolink, '\\<');
+
 const withoutEscaping = { escape: (text: string) => text };
 
 interface IFeatureEventFormatterMdArgs {
@@ -150,9 +160,7 @@ export class FeatureEventFormatterMd implements FeatureEventFormatter {
                             event,
                         );
                     default:
-                        return `by updating strategy ${this.bold(
-                            this.getStrategyTitle(event),
-                        )} in ${this.bold(environment)}`;
+                        return `by updating strategy ${this.boldEscaped(this.getStrategyTitle(event))} in ${this.boldEscaped(environment)}`;
                 }
             };
 
@@ -176,7 +184,7 @@ export class FeatureEventFormatterMd implements FeatureEventFormatter {
         const userIdText = (values) =>
             values.length === 0
                 ? `empty set of ${propertyName}`
-                : `[${values}]`;
+                : `[${this.escapeText(values)}]`;
         const usersText =
             preData?.parameters[propertyName] === data?.parameters[propertyName]
                 ? ''
@@ -198,9 +206,7 @@ export class FeatureEventFormatterMd implements FeatureEventFormatter {
         const strategySpecificText = [usersText, constraintText, segmentsText]
             .filter((x) => x.length)
             .join(';');
-        return `by updating strategy ${this.bold(
-            this.getStrategyTitle(event),
-        )} in ${this.bold(environment)}${strategySpecificText}`;
+        return `by updating strategy ${this.boldEscaped(this.getStrategyTitle(event))} in ${this.boldEscaped(environment)}${strategySpecificText}`;
     }
 
     private flexibleRolloutStrategyChangeText(event: IEvent) {
@@ -215,20 +221,20 @@ export class FeatureEventFormatterMd implements FeatureEventFormatter {
             oldStickiness === stickiness
                 ? ''
                 : !oldStickiness
-                  ? ` stickiness to ${stickiness}`
-                  : ` stickiness from ${oldStickiness} to ${stickiness}`;
+                  ? ` stickiness to ${this.escapeText(stickiness)}`
+                  : ` stickiness from ${this.escapeText(oldStickiness)} to ${this.escapeText(stickiness)}`;
         const rolloutText =
             oldRollout === rollout
                 ? ''
                 : !oldRollout
-                  ? ` rollout to ${rollout}%`
-                  : ` rollout from ${oldRollout}% to ${rollout}%`;
+                  ? ` rollout to ${this.escapeText(rollout)}%`
+                  : ` rollout from ${this.escapeText(oldRollout)}% to ${this.escapeText(rollout)}%`;
         const groupIdText =
             oldGroupId === groupId
                 ? ''
                 : !oldGroupId
-                  ? ` groupId to ${groupId}`
-                  : ` groupId from ${oldGroupId} to ${groupId}`;
+                  ? ` groupId to ${this.escapeText(groupId)}`
+                  : ` groupId from ${this.escapeText(oldGroupId)} to ${this.escapeText(groupId)}`;
         const constraintText = this.constraintChangeText(
             preData?.constraints,
             data?.constraints,
@@ -246,9 +252,7 @@ export class FeatureEventFormatterMd implements FeatureEventFormatter {
         ]
             .filter((txt) => txt.length)
             .join(';');
-        return `by updating strategy ${this.bold(
-            this.getStrategyTitle(event),
-        )} in ${this.bold(environment)}${strategySpecificText}`;
+        return `by updating strategy ${this.boldEscaped(this.getStrategyTitle(event))} in ${this.boldEscaped(environment)}${strategySpecificText}`;
     }
 
     private defaultStrategyChangeText(event: IEvent) {
@@ -264,9 +268,7 @@ export class FeatureEventFormatterMd implements FeatureEventFormatter {
         const strategySpecificText = [constraintText, segmentsText]
             .filter((txt) => txt.length)
             .join(';');
-        return `by updating strategy ${this.bold(
-            this.getStrategyTitle(event),
-        )} in ${this.bold(environment)}${strategySpecificText}`;
+        return `by updating strategy ${this.boldEscaped(this.getStrategyTitle(event))} in ${this.boldEscaped(environment)}${strategySpecificText}`;
     }
 
     private constraintChangeText(
@@ -308,9 +310,9 @@ export class FeatureEventFormatterMd implements FeatureEventFormatter {
                     ? constraintOperatorDescriptions[constraint.operator]
                     : constraint.operator;
 
-                return `${constraint.contextName} ${
+                return `${this.escapeText(constraint.contextName)} ${
                     constraint.inverted ? 'not ' : ''
-                }${operator} ${val}`;
+                }${this.escapeText(operator)} ${this.escapeText(val)}`;
             };
 
             return constraints.length === 0
@@ -331,7 +333,7 @@ export class FeatureEventFormatterMd implements FeatureEventFormatter {
         const formatSegments = (segments: string[]) => {
             return segments.length === 0
                 ? 'empty set of segments'
-                : `(${segments.join(',')})`;
+                : `(${this.escapeText(segments.join(','))})`;
         };
         const oldSegmentsText = formatSegments(oldSegments);
         const newSegmentsText = formatSegments(newSegments);
@@ -341,11 +343,15 @@ export class FeatureEventFormatterMd implements FeatureEventFormatter {
             : ` segments from ${oldSegmentsText} to ${newSegmentsText}`;
     }
 
+    private boldEscaped(value?: string): string {
+        return this.bold(value ? this.escapeText(value) : undefined);
+    }
+
     private escapeText(value: unknown): string {
         const text = String(value);
         return this.linkStyle === LinkStyle.SLACK
             ? escapeSlackMrkdwn(text)
-            : text;
+            : escapeMarkdownLinks(text);
     }
 
     format(event: IEvent): IFormattedEventData {

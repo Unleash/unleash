@@ -272,7 +272,7 @@ export const EVENT_MAP: Record<string, IEventData> = {
     },
     [FEATURE_STRATEGY_UPDATE]: {
         label: 'Flag strategy updated',
-        action: '{{b}}{{user}}{{b}} updated {{b}}{{{feature}}}{{b}} in project {{b}}{{{project}}}{{b}} {{strategyChangeText}}',
+        action: '{{b}}{{user}}{{b}} updated {{b}}{{{feature}}}{{b}} in project {{b}}{{{project}}}{{b}} {{{strategyChangeText}}}',
         path: '/projects/{{event.project}}/features/{{event.featureName}}',
     },
     [FEATURE_TAGGED]: {

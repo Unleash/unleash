@@ -61,7 +61,7 @@ const HeaderRight = styled('div')(({ theme }) => ({
 
 const StyledInvoiceGrid = styled('div')(({ theme }) => ({
     display: 'grid',
-    gridTemplateColumns: '45% 20% 15% 20%',
+    gridTemplateColumns: '40% 20% 20% 20%',
     padding: theme.spacing(0, 2, 2),
 }));
 
@@ -114,6 +114,7 @@ export const BillingInvoice = ({
     creditAmount,
     taxAmount,
     taxPercentage,
+    taxStatus,
     currency,
     mainLines,
     usageLines,
@@ -124,13 +125,8 @@ export const BillingInvoice = ({
         ? new Date(invoiceDate).toLocaleDateString(undefined, {
               month: 'long',
               day: 'numeric',
+              year: 'numeric',
           })
-        : '';
-
-    const isCurrentYear =
-        new Date(invoiceDate).getFullYear() === new Date().getFullYear();
-    const year = isCurrentYear
-        ? `, ${new Date(invoiceDate).getFullYear()}`
         : '';
 
     const {
@@ -160,7 +156,6 @@ export const BillingInvoice = ({
                         sx={{ fontWeight: 700 }}
                     >
                         {formattedTitle}
-                        {year}
                     </Typography>
                 </HeaderLeft>
                 <HeaderRight>
@@ -239,6 +234,7 @@ export const BillingInvoice = ({
                         creditAmount={creditAmount}
                         taxAmount={calculatedTaxAmount}
                         taxPercentage={taxPercentage}
+                        taxStatus={taxStatus}
                         totalAmount={calculatedTotalAmount}
                         currency={currency}
                         status={status}

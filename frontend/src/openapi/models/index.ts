@@ -775,6 +775,7 @@ export * from './deprecateStrategy404.ts';
 export * from './detailedInvoicesLineSchema.ts';
 export * from './detailedInvoicesSchema.ts';
 export * from './detailedInvoicesSchemaInvoicesItem.ts';
+export * from './detailedInvoicesSchemaInvoicesItemTaxStatus.ts';
 export * from './disableActions401.ts';
 export * from './disableActions403.ts';
 export * from './disableActions404.ts';

@@ -26,7 +26,7 @@ const FlagState = () => (
 );
 
 const renderInvoice = async (
-    credit: Pick<DetailedInvoicesSchemaInvoicesItem, 'creditAmount'>,
+    overrides: Partial<DetailedInvoicesSchemaInvoicesItem>,
     paygCredits = true,
 ) => {
     testServerRoute(server, '/api/admin/ui-config', {
@@ -35,7 +35,7 @@ const renderInvoice = async (
     render(
         <>
             <FlagState />
-            <BillingInvoice {...invoice} {...credit} defaultExpanded />
+            <BillingInvoice {...invoice} {...overrides} defaultExpanded />
         </>,
     );
     await screen.findByText(paygCredits ? 'flag on' : 'flag off');
@@ -63,4 +63,44 @@ test.each([
 
     expect(screen.getByText('Sub total')).toBeInTheDocument();
     expect(screen.queryByText(/Campaign credit/)).not.toBeInTheDocument();
+});
+
+test.each([
+    ['a zero tax amount', { taxAmount: 0 }, 'Tax'],
+    ['a missing tax amount', { taxAmount: undefined }, 'Tax'],
+    [
+        'reverse charge',
+        { taxAmount: 0, taxStatus: 'reverse' as const },
+        'Tax (reverse charge)',
+    ],
+    [
+        'an exempt customer',
+        { taxAmount: 0, taxStatus: 'exempt' as const },
+        'Tax (exempt)',
+    ],
+    [
+        'an estimate under reverse charge',
+        {
+            status: 'estimate',
+            taxPercentage: 0,
+            taxStatus: 'reverse' as const,
+        },
+        'Tax (reverse charge)',
+    ],
+])('shows a tax row with an amount for %s', async (_, overrides, label) => {
+    await renderInvoice(overrides);
+
+    expect(screen.getByText(label).nextElementSibling).toHaveTextContent(
+        /^\$0$/,
+    );
+});
+
+test.each([
+    ['2025-06-15T12:00:00.000Z', /^June 15, 2025$/],
+    ['2026-06-15T12:00:00.000Z', /^June 15, 2026$/],
+    ['2027-06-15T12:00:00.000Z', /^June 15, 2027$/],
+])('shows the year in the title of an invoice from %s', async (invoiceDate, title) => {
+    await renderInvoice({ invoiceDate });
+
+    expect(screen.getByText(title)).toBeInTheDocument();
 });

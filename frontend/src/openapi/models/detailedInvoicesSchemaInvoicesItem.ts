@@ -4,6 +4,7 @@
  * See `gen:api` script in package.json
  */
 import type { DetailedInvoicesLineSchema } from './detailedInvoicesLineSchema.ts';
+import type { DetailedInvoicesSchemaInvoicesItemTaxStatus } from './detailedInvoicesSchemaInvoicesItemTaxStatus.ts';
 
 export type DetailedInvoicesSchemaInvoicesItem = {
     /**
@@ -37,6 +38,8 @@ export type DetailedInvoicesSchemaInvoicesItem = {
     taxAmount: number;
     /** Tax percentage for the invoice */
     taxPercentage: number;
+    /** Why no tax was charged on the invoice: `reverse` for reverse charge, `exempt` for a tax-exempt customer. Left out when neither applies. */
+    taxStatus?: DetailedInvoicesSchemaInvoicesItemTaxStatus;
     /** Total amount for the invoice */
     totalAmount: number;
     /** Usage line items (traffic, consumption usage, overages) */

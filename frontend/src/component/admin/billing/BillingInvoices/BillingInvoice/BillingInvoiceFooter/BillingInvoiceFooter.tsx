@@ -1,5 +1,6 @@
 import type { FC } from 'react';
 import { styled } from '@mui/material';
+import type { DetailedInvoicesSchemaInvoicesItem } from 'openapi';
 import { useUiFlag } from 'hooks/useUiFlag';
 import { formatCurrency } from '../formatCurrency.ts';
 import { StyledAmountCell, StyledSubgrid } from '../BillingInvoice.styles.tsx';
@@ -23,48 +24,50 @@ const StyledTableFooterRow = styled('div')<{ last?: boolean }>(
     }),
 );
 
-const StyledTableFooterCell = styled('div', {
-    shouldForwardProp: (prop) => prop !== 'colSpan',
-})<{ colSpan?: number }>(({ theme, colSpan }) => ({
+const StyledTableFooterCell = styled('div')(({ theme }) => ({
     padding: theme.spacing(0, 0, 0, 0.5),
-    ...(colSpan ? { gridColumn: `span ${colSpan}` } : {}),
 }));
+
+type TaxStatus = DetailedInvoicesSchemaInvoicesItem['taxStatus'];
+
+const getTaxLabel = (
+    taxStatus: TaxStatus,
+    status?: string,
+    percentage?: number,
+) => {
+    if (taxStatus === 'reverse') return 'Tax (reverse charge)';
+    if (taxStatus === 'exempt') return 'Tax (exempt)';
+    if (status === 'estimate' && percentage !== undefined) {
+        return `Tax (${percentage}%)`;
+    }
+    return 'Tax';
+};
 
 const TaxRow: FC<{
     value?: number;
     percentage?: number;
+    taxStatus?: TaxStatus;
     currency?: string;
     status?: string;
-}> = ({ value, percentage, currency, status }) => {
-    if (value === undefined) {
-        return (
-            <StyledTableFooterCell colSpan={2}>
-                Customer tax is exempt
-            </StyledTableFooterCell>
-        );
-    }
-
-    const isEstimate = status === 'estimate';
-    const taxLabel =
-        isEstimate && percentage !== undefined ? `Tax (${percentage}%)` : 'Tax';
-
-    return (
-        <>
-            <StyledTableFooterCell>{taxLabel}</StyledTableFooterCell>
-            <StyledTableFooterCell>
-                <StyledAmountCell>
-                    {formatCurrency(value, currency)}
-                </StyledAmountCell>
-            </StyledTableFooterCell>
-        </>
-    );
-};
+}> = ({ value = 0, percentage, taxStatus, currency, status }) => (
+    <>
+        <StyledTableFooterCell>
+            {getTaxLabel(taxStatus, status, percentage)}
+        </StyledTableFooterCell>
+        <StyledTableFooterCell>
+            <StyledAmountCell>
+                {formatCurrency(value, currency)}
+            </StyledAmountCell>
+        </StyledTableFooterCell>
+    </>
+);
 
 type BillingInvoiceFooterProps = {
     subTotal?: number;
     creditAmount?: number;
     taxAmount?: number;
     taxPercentage?: number;
+    taxStatus?: TaxStatus;
     totalAmount: number;
     currency?: string;
     status?: string;
@@ -75,6 +78,7 @@ export const BillingInvoiceFooter = ({
     creditAmount,
     taxAmount,
     taxPercentage,
+    taxStatus,
     totalAmount,
     currency,
     status,
@@ -107,6 +111,7 @@ export const BillingInvoiceFooter = ({
                 <TaxRow
                     value={taxAmount}
                     percentage={taxPercentage}
+                    taxStatus={taxStatus}
                     currency={currency}
                     status={status}
                 />

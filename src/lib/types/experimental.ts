@@ -68,7 +68,6 @@ export type IFlagKey =
     | 'serviceNowIntegration'
     | 'learningLab'
     | 'onboardingIntroTourAdvancedTopics'
-    | 'secureAccountTokenStorage'
     | 'recordSdkFlavorMetrics'
     | 'searchDocsWidget'
     | 'semverBuildMetadata'
@@ -331,10 +330,6 @@ const flags: IFlags = {
     ),
     recordSdkFlavorMetrics: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_RECORD_SDK_FLAVOR_METRICS,
-        false,
-    ),
-    secureAccountTokenStorage: parseEnvVarBoolean(
-        process.env.UNLEASH_EXPERIMENTAL_SECURE_ACCOUNT_TOKEN,
         false,
     ),
     searchDocsWidget: parseEnvVarBoolean(

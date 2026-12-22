@@ -134,6 +134,26 @@ describe('api token lookup', () => {
         expect(get).toHaveBeenCalledTimes(1);
     });
 
+    test('concurrent token lookups share a read-through request', async () => {
+        const { apiTokenService, apiTokenStore } = setup();
+        const secret = `default:${ENV}.concurrent`;
+        await insert(apiTokenStore, { secret, tokenName: 'concurrent' });
+
+        const get = vi.spyOn(apiTokenStore, 'get');
+        const tokens = await Promise.all([
+            apiTokenService.getTokenWithCache(secret),
+            apiTokenService.getTokenWithCache(secret),
+            apiTokenService.getTokenWithCache(secret),
+        ]);
+
+        expect(tokens.map((token) => token?.tokenName)).toEqual([
+            'concurrent',
+            'concurrent',
+            'concurrent',
+        ]);
+        expect(get).toHaveBeenCalledTimes(1);
+    });
+
     test('a token created through the service is usable immediately', async () => {
         const { apiTokenService, environmentStore } = setup();
         await environmentStore.create({

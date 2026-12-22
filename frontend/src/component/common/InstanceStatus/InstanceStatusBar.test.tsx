@@ -156,6 +156,7 @@ const campaignCredit: InstanceCredit = {
         code: 'OFFER',
         name: 'Campaign offer',
         redeemableUntil: addDays(new Date(), 15).toISOString(),
+        creditValidMonths: 3,
         offerStatus: 'active',
     },
 };

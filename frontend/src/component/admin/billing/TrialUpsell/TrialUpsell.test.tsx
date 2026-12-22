@@ -50,6 +50,7 @@ const credit = (
         code,
         name: `${code} campaign`,
         redeemableUntil: '2026-12-31T23:59:59.999Z',
+        creditValidMonths: 3,
         offerStatus,
     },
 });
@@ -139,6 +140,18 @@ describe('TrialUpsell', () => {
         expect(await screen.findByRole('tooltip')).toHaveTextContent(
             /^12\/31\/2026, 11:59\sPM$/,
         );
+    });
+
+    it('shows how long the credit lasts once claimed', () => {
+        withCredits([credit('LENNY1K', 100000, 'active')]);
+
+        render(<TrialUpsell />, { permissions: [{ permission: ADMIN }] });
+
+        expect(
+            screen.getByText(
+                'Once claimed, your credit is valid for 3 months.',
+            ),
+        ).toBeInTheDocument();
     });
 
     it('asks for card payment to use the active credit', () => {

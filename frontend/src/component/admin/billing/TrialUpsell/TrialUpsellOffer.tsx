@@ -1,4 +1,5 @@
 import { styled, Tooltip, Typography } from '@mui/material';
+import { formatDuration } from 'date-fns';
 import { TimeAgo } from 'component/common/TimeAgo/TimeAgo';
 import type { InstanceCredit } from 'interfaces/instance';
 import { formatDateYMDHM } from 'utils/formatDate';
@@ -71,7 +72,10 @@ export const TrialUpsellOfferView = ({
                         </Tooltip>
                         , while spots last.
                     </Typography>
-                    <StyledSecondary>
+                    <Typography variant='body2'>
+                        {`Once claimed, your credit is valid for ${formatDuration({ months: campaign.creditValidMonths })}.`}
+                    </Typography>
+                    <StyledSecondary sx={{ mt: 0.5 }}>
                         {`From ${campaign.name} · code ${campaign.code}`}
                         {active.length > 1 && ` · ${formatCredit(amountCents)}`}
                     </StyledSecondary>

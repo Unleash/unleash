@@ -74,6 +74,7 @@ test('shows an attached campaign without offering code entry on Billing', async 
             code: 'FIRST',
             name: 'First campaign',
             redeemableUntil: addDays(new Date(), 7).toISOString(),
+            creditValidMonths: 3,
             offerStatus: 'active',
         },
     };

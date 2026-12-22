@@ -25,6 +25,7 @@ const credit = (
         code: 'LENNY1K',
         name: 'Lenny newsletter',
         redeemableUntil: '2026-12-31T23:59:59.999Z',
+        creditValidMonths: 3,
         offerStatus: 'active',
     },
 });

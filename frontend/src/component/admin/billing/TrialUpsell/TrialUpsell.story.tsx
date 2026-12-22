@@ -35,6 +35,7 @@ const lenny: InstanceCredit = {
         redeemableUntil: new Date(
             Date.now() + 14 * 24 * 60 * 60 * 1000,
         ).toISOString(),
+        creditValidMonths: 3,
         offerStatus: 'active',
     },
 };

@@ -24,6 +24,7 @@ const credit = (
         redeemableUntil: new Date(
             Date.now() + daysLeft * 24 * 60 * 60 * 1000,
         ).toISOString(),
+        creditValidMonths: 3,
         offerStatus,
     },
 });

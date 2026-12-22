@@ -56,6 +56,7 @@ export type InstanceCredit = {
         code: string;
         name: string;
         redeemableUntil: string;
+        creditValidMonths: number;
         offerStatus: 'active' | 'ended';
     };
 };

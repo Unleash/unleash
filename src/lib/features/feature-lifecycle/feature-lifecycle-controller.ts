@@ -121,10 +121,12 @@ export default class FeatureLifecycleController extends Controller {
         req: Request<FeatureLifecycleParams, any, any, any>,
         res: Response<FeatureLifecycleSchema>,
     ): Promise<void> {
-        const { featureName } = req.params;
+        const { featureName, projectId } = req.params;
 
-        const result =
-            await this.featureLifecycleService.getFeatureLifecycle(featureName);
+        const result = await this.featureLifecycleService.getFeatureLifecycle(
+            featureName,
+            projectId,
+        );
 
         this.openApiService.respondWithValidation(
             200,

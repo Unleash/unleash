@@ -216,3 +216,29 @@ test('should be able to toggle between completed/uncompleted', async () => {
 
     expect(body).toEqual([]);
 });
+
+test('should not expose the lifecycle of a feature in another project', async () => {
+    const otherProject = 'lifecycle_other_project';
+    await db.stores.projectStore.create({
+        id: otherProject,
+        name: otherProject,
+        description: '',
+        mode: 'open',
+    });
+    await db.stores.featureToggleStore.create(otherProject, {
+        name: 'my_feature_c',
+        createdByUserId: 9999,
+    });
+
+    await getFeatureLifecycle('my_feature_c', 404);
+});
+
+test('should keep the lifecycle of an archived feature readable through its own project', async () => {
+    await db.stores.featureToggleStore.create('default', {
+        name: 'my_feature_d',
+        createdByUserId: 9999,
+    });
+    await db.stores.featureToggleStore.archive('my_feature_d');
+
+    await getFeatureLifecycle('my_feature_d');
+});

@@ -7,6 +7,10 @@ export interface IFeaturesReadModel {
         featureName: string,
         projectId: string,
     ): Promise<boolean>;
+    featureExistsInProjectIncludingArchived(
+        featureName: string,
+        projectId: string,
+    ): Promise<boolean>;
     featuresInProject(
         featureA: string,
         featureB: string,

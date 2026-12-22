@@ -86,8 +86,10 @@ test('can insert and read lifecycle stages', async () => {
     eventStore.emit(FEATURE_ARCHIVED, { featureName });
     await reachedStage(featureName, 'archived');
 
-    const lifecycle =
-        await featureLifecycleService.getFeatureLifecycle(featureName);
+    const lifecycle = await featureLifecycleService.getFeatureLifecycle(
+        featureName,
+        'default',
+    );
 
     expect(lifecycle).toEqual([
         { stage: 'initial', enteredStageAt: expect.any(Date) },
@@ -98,20 +100,25 @@ test('can insert and read lifecycle stages', async () => {
 
     eventStore.emit(FEATURE_REVIVED, { featureName });
     await reachedStage(featureName, 'initial');
-    const initialLifecycle =
-        await featureLifecycleService.getFeatureLifecycle(featureName);
+    const initialLifecycle = await featureLifecycleService.getFeatureLifecycle(
+        featureName,
+        'default',
+    );
     expect(initialLifecycle).toEqual([
         { stage: 'initial', enteredStageAt: expect.any(Date) },
     ]);
 });
 
 test('a feature can only be completed and uncompleted through its own project', async () => {
-    const { featureLifecycleService, featuresReadModel } =
-        createFakeFeatureLifecycleService({
-            flagResolver: { isEnabled: () => true },
-            eventBus: new EventEmitter(),
-            getLogger: noLoggerProvider,
-        } as unknown as IUnleashConfig);
+    const {
+        featureLifecycleService,
+        featureLifecycleStore,
+        featuresReadModel,
+    } = createFakeFeatureLifecycleService({
+        flagResolver: { isEnabled: () => true },
+        eventBus: new EventEmitter(),
+        getLogger: noLoggerProvider,
+    } as unknown as IUnleashConfig);
     featuresReadModel.setFeatureExistsInProject(false);
 
     await expect(
@@ -130,7 +137,6 @@ test('a feature can only be completed and uncompleted through its own project', 
         ),
     ).rejects.toThrow(NotFoundError);
 
-    const lifecycle =
-        await featureLifecycleService.getFeatureLifecycle('testFeature');
+    const lifecycle = await featureLifecycleStore.get('testFeature');
     expect(lifecycle).toEqual([]);
 });

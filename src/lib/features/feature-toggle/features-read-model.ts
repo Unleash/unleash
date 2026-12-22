@@ -44,6 +44,18 @@ export class FeaturesReadModel implements IFeaturesReadModel {
         return rows.length > 0;
     }
 
+    async featureExistsInProjectIncludingArchived(
+        featureName: string,
+        projectId: string,
+    ): Promise<boolean> {
+        const rows = await this.db('features')
+            .where('features.name', featureName)
+            .andWhere('features.project', projectId)
+            .select('features.name');
+
+        return rows.length > 0;
+    }
+
     async featuresInProject(
         featureA: string,
         featureB: string,

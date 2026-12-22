@@ -45,6 +45,13 @@ export class FakeFeaturesReadModel implements IFeaturesReadModel {
         return Promise.resolve(this.existsInProjectValue);
     }
 
+    featureExistsInProjectIncludingArchived(
+        _featureName: string,
+        _projectId: string,
+    ): Promise<boolean> {
+        return Promise.resolve(this.existsInProjectValue);
+    }
+
     featuresInProject(
         _featureA: string,
         _featureB: string,

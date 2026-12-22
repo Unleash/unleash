@@ -148,7 +148,20 @@ export class FeatureLifecycleService {
         });
     }
 
-    async getFeatureLifecycle(feature: string): Promise<FeatureLifecycleView> {
+    async getFeatureLifecycle(
+        feature: string,
+        projectId: string,
+    ): Promise<FeatureLifecycleView> {
+        const featureInProject =
+            await this.featuresReadModel.featureExistsInProjectIncludingArchived(
+                feature,
+                projectId,
+            );
+        if (!featureInProject) {
+            throw new NotFoundError(
+                `Could not find feature with name ${feature} in project ${projectId}`,
+            );
+        }
         return this.featureLifecycleStore.get(feature);
     }
 

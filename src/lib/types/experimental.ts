@@ -32,7 +32,6 @@ export type IFlagKey =
     | 'feedbackPosting'
     | 'extendedUsageMetrics'
     | 'feedbackComments'
-    | 'usePromiseTokenCache'
     | 'disableUpdateMaxRevisionId'
     | 'disablePublishUnannouncedEvents'
     | 'outdatedSdksBanner'
@@ -190,10 +189,6 @@ const flags: IFlags = {
                 '',
         },
     },
-    usePromiseTokenCache: parseEnvVarBoolean(
-        process.env.UNLEASH_EXPERIMENTAL_USE_PROMISE_TOKEN_CACHE,
-        false,
-    ),
     disableUpdateMaxRevisionId: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_DISABLE_SCHEDULED_CACHES,
         false,

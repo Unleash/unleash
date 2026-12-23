@@ -737,6 +737,7 @@ export * from './services/index.js';
 export {
     AuthorizationTokenKind,
     type ApiAuthorizationTokenKind,
+    parseApiTokenV2Identifier,
 } from './authentication/authorization-token.js';
 export * as eventtypes from './events/index.js';
 export * as interfaces from './interfaces/index.js';

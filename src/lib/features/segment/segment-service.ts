@@ -37,6 +37,7 @@ import { throwExceedsLimitError } from '../../error/exceeds-limit-error.js';
 import type { ResourceLimitsService } from '../resource-limits/resource-limits-service.js';
 import type { IConstraintValidator } from '../constraints/constraint-validator-type.js';
 import type { AccessService } from '../../services/access-service.js';
+import type { SegmentAccessValidator } from './segment-access-validator.js';
 
 export class SegmentService implements ISegmentService {
     private segmentStore: ISegmentStore;
@@ -63,6 +64,8 @@ export class SegmentService implements ISegmentService {
 
     private accessService: Pick<AccessService, 'hasPermission'>;
 
+    private segmentAccessValidator: SegmentAccessValidator;
+
     constructor(
         {
             segmentStore,
@@ -77,6 +80,7 @@ export class SegmentService implements ISegmentService {
         resourceLimitsService: ResourceLimitsService,
         constraintValidator: IConstraintValidator,
         accessService: Pick<AccessService, 'hasPermission'>,
+        segmentAccessValidator: SegmentAccessValidator,
     ) {
         this.segmentStore = segmentStore;
         this.featureStrategiesStore = featureStrategiesStore;
@@ -91,6 +95,7 @@ export class SegmentService implements ISegmentService {
         this.resourceLimitsService = resourceLimitsService;
         this.constraintValidator = constraintValidator;
         this.accessService = accessService;
+        this.segmentAccessValidator = segmentAccessValidator;
         this.config = config;
     }
 
@@ -384,12 +389,20 @@ export class SegmentService implements ISegmentService {
             const segments = await Promise.all(
                 segmentIds.map((segmentId) => this.get(segmentId)),
             );
-            const mismatchedSegments = segments.filter(
-                (segment) => segment.project && segment.project !== projectId,
-            );
-            if (mismatchedSegments.length > 0) {
+            const result = this.segmentAccessValidator.validateAccess({
+                projectId,
+                segmentIds,
+                segments,
+            });
+            if (result.status === 'missing-segments') {
+                const [firstMissingId] = result.segmentIds;
+                throw new NotFoundError(
+                    `No segment exists with ID "${firstMissingId}"`,
+                );
+            }
+            if (result.status === 'segments-of-other-projects') {
                 throw new BadDataError(
-                    `The segments ${mismatchedSegments.map((s) => `${s.name} with id ${s.id}`).join(',')} does not belong to project "${projectId}"`,
+                    `The segments ${result.segments.map((s) => `${s.name} with id ${s.id}`).join(',')} does not belong to project "${projectId}"`,
                 );
             }
         }
@@ -431,11 +444,10 @@ export class SegmentService implements ISegmentService {
     }
 
     private async validateStrategySegmentCount(count: number): Promise<void> {
-        const { strategySegments: limit } =
-            await this.resourceLimitsService.getResourceLimits();
-        if (count > limit) {
+        const result = await this.segmentAccessValidator.validateCount(count);
+        if (result.status === 'too-many-segments') {
             throw new BadDataError(
-                `Strategies may not have more than ${limit} segments`,
+                `Strategies may not have more than ${result.limit} segments`,
             );
         }
     }

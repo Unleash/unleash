@@ -3,6 +3,7 @@ import { ResourceLimitsService, SegmentService } from '../../services/index.js';
 import type { ISegmentService } from './segment-service-interface.js';
 import FeatureStrategiesStore from '../feature-toggle/feature-toggle-strategies-store.js';
 import SegmentStore from './segment-store.js';
+import { SegmentAccessValidator } from './segment-access-validator.js';
 import FakeSegmentStore from '../../../test/fixtures/fake-segment-store.js';
 import FakeFeatureStrategiesStore from '../feature-toggle/fakes/fake-feature-strategies-store.js';
 import {
@@ -85,6 +86,7 @@ export const createSegmentService = (
         resourceLimitsService,
         constraintValidator,
         accessService,
+        new SegmentAccessValidator(resourceLimitsService),
     );
 };
 
@@ -120,5 +122,6 @@ export const createFakeSegmentService = (
         resourceLimitsService,
         constraintValidator,
         accessService,
+        new SegmentAccessValidator(resourceLimitsService),
     );
 };

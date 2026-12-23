@@ -28,6 +28,7 @@ import { ProjectHealthFeaturesReadModel } from '../domain/project-health/feature
 import { FakeProjectHealthFeaturesReadModel } from '../domain/project-health/fake-features-read-model.js';
 import UserSplashService from './user-splash-service.js';
 import { SegmentService } from '../features/segment/segment-service.js';
+import { SegmentAccessValidator } from '../features/segment/segment-access-validator.js';
 import type { ApplicationService } from '../features/applications/application-service.js';
 import {
     createApplicationService,
@@ -375,6 +376,7 @@ export const createServices = (
         resourceLimitsService,
         constraintValidator,
         accessService,
+        new SegmentAccessValidator(resourceLimitsService),
     );
     const transactionalSegmentService = db
         ? withTransactional((db) => createSegmentService(db, config), db)

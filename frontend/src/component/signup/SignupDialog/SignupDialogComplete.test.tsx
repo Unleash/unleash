@@ -4,10 +4,6 @@ import { render } from 'utils/testRenderer';
 import { expect, test, vi } from 'vitest';
 import { SignupDialogComplete } from './SignupDialogComplete.tsx';
 
-vi.mock('hooks/useUiFlag', () => ({
-    useUiFlag: () => true,
-}));
-
 const signupData = {
     password: '',
     name: '',
@@ -36,7 +32,7 @@ test('presents Unleash Intro as a playful, interactive experience', async () => 
     expect(
         screen.getByRole('heading', { name: 'Learn the basics' }),
     ).toBeInTheDocument();
-    expect(screen.getByText('5 min')).toBeInTheDocument();
+    expect(screen.getByText('2 min')).toBeInTheDocument();
     expect(
         screen.getByRole('heading', { name: 'Set up a project' }),
     ).toBeInTheDocument();

@@ -2,7 +2,6 @@ import { Dialog, IconButton, styled } from '@mui/material';
 import CloseIcon from '@mui/icons-material/Close';
 import { useNavigate } from 'react-router';
 import useProjects from 'hooks/api/getters/useProjects/useProjects';
-import { useUiFlag } from 'hooks/useUiFlag';
 import { Intro } from './Intro.tsx';
 
 const StyledDialog = styled(Dialog)(({ theme }) => ({
@@ -49,7 +48,6 @@ const IntroDialogContent = ({
     onFinish,
 }: Pick<IIntroDialogProps, 'onClose' | 'onFinish'>) => {
     const navigate = useNavigate();
-    const advancedStepsEnabled = useUiFlag('onboardingIntroTourAdvancedTopics');
     const { projects } = useProjects();
 
     const handleComplete = () => {
@@ -59,13 +57,7 @@ const IntroDialogContent = ({
         );
     };
 
-    return (
-        <Intro
-            onComplete={handleComplete}
-            onFinish={onFinish}
-            advancedStepsEnabled={advancedStepsEnabled}
-        />
-    );
+    return <Intro onComplete={handleComplete} onFinish={onFinish} />;
 };
 
 export const IntroDialog = ({

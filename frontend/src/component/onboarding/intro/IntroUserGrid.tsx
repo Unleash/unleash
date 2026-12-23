@@ -11,7 +11,6 @@ import {
 } from '@mui/material';
 import CheckIcon from '@mui/icons-material/Check';
 import CloseIcon from '@mui/icons-material/Close';
-import ErrorOutlineIcon from '@mui/icons-material/ErrorOutlineOutlined';
 import {
     INTRO_PLANS,
     type IntroFlagConfig,
@@ -21,12 +20,7 @@ import {
 } from './introModel.js';
 import { avatarForIndex } from './introAvatars.ts';
 
-export type GridMode =
-    | 'rollout'
-    | 'target'
-    | 'variants'
-    | 'impact'
-    | 'safeguard';
+export type GridMode = 'rollout' | 'target' | 'variants';
 
 const GRID_COL_GAP = 8;
 const GRID_ROW_GAP = 10;
@@ -200,7 +194,7 @@ const StyledAvatarImg = styled(Box, {
 
 const StyledStatusBadge = styled('span', {
     shouldForwardProp: (prop) => prop !== 'experience',
-})<{ experience: 'smart' | 'classic' | 'error' }>(({ theme, experience }) => {
+})<{ experience: 'smart' | 'classic' }>(({ theme, experience }) => {
     const palette =
         experience === 'smart'
             ? {
@@ -208,17 +202,11 @@ const StyledStatusBadge = styled('span', {
                   fg: theme.palette.success.main,
                   ring: theme.palette.success.containerBorder,
               }
-            : experience === 'error'
-              ? {
-                    bg: theme.palette.error.container,
-                    fg: theme.palette.error.main,
-                    ring: theme.palette.error.containerBorder,
-                }
-              : {
-                    bg: theme.palette.background.elevation2,
-                    fg: theme.palette.text.secondary,
-                    ring: theme.palette.neutral.containerBorder,
-                };
+            : {
+                  bg: theme.palette.background.elevation2,
+                  fg: theme.palette.text.secondary,
+                  ring: theme.palette.neutral.containerBorder,
+              };
     return {
         position: 'absolute',
         right: -2,
@@ -358,9 +346,8 @@ const StyledPopoverClose = styled(IconButton)(({ theme }) => ({
 
 const StyledEvaluationPanel = styled(Box, {
     shouldForwardProp: (prop) => prop !== 'state',
-})<{ state: 'smart' | 'classic' | 'error' }>(({ theme, state }) => {
-    const color =
-        state === 'smart' ? 'success' : state === 'error' ? 'error' : 'neutral';
+})<{ state: 'smart' | 'classic' }>(({ theme, state }) => {
+    const color = state === 'smart' ? 'success' : 'neutral';
     const borderColor =
         state === 'classic'
             ? theme.palette.divider
@@ -500,20 +487,6 @@ const StyledBaselineCard = styled(Box)(({ theme }) => ({
     background: theme.palette.background.elevation2,
 }));
 
-const StyledErrorCard = styled(Box)(({ theme }) => ({
-    display: 'flex',
-    alignItems: 'center',
-    gap: theme.spacing(1),
-    padding: theme.spacing(1.75),
-    borderRadius: theme.shape.borderRadiusMedium,
-    border: `1px solid ${theme.palette.error.containerBorder}`,
-    background: theme.palette.error.container,
-    color: theme.palette.error.main,
-    fontSize: theme.fontSizes.smallBody,
-    fontWeight: theme.typography.fontWeightBold,
-    '& svg': { flex: 'none', fontSize: 18 },
-}));
-
 const StyledBar = styled('span', {
     shouldForwardProp: (prop) =>
         !['w', 'h', 'tone', 'barColor'].includes(String(prop)),
@@ -613,7 +586,6 @@ const evaluationReason = (
     evaluation: UserEvaluation | undefined,
     rollout: number,
     environmentEnabled: boolean,
-    errored: boolean,
     targeting: TargetingConfig,
     variant?: IntroVariant,
     explainVariantAllocation = false,
@@ -638,12 +610,6 @@ const evaluationReason = (
         }
         return `${user.name} doesn't see my-feature because ${rolloutCoverage} (theirs is ${bucket}).`;
     }
-    if (errored) {
-        const experience = variant
-            ? `my-feature variant ${variant.name}`
-            : 'my-feature';
-        return `${user.name} sees ${experience}, but their request returned an error.`;
-    }
     const experience = variant
         ? `my-feature variant ${variant.name}`
         : 'my-feature';
@@ -666,7 +632,6 @@ interface IIntroUserGridProps {
     environmentEnabled: boolean;
     rollout: number;
     targeting: TargetingConfig;
-    erroredUserIds?: readonly string[];
     selectedId?: string;
     onSelect: (user: IntroUser | undefined) => void;
 }
@@ -679,12 +644,9 @@ export const IntroUserGrid = ({
     environmentEnabled,
     rollout,
     targeting,
-    erroredUserIds = [],
     selectedId,
     onSelect,
 }: IIntroUserGridProps) => {
-    const erroredUserIdSet = new Set(erroredUserIds);
-
     const theme = useTheme();
     const openUserId = selectedId;
 
@@ -732,24 +694,15 @@ export const IntroUserGrid = ({
     const openVariant = openEvaluation?.variant
         ? variants.find((variant) => variant.name === openEvaluation.variant)
         : undefined;
-    const openSmart =
-        Boolean(environmentEnabled && openEvaluation?.enabled) &&
-        !erroredUserIdSet.has(openUser?.id ?? '');
-    const openErrored = erroredUserIdSet.has(openUser?.id ?? '');
-    const openState: 'smart' | 'classic' | 'error' = openErrored
-        ? 'error'
-        : openSmart
-          ? 'smart'
-          : 'classic';
+    const openState: 'smart' | 'classic' =
+        environmentEnabled && openEvaluation?.enabled ? 'smart' : 'classic';
     const openIndex = openUser ? users.indexOf(openUser) : -1;
     const openStateLabel =
         openState === 'smart'
             ? openVariant
                 ? `Variant ${openVariant.name} enabled`
                 : 'Feature enabled'
-            : openState === 'error'
-              ? 'Feature error'
-              : 'Feature disabled';
+            : 'Feature disabled';
 
     const closePreview = () => {
         onSelect(undefined);
@@ -778,10 +731,7 @@ export const IntroUserGrid = ({
             </StyledMockRow>
         ));
 
-    const renderMock = (
-        state: 'smart' | 'classic' | 'error',
-        accent: string,
-    ) => (
+    const renderMock = (state: 'smart' | 'classic', accent: string) => (
         <StyledMockFrame
             data-testid='QUICK_TOUR_INTRO_MOCK_FRAME'
             data-experience={state}
@@ -813,14 +763,6 @@ export const IntroUserGrid = ({
                             />
                         </Box>
                     </StyledFeatureCard>
-                ) : state === 'error' ? (
-                    <StyledErrorCard data-testid='QUICK_TOUR_INTRO_ERROR_PREVIEW'>
-                        <ErrorOutlineIcon />
-                        <StyledMockRowCopy>
-                            <StyledBar w={104} h={16} tone='strong' />
-                            <StyledBar w={64} h={6} tone='weak' />
-                        </StyledMockRowCopy>
-                    </StyledErrorCard>
                 ) : (
                     <StyledBaselineCard>
                         <Box
@@ -882,17 +824,16 @@ export const IntroUserGrid = ({
                         const configuredVariant = variant
                             ? variants.find((item) => item.name === variant)
                             : undefined;
-                        const errored = erroredUserIdSet.has(user.id);
-                        const experienceLabel = errored
-                            ? 'my-feature error'
-                            : !environmentEnabled || !enabled
-                              ? 'my-feature off'
-                              : configuredVariant
-                                ? `my-feature variant ${configuredVariant.name}`
-                                : 'my-feature on';
-                        const smart = environmentEnabled && enabled && !errored;
-                        const experience: 'smart' | 'classic' | 'error' =
-                            errored ? 'error' : smart ? 'smart' : 'classic';
+                        const experienceLabel =
+                            !environmentEnabled || !enabled
+                                ? 'my-feature off'
+                                : configuredVariant
+                                  ? `my-feature variant ${configuredVariant.name}`
+                                  : 'my-feature on';
+                        const smart = environmentEnabled && enabled;
+                        const experience: 'smart' | 'classic' = smart
+                            ? 'smart'
+                            : 'classic';
                         const accent =
                             configuredVariant?.color ??
                             theme.palette.primary.main;
@@ -900,9 +841,7 @@ export const IntroUserGrid = ({
                             ? configuredVariant
                                 ? `Variant ${configuredVariant.name} enabled`
                                 : 'Feature enabled'
-                            : errored
-                              ? 'Feature error'
-                              : 'Feature disabled';
+                            : 'Feature disabled';
 
                         return (
                             <Tooltip
@@ -943,8 +882,6 @@ export const IntroUserGrid = ({
                                         >
                                             {experience === 'smart' ? (
                                                 <CheckIcon />
-                                            ) : experience === 'error' ? (
-                                                <ErrorOutlineIcon />
                                             ) : (
                                                 <CloseIcon />
                                             )}
@@ -1008,7 +945,6 @@ export const IntroUserGrid = ({
                                         openEvaluation,
                                         rollout,
                                         environmentEnabled,
-                                        openErrored,
                                         targeting,
                                         openVariant,
                                         mode === 'variants',

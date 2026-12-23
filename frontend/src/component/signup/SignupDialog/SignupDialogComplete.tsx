@@ -1,7 +1,6 @@
 import { alpha, Box, Button, styled, Typography } from '@mui/material';
 import type { SignupStepContent } from './SignupDialog';
 import CheckCircleOutlineIcon from '@mui/icons-material/CheckCircleOutlineOutlined';
-import { useUiFlag } from 'hooks/useUiFlag';
 
 const StyledContent = styled(Box)({
     width: '100%',
@@ -137,8 +136,6 @@ export const SignupDialogComplete: SignupStepContent = ({
     isSubmitting,
     error,
 }) => {
-    const advancedTopics = useUiFlag('onboardingIntroTourAdvancedTopics');
-
     return (
         <StyledContent data-public>
             <StyledCheck />
@@ -158,21 +155,12 @@ export const SignupDialogComplete: SignupStepContent = ({
                             >
                                 Learn the basics
                             </StyledChoiceTitle>
-                            <StyledDuration>
-                                {advancedTopics ? '5 min' : '2 min'}
-                            </StyledDuration>
+                            <StyledDuration>2 min</StyledDuration>
                         </StyledChoiceHeader>
                         <StyledIntroList>
                             <li>Release a feature gradually</li>
                             <li>Target the right users</li>
                             <li>Run experiments</li>
-                            {advancedTopics ? (
-                                <>
-                                    <li>Automate a rollout</li>
-                                    <li>Follow live impact metrics</li>
-                                    <li>Contain an issue automatically</li>
-                                </>
-                            ) : null}
                         </StyledIntroList>
                         <StyledChoiceNote>
                             A playful sandbox with a live view of every change.

@@ -131,7 +131,7 @@
     "re2js": "2.8.7",
     "sanitize-filename": "^1.6.4",
     "sanitize-html": "^2.18.0",
-    "semver": "7.7.4",
+    "semver": "7.8.6",
     "serve-favicon": "^2.5.1",
     "slug": "^12.0.1",
     "stoppable": "^1.1.0",

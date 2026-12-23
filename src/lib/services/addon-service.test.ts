@@ -1328,8 +1328,16 @@ describe('with an integration disabled by the kill switch', () => {
                 TEST_AUDIT_USER,
                 project,
             ),
-        ).rejects.toThrow('This integration is currently disabled.');
+        ).rejects.toThrow('This integration is currently unavailable.');
         expect(await stores.addonStore.getAll()).toStrictEqual([]);
+    });
+
+    test('should still list its provider, marked as disabled', async () => {
+        const { addonService } = getSetup(flagResolver);
+
+        const { providers } = await addonService.getAddonsOverview();
+
+        expect(providers).toMatchObject([{ name: 'simple', disabled: true }]);
     });
 
     test('should not send events to the ones already saved', async () => {

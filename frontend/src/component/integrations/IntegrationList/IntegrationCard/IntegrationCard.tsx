@@ -23,6 +23,7 @@ interface IIntegrationCardBaseProps {
     configureActionText?: string;
     addon?: AddonSchema;
     deprecated?: string;
+    unavailable?: boolean;
 }
 
 interface IIntegrationCardWithLinkProps extends IIntegrationCardBaseProps {
@@ -130,6 +131,7 @@ export const IntegrationCard: FC<IIntegrationCardProps> = ({
     onClick,
     addon,
     deprecated,
+    unavailable,
     isExternal = false,
 }) => {
     const { trackEvent } = useEventTracker();
@@ -145,7 +147,15 @@ export const IntegrationCard: FC<IIntegrationCardProps> = ({
     };
 
     const content = (
-        <StyledCard variant={variant} deprecated={deprecated !== undefined}>
+        <StyledCard
+            variant={variant}
+            deprecated={deprecated !== undefined}
+            sx={
+                unavailable
+                    ? { ':hover': { backgroundColor: 'transparent' } }
+                    : undefined
+            }
+        >
             <StyledHeader>
                 <StyledTitle variant='h3' data-loading>
                     <IntegrationIcon name={icon as string} /> {title}
@@ -170,6 +180,7 @@ export const IntegrationCard: FC<IIntegrationCardProps> = ({
                     condition={isEnabled === false && deprecated === undefined}
                     show={<Badge data-loading>Disabled</Badge>}
                 />
+                {unavailable ? <Badge data-loading>Unavailable</Badge> : null}
                 <ConditionallyRender
                     condition={isConfigured}
                     show={
@@ -189,20 +200,26 @@ export const IntegrationCard: FC<IIntegrationCardProps> = ({
             >
                 {description}
             </Typography>
-            <StyledAction data-loading>
-                {configureActionText}
-                <ConditionallyRender
-                    condition={isExternal}
-                    show={<StyledOpenInNewIcon />}
-                    elseShow={<ChevronRightIcon />}
-                />
-                <IntegrationEventsLastEvent
-                    integration={addon}
-                    sx={{ ml: 'auto' }}
-                />
-            </StyledAction>
+            {unavailable ? null : (
+                <StyledAction data-loading>
+                    {configureActionText}
+                    <ConditionallyRender
+                        condition={isExternal}
+                        show={<StyledOpenInNewIcon />}
+                        elseShow={<ChevronRightIcon />}
+                    />
+                    <IntegrationEventsLastEvent
+                        integration={addon}
+                        sx={{ ml: 'auto' }}
+                    />
+                </StyledAction>
+            )}
         </StyledCard>
     );
+
+    if (unavailable) {
+        return content;
+    }
 
     if (onClick) {
         return (

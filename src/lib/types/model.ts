@@ -473,7 +473,7 @@ export interface IAddonDefinition {
 }
 
 export interface IAddonOverview {
-    providers: IAddonDefinition[];
+    providers: (IAddonDefinition & { disabled: boolean })[];
     addons: IAddon[];
 }
 

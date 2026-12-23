@@ -20,6 +20,8 @@ export interface AddonTypeSchema {
     deprecated?: string;
     /** A description of the addon type. */
     description: string;
+    /** Whether this addon type is currently disabled. Addons of a disabled type cannot be created or updated, and no events are sent to them. */
+    disabled?: boolean;
     /** The addon type's name as it should be displayed in the admin UI. */
     displayName: string;
     /** A URL to where you can find more information about using this addon type. */

@@ -290,9 +290,12 @@ export default class AddonService {
             addons: addons.filter((addon) =>
                 this.isProviderEnabled(addon.provider),
             ),
-            providers: this.getProviderDefinitions().filter((provider) =>
-                this.isProviderEnabled(provider.name),
-            ),
+            providers: this.getProviderDefinitions()
+                .filter((provider) => this.isProviderEnabled(provider.name))
+                .map((provider) => ({
+                    ...provider,
+                    disabled: this.isIntegrationDisabled(provider.name),
+                })),
         };
     }
 
@@ -341,7 +344,7 @@ export default class AddonService {
         this.validateProviderEnabled(addonConfig);
         if (this.isIntegrationDisabled(addonConfig.provider)) {
             throw new OperationDeniedError(
-                'This integration is currently disabled.',
+                'This integration is currently unavailable.',
             );
         }
         this.applyProviderOwnedValues(addonConfig);

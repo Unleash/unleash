@@ -15,7 +15,7 @@ export const IntegrationProviderCards: FC<IIntegrationProviderCardsProps> = ({
     <>
         {providers
             ?.sort((a, b) => a.displayName?.localeCompare(b.displayName) || 0)
-            .map(({ name, displayName, description, deprecated }) => (
+            .map(({ name, displayName, description, deprecated, disabled }) => (
                 <IntegrationCard
                     key={name}
                     icon={name}
@@ -23,6 +23,7 @@ export const IntegrationProviderCards: FC<IIntegrationProviderCardsProps> = ({
                     description={description}
                     link={formatIntegrationCreatePath(name, projectId)}
                     deprecated={deprecated}
+                    unavailable={disabled}
                 />
             ))}
     </>

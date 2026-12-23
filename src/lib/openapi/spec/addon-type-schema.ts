@@ -276,6 +276,12 @@ export const addonTypeSchema = {
             example:
                 'This integration is deprecated. Please try the new integration instead.',
         },
+        disabled: {
+            type: 'boolean',
+            description:
+                'Whether this addon type is currently disabled. Addons of a disabled type cannot be created or updated, and no events are sent to them.',
+            example: false,
+        },
     },
     components: {
         schemas: {

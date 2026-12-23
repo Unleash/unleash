@@ -110,6 +110,7 @@ export const EventSchemaType = {
     'client-register': 'client-register',
     'pat-created': 'pat-created',
     'pat-deleted': 'pat-deleted',
+    'mcp-tokens-deleted': 'mcp-tokens-deleted',
     'service-account-token-created': 'service-account-token-created',
     'service-account-token-deleted': 'service-account-token-deleted',
     'public-signup-token-created': 'public-signup-token-created',

@@ -11,4 +11,5 @@ export const GetDynamicConfigTypesLanguage = {
     typescript: 'typescript',
     'typescript-zod': 'typescript-zod',
     rust: 'rust',
+    java: 'java',
 } as const;

@@ -193,6 +193,8 @@ import type { IProjectStats } from './features/project/project-service.js';
 import type { IImportService } from './features/export-import-toggles/export-import-service.js';
 import type { IContextFieldDto } from './features/context/context-field-store-type.js';
 import { SegmentReadModel } from './features/segment/segment-read-model.js';
+import { SegmentAccessValidator } from './features/segment/segment-access-validator.js';
+import { FakeSegmentReadModel } from './features/segment/fake-segment-read-model.js';
 import { FeaturesReadModel } from './features/feature-toggle/features-read-model.js';
 import { compilePayloadSchema } from './features/payload-schema/payload-schema-compiler.js';
 import { PayloadSchemaStore } from './features/payload-schema/payload-schema-store.js';
@@ -601,6 +603,8 @@ export {
     createFakeInstanceStatsService,
     createInstanceStatsService,
     SegmentReadModel,
+    SegmentAccessValidator,
+    FakeSegmentReadModel,
     FeaturesReadModel,
     FakeFeaturesReadModel,
     NamingService,

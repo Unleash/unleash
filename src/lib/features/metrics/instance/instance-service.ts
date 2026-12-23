@@ -27,6 +27,7 @@ import type {
     IApplicationFlagsReadModel,
 } from './application-flags-read-model.type.js';
 import type { IPrivateProjectChecker } from '../../private-project/privateProjectCheckerType.js';
+import type { ProjectAccess } from '../../private-project/privateProjectStore.js';
 import {
     type ApplicationCreatedEvent,
     type IFlagResolver,
@@ -303,7 +304,10 @@ export default class ClientInstanceService {
         userId: number,
     ): Promise<IClientApplications> {
         const applications = await this.clientApplicationsStore.getApplications(
-            { ...query, sortBy: query.sortBy || 'appName' },
+            {
+                ...query,
+                sortBy: query.sortBy || 'appName',
+            },
         );
         const accessibleProjects =
             await this.privateProjectChecker.getUserAccessibleProjects(userId);
@@ -328,20 +332,32 @@ export default class ClientInstanceService {
         }
     }
 
-    async getApplication(appName: string): Promise<IApplication> {
-        const [seenToggles, application, instances, strategies, features] =
-            await Promise.all([
-                this.clientMetricsStoreV2.getSeenTogglesForApp(appName),
-                this.clientApplicationsStore.get(appName),
-                this.clientInstanceStore.getByAppName(appName),
-                this.strategyStore.getAll(),
-                this.featureToggleStore.getAll(),
-            ]);
+    async getApplication(
+        appName: string,
+        userId: number,
+    ): Promise<IApplication> {
+        const [
+            seenToggleNames,
+            application,
+            instances,
+            strategies,
+            accessibleProjects,
+        ] = await Promise.all([
+            this.clientMetricsStoreV2.getSeenTogglesForApp(appName),
+            this.clientApplicationsStore.get(appName),
+            this.clientInstanceStore.getByAppName(appName),
+            this.strategyStore.getAll(),
+            this.privateProjectChecker.getUserAccessibleProjects(userId),
+        ]);
         if (application === undefined) {
             throw new NotFoundError(
                 `Could not find application with appName ${appName}`,
             );
         }
+        const seenToggles = await this.visibleSeenToggles(
+            seenToggleNames,
+            accessibleProjects,
+        );
         return {
             appName: application.appName,
             createdAt: application.createdAt,
@@ -354,14 +370,30 @@ export default class ClientInstanceService {
                 return found || { name, notFound: true };
             }),
             instances,
-            seenToggles: seenToggles.map((name) => {
-                const found = features.find((f) => f.name === name);
-                return found || { name, notFound: true };
-            }),
+            seenToggles,
             links: {
                 self: `/api/applications/${encodeURIComponent(application.appName)}`,
             },
         };
+    }
+
+    private async visibleSeenToggles(
+        seenToggleNames: string[],
+        accessibleProjects: ProjectAccess,
+    ) {
+        const features =
+            await this.featureToggleStore.getAllByNames(seenToggleNames);
+
+        if (accessibleProjects.mode === 'limited') {
+            return features.filter((f) =>
+                accessibleProjects.projects.includes(f.project),
+            );
+        }
+        accessibleProjects.mode satisfies 'all';
+        return seenToggleNames.map((name) => {
+            const found = features.find((f) => f.name === name);
+            return found || { name, notFound: true };
+        });
     }
 
     // flags in projects the user cannot access are left out

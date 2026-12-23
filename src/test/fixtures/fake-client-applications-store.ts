@@ -17,7 +17,7 @@ export default class FakeClientApplicationsStore
     async bulkUpsert(details: Partial<IClientApplication>[]): Promise<void> {
         details.forEach((d) => {
             // @ts-expect-error
-            this.apps.push(d);
+            this.apps.push({ ...d, strategies: d.strategies ?? [] });
         });
     }
 

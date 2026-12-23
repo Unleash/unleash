@@ -313,13 +313,15 @@ class MetricsController extends Controller {
     }
 
     async getApplication(
-        req: Request<{ appName: string }>,
+        req: IAuthRequest<{ appName: string }>,
         res: Response<ApplicationSchema>,
     ): Promise<void> {
         const { appName } = req.params;
 
-        const appDetails =
-            await this.clientInstanceService.getApplication(appName);
+        const appDetails = await this.clientInstanceService.getApplication(
+            appName,
+            extractUserIdFromUser(req.user),
+        );
         res.json(appDetails);
     }
 

@@ -8,6 +8,7 @@ import type { ProjectAccess } from '../../private-project/privateProjectStore.js
 import type {
     IClientApplicationsStore,
     IUnleashConfig,
+    IUnleashStores,
 } from '../../../types/index.js';
 import FakeClientMetricsStoreV2 from '../client-metrics/fake-client-metrics-store-v2.js';
 import FakeStrategiesStore from '../../../../test/fixtures/fake-strategies-store.js';
@@ -738,4 +739,77 @@ test('lists the flags of an application from the projects the user can access', 
     });
 
     expect(askedFor).toEqual([access]);
+});
+
+const anyUserId = 1;
+
+const createFlag = (
+    stores: IUnleashStores,
+    project: string,
+    flag: { name: string; archived?: boolean },
+) =>
+    stores.featureToggleStore.create(project, {
+        ...flag,
+        createdByUserId: anyUserId,
+    });
+
+const reportSeenFlags = (
+    stores: IUnleashStores,
+    appName: string,
+    featureNames: string[],
+) =>
+    stores.clientMetricsStoreV2.batchInsertMetrics(
+        featureNames.map((featureName) => ({
+            appName,
+            featureName,
+            environment: 'development',
+            timestamp: new Date(),
+            yes: 1,
+            no: 0,
+        })),
+    );
+
+test('omits seen flags from projects the user cannot access', async () => {
+    const stores = createStores();
+    await stores.clientApplicationsStore.upsert({ appName: 'web' });
+    await createFlag(stores, 'dx', { name: 'dx-flag' });
+    await createFlag(stores, 'private', { name: 'private-flag' });
+    await createFlag(stores, 'private', {
+        name: 'archived-private-flag',
+        archived: true,
+    });
+    await reportSeenFlags(stores, 'web', [
+        'dx-flag',
+        'private-flag',
+        'archived-private-flag',
+        'deleted-flag',
+    ]);
+    const service = new ClientInstanceService(
+        stores,
+        config,
+        new FakePrivateProjectChecker({ mode: 'limited', projects: ['dx'] }),
+    );
+
+    const application = await service.getApplication('web', anyUserId);
+
+    expect(application.seenToggles).toMatchObject([
+        { name: 'dx-flag', project: 'dx' },
+    ]);
+});
+
+test('lists deleted seen flags as not found for users with access to all projects', async () => {
+    const stores = createStores();
+    await stores.clientApplicationsStore.upsert({ appName: 'web' });
+    await reportSeenFlags(stores, 'web', ['deleted-flag']);
+    const service = new ClientInstanceService(
+        stores,
+        config,
+        new FakePrivateProjectChecker(),
+    );
+
+    const application = await service.getApplication('web', anyUserId);
+
+    expect(application.seenToggles).toEqual([
+        { name: 'deleted-flag', notFound: true },
+    ]);
 });

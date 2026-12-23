@@ -43,6 +43,7 @@ let request: TestAgent<Test>;
 let stores: IUnleashStores;
 let services: IUnleashServices;
 let destroy: () => Promise<void>;
+const anyUserId = 1;
 
 beforeAll(async () => {
     const setup = await getSetup({
@@ -337,11 +338,14 @@ describe('bulk metrics', () => {
         await services.clientInstanceService.bulkAdd();
 
         await expect(
-            services.clientInstanceService.getApplication(validName),
+            services.clientInstanceService.getApplication(validName, anyUserId),
         ).resolves.toMatchObject({ appName: validName });
         for (const appName of invalidNames) {
             await expect(
-                services.clientInstanceService.getApplication(appName),
+                services.clientInstanceService.getApplication(
+                    appName,
+                    anyUserId,
+                ),
             ).rejects.toThrow();
         }
     });
@@ -381,10 +385,10 @@ describe('bulk metrics', () => {
             .expect(202);
 
         await services.clientInstanceService.bulkAdd();
-        const app =
-            await services.clientInstanceService.getApplication(
-                'application-name',
-            );
+        const app = await services.clientInstanceService.getApplication(
+            'application-name',
+            anyUserId,
+        );
 
         expect(app).toMatchObject({
             appName: 'application-name',
@@ -448,6 +452,7 @@ describe('bulk metrics', () => {
         await services.clientInstanceService.bulkAdd();
         const app = await services.clientInstanceService.getApplication(
             'application-name-token',
+            anyUserId,
         );
 
         expect(app).toMatchObject({

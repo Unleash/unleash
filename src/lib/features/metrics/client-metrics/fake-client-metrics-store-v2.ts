@@ -1,6 +1,7 @@
 /* eslint-disable @typescript-eslint/lines-between-class-members */
 /* eslint-disable @typescript-eslint/no-unused-vars */
 import EventEmitter from 'events';
+import { subHours } from 'date-fns';
 import type {
     IApplicationEvaluations,
     IClientMetricsEnv,
@@ -24,11 +25,18 @@ export default class FakeClientMetricsStoreV2
         return Promise.resolve([]);
     }
 
-    getSeenTogglesForApp(
-        _appName: string,
-        _hoursBack?: number,
+    async getSeenTogglesForApp(
+        appName: string,
+        hoursBack: number = 24,
     ): Promise<string[]> {
-        throw new Error('Method not implemented.');
+        const since = subHours(new Date(), hoursBack);
+        const seen = this.metrics
+            .filter(
+                (metric) =>
+                    metric.appName === appName && metric.timestamp >= since,
+            )
+            .map((metric) => metric.featureName);
+        return [...new Set(seen)].sort();
     }
     getApplicationEvaluations(
         _appName: string,

@@ -24,6 +24,13 @@ const isLocalIpv4: (ip: Address4) => boolean = (ip) => {
     );
 };
 
+const isLocalIsatap: (ip: Address6) => boolean = (ip) => {
+    const interfaceIdPrefix = ip.getBitsBase16(64, 96);
+    const isIsatap =
+        interfaceIdPrefix === '00005efe' || interfaceIdPrefix === '02005efe';
+    return isIsatap && isLocalIpv4(Address4.fromHex(ip.getBitsBase16(96, 128)));
+};
+
 const isLocalIpv6: (ip: Address6) => boolean = (ip) => {
     if (ip.is4()) {
         return isLocalIpv4(new Address4(ip.to4().correctForm()));
@@ -39,7 +46,9 @@ const isLocalIpv6: (ip: Address6) => boolean = (ip) => {
         ip.isInSubnet(new Address6('2001::/32')) ||
         ip.isInSubnet(new Address6('64:ff9b::/96')) ||
         ip.isInSubnet(new Address6('64:ff9b:1::/48')) ||
-        ip.isInSubnet(new Address6('::ffff:0:0/96'))
+        ip.isInSubnet(new Address6('::ffff:0:0/96')) ||
+        ip.isInSubnet(new Address6('::/96')) ||
+        isLocalIsatap(ip)
     );
 };
 

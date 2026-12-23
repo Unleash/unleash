@@ -344,6 +344,34 @@ describe('validateUrl', () => {
         ).rejects.toThrow(NonPublicAddressError);
     });
 
+    test.each([
+        ['2001:4860:4860::5efe:a9fe:a9fe', 'ISATAP embedding 169.254.169.254'],
+        [
+            '2001:4860:4860:0:200:5efe:a00:5',
+            'ISATAP with u/g bit embedding 10.0.0.5',
+        ],
+        ['::a9fe:a9fe', 'IPv4-compatible embedding 169.254.169.254'],
+    ])('rejects resolved address %s (%s)', async (address) => {
+        await expect(
+            validateUrl('http://evil.example/hook', {
+                lookup: async () => [{ address, family: 6 }],
+            }),
+        ).rejects.toThrow(NonPublicAddressError);
+    });
+
+    test('admits an ISATAP address that embeds a public IPv4', async () => {
+        const validated = await validateUrl('http://example.test/hook', {
+            lookup: async () => [
+                { address: '2001:4860:4860::5efe:5db8:d822', family: 6 },
+            ],
+        });
+
+        expect(validated).toMatchObject({
+            pinnedAddress: '2001:4860:4860::5efe:5db8:d822',
+            family: 6,
+        });
+    });
+
     test('pins the unbracketed address of an allowed IPv6 literal', async () => {
         const validated = await validateUrl('http://[fd00:ec2::254]:9090', {
             allowPrivateNetworkUrls: true,

@@ -104,6 +104,23 @@ test('advanced playground evaluation with no toggles', async () => {
     });
 });
 
+test('advanced playground evaluation of more than 100 environments is rejected', async () => {
+    const environments = Array.from(
+        { length: 101 },
+        (_, index) => `environment-${index}`,
+    );
+
+    await app.request
+        .post('/api/admin/playground/advanced')
+        .send({
+            environments,
+            projects: ['default'],
+            context: { appName: 'test' },
+        })
+        .set('Content-Type', 'application/json')
+        .expect(400);
+});
+
 test('advanced playground evaluation with unsatisfied parent dependency', async () => {
     await createFeatureToggle('test-parent');
     await createFeatureToggle('test-child');

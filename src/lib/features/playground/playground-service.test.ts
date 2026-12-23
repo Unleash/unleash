@@ -61,19 +61,22 @@ describe('evaluateFeature', () => {
 });
 
 describe('evaluateAdvancedQuery', () => {
-    it('rejects a context that expands past the limit even when there are no features to evaluate', async () => {
-        const { playgroundService } = createFakePlaygroundService(
-            createTestConfig({
-                experimental: {
-                    flags: {
-                        advancedPlayground: {
-                            name: 'limit',
-                            enabled: true,
-                            payload: { type: PayloadType.STRING, value: '2' },
-                        },
+    const createConfigWithComplexityLimit = (limit: string) =>
+        createTestConfig({
+            experimental: {
+                flags: {
+                    advancedPlayground: {
+                        name: 'limit',
+                        enabled: true,
+                        payload: { type: PayloadType.STRING, value: limit },
                     },
                 },
-            }),
+            },
+        });
+
+    it('rejects a context that expands past the limit even when there are no features to evaluate', async () => {
+        const { playgroundService } = createFakePlaygroundService(
+            createConfigWithComplexityLimit('2'),
         );
 
         await expect(
@@ -84,5 +87,25 @@ describe('evaluateAdvancedQuery', () => {
                 defaultUserId,
             ),
         ).rejects.toThrow(BadDataError);
+    });
+
+    it('rejects a query that is too complex after reading the flags of one environment', async () => {
+        const { playgroundService, featureToggleStore } =
+            createFakePlaygroundService(createConfigWithComplexityLimit('2'));
+        const environmentsRead: (string | undefined)[] = [];
+        featureToggleStore.getPlaygroundFeatures = async (query) => {
+            environmentsRead.push(query?.environment);
+            return [createFeature()];
+        };
+
+        await expect(
+            playgroundService.evaluateAdvancedQuery(
+                ['default'],
+                ['development', 'production', 'staging'],
+                { appName: 'test' },
+                defaultUserId,
+            ),
+        ).rejects.toThrow(BadDataError);
+        expect(environmentsRead).toEqual(['development']);
     });
 });

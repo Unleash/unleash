@@ -12,8 +12,9 @@ import type { SdkContextSchema } from './sdkContextSchema.ts';
 export interface AdvancedPlaygroundRequestSchema {
     context: SdkContextSchema;
     /**
-     * The environments to evaluate toggles in.
+     * The environments to evaluate toggles in, at most 100 per request.
      * @minItems 1
+     * @maxItems 100
      * @items.minLength 1
      * @items.pattern ^[a-zA-Z0-9~_.-]+$
      */

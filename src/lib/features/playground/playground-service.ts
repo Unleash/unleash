@@ -22,6 +22,7 @@ import {
 } from './generateObjectCombinations.js';
 import groupBy from 'lodash.groupby';
 import { omitKeys } from '../../util/index.js';
+import { unique } from '../../util/unique.js';
 import type {
     AdvancedPlaygroundFeatureSchema,
     playgroundStrategyEvaluation,
@@ -136,23 +137,31 @@ export class PlaygroundService {
             userId,
         );
 
-        const environmentFeatures = await Promise.all(
-            environments.map((env) =>
-                this.resolveFeatures(filteredProjects, env),
-            ),
-        );
-
         const { context: cleanedContext, removedProperties } =
             cleanContext(context);
         const contextDimensions = splitByComma(cleanedContext);
         const contextCombinationsCount = countCombinations(contextDimensions);
         validateContextComplexity(contextCombinationsCount, limit);
+
+        const uniqueEnvironments = unique(environments);
+        const [anyEnvironment, ...rest] = uniqueEnvironments;
+        const anyEnvironmentFeatures = await this.resolveFeatures(
+            filteredProjects,
+            anyEnvironment,
+        );
         validateQueryComplexity(
-            environments.length,
-            environmentFeatures[0]?.features.length ?? 0,
+            uniqueEnvironments.length,
+            anyEnvironmentFeatures.features.length,
             contextCombinationsCount,
             limit,
         );
+
+        const environmentFeatures = [
+            anyEnvironmentFeatures,
+            ...(await Promise.all(
+                rest.map((env) => this.resolveFeatures(filteredProjects, env)),
+            )),
+        ];
         const contexts = generateCombinations(contextDimensions);
 
         const results = await Promise.all(

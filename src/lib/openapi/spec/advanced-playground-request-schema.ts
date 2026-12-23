@@ -17,8 +17,10 @@ export const advancedPlaygroundRequestSchema = {
                 pattern: '^[a-zA-Z0-9~_.-]+$',
             },
             minItems: 1,
+            maxItems: 100,
             example: ['development', 'production'],
-            description: 'The environments to evaluate toggles in.',
+            description:
+                'The environments to evaluate toggles in, at most 100 per request.',
         },
         projects: {
             description: 'A list of projects to check for toggles in.',

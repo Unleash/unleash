@@ -3,31 +3,20 @@ import {
     API_TOKEN_DELETED,
     API_TOKEN_UPDATED,
     FEATURE_IMPORT,
-    FEATURE_FAVORITED,
-    FEATURE_UNFAVORITED,
-    FEATURE_LINK_ADDED,
-    FEATURE_LINK_UPDATED,
-    FEATURE_LINK_REMOVED,
-    FEATURE_PAYLOAD_SCHEMA_UPDATED,
-    FEATURE_PAYLOAD_SCHEMA_DELETED,
     FEATURE_PROJECT_CHANGE,
-    FEATURE_POTENTIALLY_STALE_ON,
-    FEATURE_COMPLETED,
-    FEATURE_UNCOMPLETED,
-    FEATURE_STALE_ON,
-    FEATURE_STALE_OFF,
     FEATURES_IMPORTED,
     type AuthMethod,
     type IBaseEvent,
     type IEvent,
     type IEventType,
-    IMPACT_METRIC_CREATED,
-    IMPACT_METRIC_UPDATED,
-    IMPACT_METRIC_DELETED,
     SEGMENT_CREATED,
     SEGMENT_DELETED,
     SEGMENT_UPDATED,
 } from '../../events/index.js';
+import {
+    changeEventPrefix,
+    excludedFeatureEvents,
+} from './client-configuration-events.js';
 import type { Logger, LogProvider } from '../../logger.js';
 import type {
     IEventSearchParams,
@@ -263,24 +252,8 @@ export class EventStore implements IEventStore {
     private featureEventAffectsConfiguration = (builder: Knex.QueryBuilder) =>
         builder
             .whereNotNull('feature_name')
-            .whereNotIn('type', [
-                FEATURE_FAVORITED,
-                FEATURE_UNFAVORITED,
-                FEATURE_LINK_ADDED,
-                FEATURE_LINK_UPDATED,
-                FEATURE_LINK_REMOVED,
-                FEATURE_PAYLOAD_SCHEMA_UPDATED,
-                FEATURE_PAYLOAD_SCHEMA_DELETED,
-                FEATURE_POTENTIALLY_STALE_ON,
-                FEATURE_COMPLETED,
-                FEATURE_UNCOMPLETED,
-                FEATURE_STALE_ON,
-                FEATURE_STALE_OFF,
-                IMPACT_METRIC_CREATED,
-                IMPACT_METRIC_UPDATED,
-                IMPACT_METRIC_DELETED,
-            ])
-            .whereNot('type', 'LIKE', 'change-%');
+            .whereNotIn('type', excludedFeatureEvents)
+            .whereNot('type', 'LIKE', `${changeEventPrefix}%`);
 
     private eventTypeIsInteresting =
         (opts?: { additionalTypes?: string[]; environment?: string }) =>

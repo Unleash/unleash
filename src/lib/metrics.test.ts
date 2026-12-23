@@ -1,6 +1,7 @@
 import { register } from '@prometheus-io/client';
 import EventEmitter from 'events';
 import type { IEventStore } from './types/stores/event-store.js';
+import { EventStore } from './features/events/event-store.js';
 import { createTestConfig } from '../test/config/test-config.js';
 import {
     CLIENT_REGISTERED,
@@ -160,6 +161,40 @@ test('SDK histogram strips the base path from path labels', async () => {
     expect(metrics).toMatch(
         /http_request_duration_milliseconds_count\{path="\/demo\/api\/admin\/projects",method="GET",status="200",appName="undefined"\} 1/,
     );
+});
+
+test('counts published client configuration changes by action and environment', async () => {
+    const publisher = new EventStore(db.rawDatabase, eventBus, getLogger);
+    await db.rawDatabase('events').insert(
+        [
+            {
+                type: FEATURE_UPDATED,
+                feature_name: 'flag',
+                project: 'default',
+                environment: 'prod',
+            },
+            { type: 'segment-updated' },
+            { type: 'feature-import' },
+            { type: 'features-imported' },
+            { type: 'feature-favorited', feature_name: 'flag' },
+            { type: 'change-added', feature_name: 'flag' },
+            { type: 'segment-created' },
+            { type: 'segment-deleted' },
+        ].map((event) => ({ ...event, created_by: 'test' })),
+    );
+    await publisher.publishUnannouncedEvents();
+    await publisher.publishUnannouncedEvents();
+
+    const name = 'client_feature_configuration_changes_total';
+    const samples = (await prometheusRegister.metrics())
+        .split('\n')
+        .filter((line) => line.startsWith(name));
+    expect(samples.sort()).toEqual([
+        `${name}{action="feature-import",environment="n/a"} 1`,
+        `${name}{action="feature-updated",environment="prod"} 1`,
+        `${name}{action="features-imported",environment="n/a"} 1`,
+        `${name}{action="segment-updated",environment="n/a"} 1`,
+    ]);
 });
 
 test('should collect metrics for updated toggles', async () => {

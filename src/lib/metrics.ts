@@ -2,6 +2,9 @@ import { collectDefaultMetrics } from '@prometheus-io/client';
 import memoizee from 'memoizee';
 import type EventEmitter from 'events';
 import type { Knex } from 'knex';
+import { ANY_EVENT } from './util/anyEventEmitter.js';
+import { affectsClientConfiguration } from './features/events/client-configuration-events.js';
+import type { IEvent } from './events/index.js';
 import * as events from './metric-events.js';
 import {
     DB_POOL_UPDATE,
@@ -175,6 +178,11 @@ export function registerPrometheusMetrics(
         percentiles: [0.1, 0.5, 0.9, 0.95, 0.99],
         maxAgeSeconds: 600,
         ageBuckets: 5,
+    });
+    const configurationChanges = createCounter({
+        name: 'client_feature_configuration_changes_total',
+        help: 'Published events that can change the client features ETag. Environment is "n/a" when unspecified.',
+        labelNames: ['action', 'environment'],
     });
     const featureFlagUpdateTotal = createCounter({
         name: 'feature_toggle_update_total',
@@ -966,6 +974,15 @@ export function registerPrometheusMetrics(
             eventStoreWrites.increment({ type, transaction });
         },
     );
+
+    eventStore.on(ANY_EVENT, (event: IEvent) => {
+        if (event?.type && affectsClientConfiguration(event)) {
+            configurationChanges.increment({
+                action: event.type,
+                environment: event.environment ?? 'n/a',
+            });
+        }
+    });
 
     eventStore.on(FEATURE_CREATED, ({ featureName, project }) => {
         countFeatureFlagUpdate({

@@ -62,6 +62,9 @@ const AllowedClientsForm = ({ saved, onSaved }: IAllowedClientsFormProps) => {
     const isDirty =
         redirectUris.join('\n') !== savedRedirectUrisText ||
         allowLocalClients !== saved.allowLocalClients;
+    const removesClient =
+        saved.redirectUris.some((uri) => !redirectUris.includes(uri)) ||
+        (saved.allowLocalClients && !allowLocalClients);
 
     const handleCancel = () => {
         setRedirectUrisText(savedRedirectUrisText);
@@ -105,6 +108,15 @@ const AllowedClientsForm = ({ saved, onSaved }: IAllowedClientsFormProps) => {
                     address.
                 </ToggleCardDescription>
             </ToggleCard>
+            {removesClient ? (
+                <Alert severity='warning'>
+                    You are removing or changing an allowed app. When you save,
+                    all MCP tokens in this instance are deleted and everyone has
+                    to sign in to the Remote MCP Server again. Personal access
+                    tokens that people created themselves and service account
+                    tokens keep working.
+                </Alert>
+            ) : null}
             <StyledFooter>
                 <Button onClick={handleCancel} disabled={!isDirty || saving}>
                     Cancel

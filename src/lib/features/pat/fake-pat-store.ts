@@ -66,6 +66,12 @@ export default class FakePatStore implements IPatStore {
         return pat;
     }
 
+    async deleteByType(type: AccountTokenType): Promise<number> {
+        const countBefore = this.pats.length;
+        this.pats = this.pats.filter((pat) => pat.type !== type);
+        return countBefore - this.pats.length;
+    }
+
     async deleteAll(): Promise<void> {
         this.pats = [];
     }

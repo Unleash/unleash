@@ -2,6 +2,7 @@ import {
     type IAuditUser,
     type IUnleashConfig,
     type IUnleashStores,
+    McpTokensDeletedEvent,
     PatCreatedEvent,
     PatDeletedEvent,
 } from '../../types/index.js';
@@ -141,6 +142,13 @@ export default class PatService {
                 data: this.toAuditData(deletedToken),
                 auditUser,
             }),
+        );
+    }
+
+    async deleteMcpTokens(auditUser: IAuditUser): Promise<void> {
+        const count = await this.patStore.deleteByType('mcp');
+        await this.eventService.storeEvent(
+            new McpTokensDeletedEvent({ data: { count }, auditUser }),
         );
     }
 

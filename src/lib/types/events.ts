@@ -63,6 +63,7 @@ import {
     GROUP_UPDATED,
     GROUP_USER_ADDED,
     GROUP_USER_REMOVED,
+    MCP_TOKENS_DELETED,
     PAT_CREATED,
     PAT_DELETED,
     PROJECT_ACCESS_ADDED,
@@ -1557,6 +1558,18 @@ export class PatDeletedEvent extends BaseEvent {
         data: any;
     }) {
         super(PAT_DELETED, eventData.auditUser);
+        this.data = eventData.data;
+    }
+}
+
+export class McpTokensDeletedEvent extends BaseEvent {
+    readonly data: { count: number };
+
+    constructor(eventData: {
+        auditUser: IAuditUser;
+        data: { count: number };
+    }) {
+        super(MCP_TOKENS_DELETED, eventData.auditUser);
         this.data = eventData.data;
     }
 }

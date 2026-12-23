@@ -95,6 +95,10 @@ export default class PatStore implements IPatStore {
         return rows[0] ? rowToAccountTokenForAudit(rows[0]) : undefined;
     }
 
+    async deleteByType(type: AccountTokenType): Promise<number> {
+        return this.db(TABLE).where({ type }).del();
+    }
+
     async deleteAll(): Promise<void> {
         await this.db(TABLE).del();
     }

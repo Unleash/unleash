@@ -50,6 +50,7 @@ export interface IPatStore extends Store<PatSchema, number> {
         id: number,
         userId: number,
     ): Promise<AccountTokenForAudit | undefined>;
+    deleteByType(type: AccountTokenType): Promise<number>;
     existsWithDescriptionByUser(
         description: string,
         userId: number,

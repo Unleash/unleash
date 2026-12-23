@@ -130,6 +130,7 @@ export const CLIENT_REGISTER = 'client-register' as const;
 
 export const PAT_CREATED = 'pat-created' as const;
 export const PAT_DELETED = 'pat-deleted' as const;
+export const MCP_TOKENS_DELETED = 'mcp-tokens-deleted' as const;
 export const SERVICE_ACCOUNT_TOKEN_CREATED =
     'service-account-token-created' as const;
 export const SERVICE_ACCOUNT_TOKEN_DELETED =
@@ -362,6 +363,7 @@ export const IEventTypes = [
     CLIENT_REGISTER,
     PAT_CREATED,
     PAT_DELETED,
+    MCP_TOKENS_DELETED,
     SERVICE_ACCOUNT_TOKEN_CREATED,
     SERVICE_ACCOUNT_TOKEN_DELETED,
     PUBLIC_SIGNUP_TOKEN_CREATED,

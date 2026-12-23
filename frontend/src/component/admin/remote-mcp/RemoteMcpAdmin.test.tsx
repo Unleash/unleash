@@ -251,6 +251,35 @@ describe('RemoteMcpAdmin', () => {
         await waitFor(() => expect(saveButton).toBeDisabled());
     });
 
+    test('warns that saving signs everyone out only while an app is being removed', async () => {
+        setupApi({ enabled: true, flags: { mcpAdminAllowedClients: true } });
+        testServerRoute(server, '/api/admin/remote-mcp/allowed-clients', {
+            redirectUris: ['https://claude.ai/api/mcp/auth_callback'],
+            allowLocalClients: true,
+        });
+        const signOutWarning = /everyone has to sign in/;
+
+        renderPage();
+
+        const redirectUris = await screen.findByRole('textbox', {
+            name: 'Redirect URIs',
+        });
+        const localApps = screen.getByRole('switch', {
+            name: 'Allow apps on the user’s own computer',
+        });
+        await userEvent.type(redirectUris, '\nhttps://app.example.com/oauth/*');
+        expect(screen.queryByText(signOutWarning)).not.toBeInTheDocument();
+
+        await userEvent.click(localApps);
+        expect(screen.getByText(signOutWarning)).toBeInTheDocument();
+
+        await userEvent.click(localApps);
+        expect(screen.queryByText(signOutWarning)).not.toBeInTheDocument();
+
+        await userEvent.clear(redirectUris);
+        expect(screen.getByText(signOutWarning)).toBeInTheDocument();
+    });
+
     test('shows error toast when save fails', async () => {
         setupApi({ enabled: true, postStatus: 500 });
 

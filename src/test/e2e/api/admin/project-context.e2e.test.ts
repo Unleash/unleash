@@ -37,7 +37,7 @@ test('should reject creating a project context field without permission', async 
 });
 
 describe('with UPDATE_PROJECT_CONTEXT permission', () => {
-    it('allows to perform CRUD operations', async () => {
+    beforeAll(async () => {
         const viewerRole = await db.stores.roleStore.getRoleByName(
             RoleName.VIEWER,
         );
@@ -70,7 +70,9 @@ describe('with UPDATE_PROJECT_CONTEXT permission', () => {
         );
 
         await app.request.post('/auth/demo/login').send({ email });
+    });
 
+    it('allows to perform CRUD operations', async () => {
         const res = await app.request
             .post('/api/admin/projects/default/context')
             .send({ name: 'newContext' })
@@ -94,6 +96,29 @@ describe('with UPDATE_PROJECT_CONTEXT permission', () => {
             .delete(`/api/admin/projects/default/context/${context.name}`)
             .set('Content-Type', 'application/json')
             .expect(200);
+    });
+
+    it('rejects moving a context field into another project via the request body', async () => {
+        await app.request
+            .post('/api/admin/projects/default/context')
+            .send({ name: 'movable-field' })
+            .set('Content-Type', 'application/json')
+            .expect(201);
+
+        const { body } = await app.request
+            .put('/api/admin/projects/default/context/movable-field')
+            .send({ description: 'moved', project: 'other-project' })
+            .set('Content-Type', 'application/json')
+            .expect(400);
+
+        expect(body.details[0].message).toBe(
+            'A context field cannot be moved to another project',
+        );
+
+        const { body: contextField } = await app.request
+            .get('/api/admin/projects/default/context/movable-field')
+            .expect(200);
+        expect(contextField.project).toBe('default');
     });
 });
 

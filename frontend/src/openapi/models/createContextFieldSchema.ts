@@ -15,7 +15,7 @@ export interface CreateContextFieldSchema {
     legalValues?: LegalValueSchema[];
     /** The name of the context field. */
     name: string;
-    /** The project this context field belongs to (if it is project-specific) */
+    /** The project that owns this context field. Omit it to create a global context field that every project can use. The project cannot be changed after the field is created. */
     project?: string;
     /** How this context field should be sorted if no other sort order is selected */
     sortOrder?: number;

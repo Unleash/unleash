@@ -17,7 +17,11 @@ import {
     contextSchema,
     legalValueSchema,
 } from '../../services/context-schema.js';
-import { NameExistsError, NotFoundError } from '../../error/index.js';
+import {
+    BadDataError,
+    NameExistsError,
+    NotFoundError,
+} from '../../error/index.js';
 import { nameSchema } from '../../schema/feature-schema.js';
 import type { LegalValueSchema } from '../../openapi/index.js';
 import {
@@ -196,6 +200,14 @@ class ContextService {
             updatedContextField.name,
         );
         this.validateContextFieldBelongsToProject(contextField, project);
+        if (
+            updatedContextField.project &&
+            updatedContextField.project !== contextField.project
+        ) {
+            throw new BadDataError(
+                'A context field cannot be moved to another project',
+            );
+        }
         const value = await contextSchema.validateAsync(updatedContextField);
 
         await this.contextFieldStore.update(value);

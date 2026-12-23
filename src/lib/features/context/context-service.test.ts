@@ -1,6 +1,6 @@
 import { createTestConfig } from '../../../test/config/test-config.js';
 import { TEST_AUDIT_USER } from '../../types/index.js';
-import { NotFoundError } from '../../error/index.js';
+import { BadDataError, NotFoundError } from '../../error/index.js';
 import { createFakeContextService } from './createContextService.js';
 import {
     CONTEXT_FIELD_CREATED,
@@ -114,4 +114,40 @@ test('context field events carry the project that owns the field', async () => {
         { type: CONTEXT_FIELD_UPDATED, project },
         { type: CONTEXT_FIELD_DELETED, project },
     ]);
+});
+
+test('a context field cannot be moved to another project', async () => {
+    const { contextService } = createFakeContextService(createTestConfig());
+    await contextService.createContextField(
+        { name: 'projectField', project: 'owner-project' },
+        TEST_AUDIT_USER,
+    );
+    await contextService.createContextField(
+        { name: 'globalField' },
+        TEST_AUDIT_USER,
+    );
+
+    await expect(
+        contextService.updateContextField(
+            { name: 'projectField', project: 'other-project' },
+            TEST_AUDIT_USER,
+            'owner-project',
+        ),
+    ).rejects.toThrow(BadDataError);
+    await expect(
+        contextService.updateContextField(
+            { name: 'globalField', project: 'other-project' },
+            TEST_AUDIT_USER,
+        ),
+    ).rejects.toThrow(BadDataError);
+
+    await contextService.updateContextField(
+        { name: 'projectField', project: 'owner-project', description: 'same' },
+        TEST_AUDIT_USER,
+        'owner-project',
+    );
+    expect(await contextService.getContextField('projectField')).toMatchObject({
+        project: 'owner-project',
+        description: 'same',
+    });
 });

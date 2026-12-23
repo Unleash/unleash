@@ -13,6 +13,12 @@ export const createContextFieldSchema = {
             type: 'string',
             example: 'subscriptionTier',
         },
+        project: {
+            description:
+                'The project that owns this context field. Omit it to create a global context field that every project can use. The project cannot be changed after the field is created.',
+            type: 'string',
+            example: 'my-project',
+        },
     },
 } as const;
 

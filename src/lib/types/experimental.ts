@@ -95,6 +95,7 @@ export type IFlagKey =
     | 'dynamicConfiguration'
     | 'sdkCompatibilityWarnings'
     | 'recordClientSdkUsage'
+    | 'recordClientSdkUsageAppNameHeader'
     | 'cdcEnabled'
     | 'disableIntegrations'
     | keyof IFlagKeyOverrides;
@@ -433,6 +434,11 @@ const flags: IFlags = {
     ),
     recordClientSdkUsage: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_RECORD_CLIENT_SDK_USAGE,
+        false,
+    ),
+    recordClientSdkUsageAppNameHeader: parseEnvVarBoolean(
+        process.env
+            .UNLEASH_EXPERIMENTAL_RECORD_CLIENT_SDK_USAGE_APP_NAME_HEADER,
         false,
     ),
     cdcEnabled: parseEnvVarBoolean(

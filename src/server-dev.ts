@@ -78,6 +78,7 @@ process.nextTick(async () => {
                         dynamicConfiguration: true,
                         sdkCompatibilityWarnings: true,
                         recordClientSdkUsage: true,
+                        recordClientSdkUsageAppNameHeader: true,
                     },
                 },
                 authentication: {

@@ -1,4 +1,4 @@
-import { toLocalStorageKey } from 'utils/localStorageName';
+import { toLocalStorageKey, toLocalStorageName } from 'utils/localStorageName';
 import type { LocalValue, LocalValues } from './selectUnsyncedValues.ts';
 import { isServerBackedKey, type ServerBackedKey } from './serverBackedKeys.ts';
 
@@ -34,7 +34,7 @@ const storedLocalStorageNames = (): string[] => {
     }
 };
 
-export const readLocalValues = (keys: ServerBackedKey[]): LocalValues => {
+const readValuesUnderKeyNames = (keys: ServerBackedKey[]): LocalValues => {
     const localValues: LocalValues = {};
     for (const localStorageName of storedLocalStorageNames()) {
         const key = toLocalStorageKey(localStorageName);
@@ -43,4 +43,39 @@ export const readLocalValues = (keys: ServerBackedKey[]): LocalValues => {
         }
     }
     return localValues;
+};
+
+const readValuesUnderLegacyNames = (keys: ServerBackedKey[]): LocalValues => {
+    const legacyValues: LocalValues = {};
+    for (const { key, legacyLocalStorageName } of keys) {
+        if (legacyLocalStorageName !== undefined) {
+            const legacyValue = readStoredForm(legacyLocalStorageName);
+            if (legacyValue !== undefined) {
+                legacyValues[key] = legacyValue;
+            }
+        }
+    }
+    return legacyValues;
+};
+
+export const readLocalValues = (keys: ServerBackedKey[]): LocalValues => ({
+    ...readValuesUnderLegacyNames(keys),
+    ...readValuesUnderKeyNames(keys),
+});
+
+export const writeLocalValueIfAbsent = (
+    key: string,
+    localValue: LocalValue,
+) => {
+    try {
+        const localStorageName = toLocalStorageName(key);
+        if (window.localStorage.getItem(localStorageName) === null) {
+            window.localStorage.setItem(
+                localStorageName,
+                JSON.stringify(localValue),
+            );
+        }
+    } catch {
+        // The browser denied access; the value stays under its legacy name.
+    }
 };

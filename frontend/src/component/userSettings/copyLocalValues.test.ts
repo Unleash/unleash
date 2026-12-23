@@ -1,5 +1,5 @@
 import { delay, HttpResponse, http } from 'msw';
-import { beforeEach, describe, expect, test } from 'vitest';
+import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { toLocalStorageName } from 'utils/localStorageName';
 import { setLocalStorageItem } from 'utils/storage';
 import { testServerSetup } from 'utils/testServer';
@@ -165,5 +165,114 @@ describe('copyLocalValues', () => {
             { 'hidden-environments:v1': { value: ['dev'] } },
             SYNC_DONE,
         ]);
+    });
+
+    describe('with a legacy local storage name', () => {
+        const LEGACY_THEME_NAME = 'unleash-theme';
+        const keysWithLegacyName = [
+            {
+                key: 'theme',
+                defaultValue: 'light',
+                legacyLocalStorageName: LEGACY_THEME_NAME,
+            },
+        ];
+        const copyWithLegacyName = () =>
+            copyLocalValues({
+                settings: {},
+                keys: keysWithLegacyName,
+                now: NOW,
+            });
+
+        test('saves the legacy value under the key, then stores it under the key name', async () => {
+            setLocalStorageItem(LEGACY_THEME_NAME, 'dark', 60_000);
+            const legacyItem = window.localStorage.getItem(LEGACY_THEME_NAME);
+            const saves = recordSaves();
+
+            await copyWithLegacyName();
+
+            expect(saves).toEqual([
+                {
+                    theme: {
+                        value: 'dark',
+                        expiresAt: expect.any(String),
+                    },
+                },
+                SYNC_DONE,
+            ]);
+            expect(window.localStorage.getItem(THEME_NAME)).toBe(legacyItem);
+        });
+
+        test('keeps the value under the legacy name', async () => {
+            setLocalStorageItem(LEGACY_THEME_NAME, 'dark');
+            const legacyItem = window.localStorage.getItem(LEGACY_THEME_NAME);
+            recordSaves();
+
+            await copyWithLegacyName();
+
+            expect(window.localStorage.getItem(LEGACY_THEME_NAME)).toBe(
+                legacyItem,
+            );
+        });
+
+        test('keeps a value the user stores under the key name while the legacy value is saved', async () => {
+            setLocalStorageItem(LEGACY_THEME_NAME, 'dark');
+            recordSaves({
+                onSave: vi
+                    .fn()
+                    .mockImplementationOnce(() =>
+                        setLocalStorageItem(THEME_NAME, 'blue'),
+                    ),
+            });
+
+            await copyWithLegacyName();
+
+            expect(window.localStorage.getItem(THEME_NAME)).toBe(
+                JSON.stringify({ value: 'blue', expiry: null }),
+            );
+        });
+
+        test('does not store a legacy value the user changed while it was saved', async () => {
+            setLocalStorageItem(LEGACY_THEME_NAME, 'dark');
+            recordSaves({
+                onSave: () => setLocalStorageItem(LEGACY_THEME_NAME, 'blue'),
+            });
+
+            await copyWithLegacyName();
+
+            expect(window.localStorage.getItem(THEME_NAME)).toBe(null);
+        });
+
+        test('leaves a value already stored under the key name as it is', async () => {
+            const storedItem = JSON.stringify(
+                { value: 'blue', expiry: null },
+                null,
+                2,
+            );
+            window.localStorage.setItem(THEME_NAME, storedItem);
+            setLocalStorageItem(LEGACY_THEME_NAME, 'dark');
+            recordSaves();
+
+            await copyWithLegacyName();
+
+            expect(window.localStorage.getItem(THEME_NAME)).toBe(storedItem);
+        });
+
+        test('does not store the value under the key name when the save fails', async () => {
+            setLocalStorageItem(LEGACY_THEME_NAME, 'dark');
+            recordSaves({ statuses: [500] });
+
+            await copyWithLegacyName();
+
+            expect(window.localStorage.getItem(THEME_NAME)).toBe(null);
+        });
+
+        test('does not store the value under the key name when the server refuses it', async () => {
+            setLocalStorageItem(LEGACY_THEME_NAME, 'dark');
+            recordSaves({ statuses: [400] });
+
+            await copyWithLegacyName();
+
+            expect(window.localStorage.getItem(THEME_NAME)).toBe(null);
+        });
     });
 });

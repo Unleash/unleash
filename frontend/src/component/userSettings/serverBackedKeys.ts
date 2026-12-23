@@ -1,7 +1,21 @@
-export type ServerBackedKey = {
+type ServerBackedKeyWithoutLegacyName = {
     key: string | RegExp;
     defaultValue: unknown;
+    legacyLocalStorageName?: never;
 };
+
+type ServerBackedKeyWithLegacyName = {
+    key: string;
+    defaultValue: unknown;
+    // The local storage name a value was kept under before it became a
+    // server-backed key. The copy to the server reads the value from there
+    // and, once saved, stores it under the key's local storage name.
+    legacyLocalStorageName: string;
+};
+
+export type ServerBackedKey =
+    | ServerBackedKeyWithoutLegacyName
+    | ServerBackedKeyWithLegacyName;
 
 const toFullMatch = (pattern: RegExp) =>
     new RegExp(`^(?:${pattern.source})$`, pattern.flags);

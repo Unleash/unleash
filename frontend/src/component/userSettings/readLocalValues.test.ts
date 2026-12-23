@@ -134,4 +134,46 @@ describe('readLocalValues', () => {
 
         expect(readLocalValues(keys)).toEqual({});
     });
+
+    describe('with a legacy local storage name', () => {
+        const LEGACY_THEME_NAME = 'unleash-theme';
+        const keysWithLegacyName = [
+            {
+                key: 'theme',
+                defaultValue: 'light',
+                legacyLocalStorageName: LEGACY_THEME_NAME,
+            },
+        ];
+
+        test('reads the value under the legacy name for the key', () => {
+            setLocalStorageItem(LEGACY_THEME_NAME, 'dark');
+
+            expect(readLocalValues(keysWithLegacyName)).toEqual({
+                theme: { value: 'dark', expiry: null },
+            });
+        });
+
+        test('prefers the value under the key name', () => {
+            setLocalStorageItem(LEGACY_THEME_NAME, 'dark');
+            setLocalStorageItem(THEME_NAME, 'blue');
+
+            expect(readLocalValues(keysWithLegacyName).theme).toEqual({
+                value: 'blue',
+                expiry: null,
+            });
+        });
+
+        test('reads no legacy value when an unparsable item is stored under the key name', () => {
+            setLocalStorageItem(LEGACY_THEME_NAME, 'dark');
+            window.localStorage.setItem(THEME_NAME, 'not json');
+
+            expect(readLocalValues(keysWithLegacyName).theme).toBeUndefined();
+        });
+
+        test('reads an unparsable legacy item as no value', () => {
+            window.localStorage.setItem(LEGACY_THEME_NAME, 'not json');
+
+            expect(readLocalValues(keysWithLegacyName)).toEqual({});
+        });
+    });
 });

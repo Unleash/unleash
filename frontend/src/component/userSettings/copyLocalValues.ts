@@ -1,5 +1,5 @@
 import { dequal } from 'dequal';
-import { readLocalValues } from './readLocalValues.ts';
+import { readLocalValues, writeLocalValueIfAbsent } from './readLocalValues.ts';
 import {
     type LocalValues,
     selectUnsyncedValues,
@@ -22,10 +22,17 @@ type CopyResult = 'copied' | 'interrupted';
 const isSyncDone = (settings: UserSettings) =>
     settings[SYNC_DONE_KEY]?.value === true;
 
-const saveOneAtATime = async (
-    settings: UserSettings,
-    isStillLocal: (key: string) => boolean,
-): Promise<CopyResult> => {
+type SaveOneAtATimeInput = {
+    settings: UserSettings;
+    isStillLocal: (key: string) => boolean;
+    onSaved: (key: string) => void;
+};
+
+const saveOneAtATime = async ({
+    settings,
+    isStillLocal,
+    onSaved,
+}: SaveOneAtATimeInput): Promise<CopyResult> => {
     for (const [key, setting] of Object.entries(settings)) {
         if (!isStillLocal(key)) {
             continue;
@@ -33,6 +40,9 @@ const saveOneAtATime = async (
         const saveResult = await saveSettings({ [key]: setting });
         if (saveResult === 'failed') {
             return 'interrupted';
+        }
+        if (saveResult === 'saved') {
+            onSaved(key);
         }
     }
     return 'copied';
@@ -55,7 +65,17 @@ export const copyLocalValues = async ({
     });
     const isStillLocal = (key: string) =>
         dequal(readLocalValues(keys)[key], localValues[key]);
-    const copyResult = await saveOneAtATime(unsyncedValues, isStillLocal);
+    const storeUnderKeyName = (key: string) => {
+        const localValue = localValues[key];
+        if (localValue !== undefined && isStillLocal(key)) {
+            writeLocalValueIfAbsent(key, localValue);
+        }
+    };
+    const copyResult = await saveOneAtATime({
+        settings: unsyncedValues,
+        isStillLocal,
+        onSaved: storeUnderKeyName,
+    });
     if (copyResult === 'interrupted') {
         return;
     }

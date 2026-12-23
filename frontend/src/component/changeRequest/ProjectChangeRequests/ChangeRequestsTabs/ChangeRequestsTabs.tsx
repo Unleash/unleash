@@ -35,6 +35,7 @@ import { useConditionallyHiddenColumns } from 'hooks/useConditionallyHiddenColum
 import { useStyles } from './ChangeRequestsTabs.styles';
 import { FeaturesCell } from './FeaturesCell.tsx';
 import { HighlightCell } from '../../../common/Table/cells/HighlightCell/HighlightCell.tsx';
+import { useNewNavigation } from 'hooks/useNewNavigation';
 import { useTracking } from 'hooks/useTracking';
 import { selectChangeRequestTabTracking } from 'component/changeRequest/changeRequestTracking';
 
@@ -56,6 +57,35 @@ const StyledTabContainer = styled('div')({
     paddingLeft: 0,
     paddingBottom: 0,
 });
+
+const StyledTabsRow = styled('div')(({ theme }) => ({
+    display: 'flex',
+    alignItems: 'center',
+    gap: theme.spacing(5),
+    margin: theme.spacing(2, -4, -2),
+    padding: theme.spacing(0, 4),
+    borderTop: `1px solid ${theme.palette.divider}`,
+    [theme.breakpoints.down('md')]: {
+        flexDirection: 'column',
+        alignItems: 'stretch',
+        gap: theme.spacing(1),
+        margin: theme.spacing(2, -2, -3),
+        padding: theme.spacing(1, 2, 0),
+    },
+}));
+
+const StyledTabs = styled('div')({
+    minWidth: 0,
+});
+
+const StyledSearch = styled('div')(({ theme }) => ({
+    display: 'flex',
+    flexGrow: 1,
+    justifyContent: 'flex-end',
+    [theme.breakpoints.down('md')]: {
+        order: -1,
+    },
+}));
 
 const StyledTabButton = styled(Tab)(({ theme }) => ({
     textTransform: 'none',
@@ -90,6 +120,7 @@ export const ChangeRequestsTabs = ({
     projectId,
 }: IChangeRequestTableProps) => {
     const { classes } = useStyles();
+    const newNavigation = useNewNavigation().navigation === 'new';
     const trackSelectTab = useTracking(selectChangeRequestTabTracking);
     const isSmallScreen = useMediaQuery(theme.breakpoints.down('md'));
     const [searchParams, setSearchParams] = useSearchParams();
@@ -317,55 +348,63 @@ export const ChangeRequestsTabs = ({
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, [loading, sorting, searchValue, setSearchParams, changeRequestType]);
 
+    const tabList = (
+        <StyledTabContainer>
+            <Tabs
+                value={activeTab?.title}
+                indicatorColor='primary'
+                textColor='primary'
+                variant='scrollable'
+                allowScrollButtonsMobile
+            >
+                {tabs.map((tab) => (
+                    <StyledTabButton
+                        key={tab.title}
+                        label={`${tab.title} (${tab.data.length})`}
+                        value={tab.title}
+                        onClick={() => {
+                            if (tab.type === changeRequestType) {
+                                return;
+                            }
+                            trackSelectTab('succeeded', {
+                                tab: tab.type,
+                            });
+                            setChangeRequestType(tab.type);
+                        }}
+                    />
+                ))}
+            </Tabs>
+        </StyledTabContainer>
+    );
+
+    const search = (
+        <Search
+            placeholder='Search and Filter'
+            expandable
+            initialValue={searchValue}
+            onChange={setSearchValue}
+            hasFilters
+            getSearchContext={getSearchContext}
+            id='changeRequestList'
+        />
+    );
+
     return (
         <PageContent
             isLoading={loading}
             bodyClass={classes.bodyClass}
-            headerClass={classes.header}
+            headerClass={newNavigation ? undefined : classes.header}
             header={
-                <PageHeader
-                    heading={
-                        <StyledTabContainer>
-                            <Tabs
-                                value={activeTab?.title}
-                                indicatorColor='primary'
-                                textColor='primary'
-                                variant='scrollable'
-                                allowScrollButtonsMobile
-                            >
-                                {tabs.map((tab) => (
-                                    <StyledTabButton
-                                        key={tab.title}
-                                        label={`${tab.title} (${tab.data.length})`}
-                                        value={tab.title}
-                                        onClick={() => {
-                                            if (
-                                                tab.type === changeRequestType
-                                            ) {
-                                                return;
-                                            }
-                                            trackSelectTab('succeeded', {
-                                                tab: tab.type,
-                                            });
-                                            setChangeRequestType(tab.type);
-                                        }}
-                                    />
-                                ))}
-                            </Tabs>
-                        </StyledTabContainer>
-                    }
-                    actions={
-                        <Search
-                            placeholder='Search and Filter'
-                            expandable
-                            initialValue={searchValue}
-                            onChange={setSearchValue}
-                            hasFilters
-                            getSearchContext={getSearchContext}
-                            id='changeRequestList'
-                        />
-                    }
-                />
+                newNavigation ? (
+                    <PageHeader heading='Change requests'>
+                        <StyledTabsRow>
+                            <StyledTabs data-loading>{tabList}</StyledTabs>
+                            <StyledSearch>{search}</StyledSearch>
+                        </StyledTabsRow>
+                    </PageHeader>
+                ) : (
+                    <PageHeader heading={tabList} actions={search} />
+                )
             }
         >
             <ConfigurationLinkBox>

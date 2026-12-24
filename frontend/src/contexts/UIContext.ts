@@ -8,11 +8,7 @@ interface IUIContext {
     setShowFeedback: React.Dispatch<React.SetStateAction<boolean>>;
     surveyVisible: boolean;
     setSurveyVisible: React.Dispatch<React.SetStateAction<boolean>>;
-    setThemeMode: React.Dispatch<React.SetStateAction<themeMode>>;
-    themeMode: themeMode;
 }
-
-export type themeMode = 'light' | 'dark' | 'system';
 
 export const createEmptyToast = (): IToast => {
     return {
@@ -36,10 +32,6 @@ const setSurveyVisiblePlaceholder = () => {
     throw new Error('setSurveyVisible called outside UIContext');
 };
 
-const setThemeModePlaceholder = () => {
-    throw new Error('setMode called outside UIContext');
-};
-
 const UIContext = React.createContext<IUIContext>({
     toastData: createEmptyToast(),
     setToast: setToastPlaceholder,
@@ -47,8 +39,6 @@ const UIContext = React.createContext<IUIContext>({
     setShowFeedback: setShowFeedbackPlaceholder,
     surveyVisible: false,
     setSurveyVisible: setSurveyVisiblePlaceholder,
-    themeMode: 'light',
-    setThemeMode: setThemeModePlaceholder,
 });
 
 export default UIContext;

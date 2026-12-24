@@ -1,15 +1,9 @@
-import type { ReactNode } from 'react';
-import { useState } from 'react';
 import { act, renderHook } from '@testing-library/react';
 import { beforeEach, describe, expect, it } from 'vitest';
-import { getLocalStorageItem } from 'utils/storage';
-import UIContext, {
-    createEmptyToast,
-    type themeMode,
-} from 'contexts/UIContext';
+import { getLocalStorageItem, setLocalStorageItem } from 'utils/storage';
 import { lightTheme } from 'themes/theme';
 import { darkTheme } from 'themes/dark-theme';
-import { useThemeMode } from './useThemeMode';
+import { type themeMode, useThemeMode } from './useThemeMode';
 
 // jsdom doesn't implement matchMedia (which MUI's useMediaQuery relies on),
 // so provide a settable stand-in to drive the OS preference
@@ -26,28 +20,10 @@ const setOsPrefersDark = (prefersDark: boolean) => {
     })) as typeof window.matchMedia;
 };
 
-const renderUseThemeMode = (initialMode: themeMode) =>
-    renderHook(() => useThemeMode(), {
-        wrapper: ({ children }: { children: ReactNode }) => {
-            const [themeMode, setThemeMode] = useState<themeMode>(initialMode);
-            return (
-                <UIContext.Provider
-                    value={{
-                        toastData: createEmptyToast(),
-                        setToast: () => {},
-                        showFeedback: false,
-                        setShowFeedback: () => {},
-                        surveyVisible: false,
-                        setSurveyVisible: () => {},
-                        themeMode,
-                        setThemeMode,
-                    }}
-                >
-                    {children}
-                </UIContext.Provider>
-            );
-        },
-    });
+const renderUseThemeMode = (initialMode: themeMode) => {
+    setLocalStorageItem('unleash-theme', initialMode);
+    return renderHook(() => useThemeMode());
+};
 
 beforeEach(() => {
     localStorage.clear();

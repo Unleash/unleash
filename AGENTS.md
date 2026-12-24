@@ -51,7 +51,7 @@ The frontend is a React SPA communicating with the backend via REST API.
 
 - **Components**: `/frontend/src/component/` - React components organized by feature domain
 - **Hooks**: `/frontend/src/hooks/` - 71+ custom hooks for data fetching and mutations
-- **Contexts**: `AccessContext` (permissions), `UIContext` (toasts, theme)
+- **Contexts**: `AccessContext` (permissions), `UIContext` (toasts, feedback)
 
 **Key Patterns**:
 - **Data fetching**: SWR-based `useApiGetter` hooks for GET requests with caching

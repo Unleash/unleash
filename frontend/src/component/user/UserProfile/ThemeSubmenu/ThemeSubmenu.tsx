@@ -3,8 +3,7 @@ import { ListItemIcon, Menu, MenuItem, styled } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
 import KeyboardArrowRight from '@mui/icons-material/KeyboardArrowRight';
 import Check from '@mui/icons-material/Check';
-import { useThemeMode } from 'hooks/useThemeMode';
-import type { themeMode } from 'contexts/UIContext';
+import { type themeMode, useThemeMode } from 'hooks/useThemeMode';
 import { asSxArray } from 'utils/asSxArray';
 import {
     type Placement,

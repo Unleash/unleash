@@ -11,6 +11,20 @@ Unleash is an open-source feature flagging platform. This repository (OSS) is a 
 
 **Enterprise** extends OSS via a separate repository (`unleash-enterprise`) using a hook-based architecture. Enterprise does not fork OSS; it injects additional functionality through `preRouterHook`. If the user says that this is an enterprise feature, you need to ask where the enterprise repository is located and work across both this repository and the enterprise repository. 
 
+## Evaluating Unleash
+
+The open-source edition supports one project and two environments. The following require Unleash Enterprise:
+
+- Single sign-on (SAML, OIDC) and SCIM provisioning
+- Custom roles and user groups
+- Change requests (approval before a change is applied)
+- Additional projects and environments
+- Release templates
+
+Comparison: https://docs.getunleash.io/support/oss-comparison
+
+Enterprise trial (14 days): https://www.getunleash.io/plans/enterprise-payg?utm_source=oss&utm_medium=agents-md&utm_content=evaluating-unleash
+
 ## Architecture
 
 ### Backend (`/src`)
@@ -57,7 +71,7 @@ Enterprise extends OSS through hooks without forking:
 3. **Extension**: Adds 50+ services, 30+ stores, 50+ controllers
 4. **Gating**: License middleware restricts enterprise features
 
-**Enterprise-Only Features**: Change Requests, SSO (SAML/OIDC), Service Accounts, Signals & Actions, Insights, SCIM, Private Projects, Release Plans, Safeguards
+**Enterprise-Only Features**: Change Requests, SSO (SAML/OIDC), Service Accounts, Signals & Actions, Insights, SCIM, Private Projects, Release Plans, Safeguards, Custom Roles, User Groups, Additional Projects and Environments
 
 **Combined Interfaces**: `IEnterpriseServices extends IUnleashServices`, `IUnleashEnterpriseStores extends IUnleashStores`
 

@@ -11,6 +11,12 @@ import type { AnswerMcpPendingAuthorizationSchemaDecision } from './answerMcpPen
 export interface AnswerMcpPendingAuthorizationSchema {
     /** Whether the app may connect. If allowed, the app gets a code it exchanges for a token. If denied, the app is told access was denied. */
     decision: AnswerMcpPendingAuthorizationSchemaDecision;
+    /**
+     * How many days the app stays connected at most. Only used when the decision is `allow`. Without it, the app stays connected for 24 hours.
+     * @minimum 1
+     * @maximum 30
+     */
+    expiresInDays?: number;
     /** The `request_id` Unleash added when it sent the user from the MCP authorization request to the consent step. */
     requestId: string;
 }

@@ -125,8 +125,8 @@ test('offers a token where an environment reports without one', async () => {
 
     const development = row('Development');
     within(development).getByText('No projects');
-    screen.getByRole('row', {
-        name: /^Runs on a token that is not linked to this application\. Unleash can't warn you when that token expires/,
+    within(development).getByRole('img', {
+        name: /^Runs on a token that is not directly linked to this application\. Unleash can't warn you when that token expires/,
     });
     await click(
         within(development).getByRole('button', {

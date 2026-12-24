@@ -113,7 +113,9 @@ test('shows a row per environment and creates a token from one', async () => {
 
     await screen.findByRole('link', { name: '1 token in Production' });
     within(screen.getByRole('row', { name: /^Production/ })).getByText('500');
-    screen.getByRole('row', { name: /^Development 3/ });
+    screen.getByRole('row', {
+        name: /^Development Runs on a token that is not directly linked to this application\..+ 3 /,
+    });
     screen.getByText(/1 of \d+ environments · 3 instances/);
 
     const create = await screen.findByRole('button', {
@@ -269,7 +271,9 @@ test('does not read failed evaluations as none', async () => {
     );
     renderPanels({ environments: [activity('production', 8)], projects: [] });
 
-    within(await screen.findByRole('row', { name: /^Production 8/ })).getByText(
-        'Unknown',
-    );
+    within(
+        await screen.findByRole('row', {
+            name: /^Production Runs on a token that is not directly linked to this application\..+ 8 /,
+        }),
+    ).getByText('Unknown');
 });

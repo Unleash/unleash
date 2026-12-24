@@ -1,4 +1,4 @@
-import { Fragment, useId, useMemo } from 'react';
+import { useId, useMemo } from 'react';
 import {
     Link,
     styled,
@@ -7,6 +7,7 @@ import {
     TableCell,
     TableHead,
     TableRow,
+    Tooltip,
     Typography,
 } from '@mui/material';
 import {
@@ -16,6 +17,7 @@ import {
     useReactTable,
 } from '@tanstack/react-table';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
+import WarningIcon from '@mui/icons-material/Warning';
 import { Link as RouterLink } from 'react-router';
 import { ScreenReaderOnly } from 'component/common/ScreenReaderOnly/ScreenReaderOnly';
 import { prettifyLargeNumber } from 'component/common/PrettifyLargeNumber/formatLargeNumber';
@@ -60,9 +62,12 @@ const StyledCell = styled(TableCell)(({ theme }) => ({
     },
 }));
 
-const StyledNote = styled(TableCell)(({ theme }) => ({
-    paddingTop: 0,
-    color: theme.palette.text.secondary,
+const StyledWarning = styled('span')(({ theme }) => ({
+    display: 'inline-flex',
+    borderRadius: theme.shape.borderRadius,
+    '&:focus-visible': {
+        outline: `2px solid ${theme.palette.primary.main}`,
+    },
 }));
 
 const StyledCellAction = styled('span')({
@@ -225,7 +230,7 @@ export const ApplicationEnvironments = ({
         () => [
             columnHelper.accessor('name', {
                 header: 'Environment',
-                cell: ({ getValue }) => (
+                cell: ({ getValue, row: { original: environment } }) => (
                     <StyledName>
                         <StyledDot
                             aria-hidden
@@ -234,6 +239,20 @@ export const ApplicationEnvironments = ({
                             )}
                         />
                         {capitalizeFirst(getValue())}
+                        {allTokensVisible && runsUnlinked(environment) ? (
+                            <Tooltip
+                                arrow
+                                title={`Runs on a token that is not directly linked to this application. ${UNLINKED_TOKEN_COST}`}
+                            >
+                                <StyledWarning tabIndex={0} role='img'>
+                                    <WarningIcon
+                                        aria-hidden
+                                        color='warning'
+                                        fontSize='small'
+                                    />
+                                </StyledWarning>
+                            </Tooltip>
+                        ) : null}
                     </StyledName>
                 ),
             }),
@@ -430,28 +449,16 @@ export const ApplicationEnvironments = ({
                 </TableHead>
                 <TableBody>
                     {table.getRowModel().rows.map((row) => (
-                        <Fragment key={row.id}>
-                            <TableRow>
-                                {row.getVisibleCells().map((cell) => (
-                                    <StyledCell key={cell.id}>
-                                        {flexRender(
-                                            cell.column.columnDef.cell,
-                                            cell.getContext(),
-                                        )}
-                                    </StyledCell>
-                                ))}
-                            </TableRow>
-                            {allTokensVisible && runsUnlinked(row.original) ? (
-                                <TableRow>
-                                    <StyledNote
-                                        colSpan={row.getVisibleCells().length}
-                                    >
-                                        Runs on a token that is not linked to
-                                        this application. {UNLINKED_TOKEN_COST}
-                                    </StyledNote>
-                                </TableRow>
-                            ) : null}
-                        </Fragment>
+                        <TableRow key={row.id}>
+                            {row.getVisibleCells().map((cell) => (
+                                <StyledCell key={cell.id}>
+                                    {flexRender(
+                                        cell.column.columnDef.cell,
+                                        cell.getContext(),
+                                    )}
+                                </StyledCell>
+                            ))}
+                        </TableRow>
                     ))}
                 </TableBody>
             </Table>

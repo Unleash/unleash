@@ -1,5 +1,6 @@
 import { CopyButton } from 'component/common/CopyButton/CopyButton';
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
+import { useUiFlag } from 'hooks/useUiFlag';
 import { ToggleCard, ToggleCardDescription } from './ToggleCard.tsx';
 
 interface IRemoteMcpToggleProps {
@@ -16,6 +17,7 @@ export const RemoteMcpToggle = ({
     const {
         uiConfig: { unleashUrl },
     } = useUiConfig();
+    const mcpConsentStepEnabled = useUiFlag('mcpConsentStep');
 
     const mcpUrl = `${unleashUrl}/api/admin/mcp`;
 
@@ -34,7 +36,8 @@ export const RemoteMcpToggle = ({
             <ToggleCardDescription>
                 Authentication uses standard Unleash PAT tokens — once enabled,
                 users will be able to exchange their current login session for a
-                PAT token, valid for 24h.
+                PAT token, valid for{' '}
+                {mcpConsentStepEnabled ? 'up to 30 days' : '24h'}.
             </ToggleCardDescription>
         </ToggleCard>
     );

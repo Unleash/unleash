@@ -1,5 +1,6 @@
 import { Alert, Button, styled, Typography } from '@mui/material';
 import { useEffect, useState } from 'react';
+import GeneralSelect from 'component/common/GeneralSelect/GeneralSelect';
 import NotFound from 'component/common/NotFound/NotFound';
 import { BAD_REQUEST } from 'constants/statusCodes';
 import { useMcpPendingAuthorization } from 'hooks/api/getters/useMcpPendingAuthorization/useMcpPendingAuthorization';
@@ -28,6 +29,12 @@ const StyledButtons = styled('div')(({ theme }) => ({
     display: 'flex',
     gap: theme.spacing(2),
 }));
+
+const expiresInDaysOptions = [
+    { key: '1', label: '1 day' },
+    { key: '7', label: '7 days' },
+    { key: '30', label: '30 days' },
+];
 
 type AnswerStatus = 'unanswered' | 'sending' | 'expired' | 'failed';
 
@@ -99,6 +106,7 @@ const McpConsentRequest = ({ requestId }: { requestId: string }) => {
     const { answerPendingAuthorization } = useMcpPendingAuthorizationApi();
     const [answerStatus, setAnswerStatus] =
         useState<AnswerStatus>('unanswered');
+    const [expiresInDays, setExpiresInDays] = useState('7');
     const sending = answerStatus === 'sending';
     const focusedForASecond = useWindowFocusedForASecond(
         Boolean(pendingAuthorization),
@@ -112,6 +120,7 @@ const McpConsentRequest = ({ requestId }: { requestId: string }) => {
             const { redirectUrl } = await answerPendingAuthorization({
                 requestId,
                 decision,
+                expiresInDays: Number(expiresInDays),
             });
             window.location.replace(redirectUrl);
         } catch (sendError) {
@@ -153,6 +162,13 @@ const McpConsentRequest = ({ requestId }: { requestId: string }) => {
                 The app can read and change things in Unleash with your
                 permissions.
             </Typography>
+            <GeneralSelect
+                label='Stay connected for'
+                options={expiresInDaysOptions}
+                value={expiresInDays}
+                onChange={setExpiresInDays}
+                disabled={sending}
+            />
             {answerStatus === 'failed' ? (
                 <Alert severity='error'>
                     Unleash couldn't send your answer. Reload the page and try

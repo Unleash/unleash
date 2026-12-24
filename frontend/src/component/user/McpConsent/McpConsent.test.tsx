@@ -81,13 +81,17 @@ test('sends the browser to the app after the user allows it', async () => {
     );
     const visited = recordVisitedAddresses();
 
+    await userEvent.click(
+        screen.getByRole('combobox', { name: 'Stay connected for' }),
+    );
+    await userEvent.click(screen.getByRole('option', { name: '30 days' }));
     await userEvent.click(screen.getByRole('button', { name: 'Allow' }));
 
     await waitFor(() =>
         expect(visited).toEqual(['http://127.0.0.1:33418/callback?code=abc']),
     );
     expect(answer.requests).toEqual([
-        { requestId: 'request-1', decision: 'allow' },
+        { requestId: 'request-1', decision: 'allow', expiresInDays: 30 },
     ]);
     expect(screen.getByRole('button', { name: 'Allow' })).toBeDisabled();
     expect(screen.getByRole('button', { name: 'Deny' })).toBeDisabled();
@@ -111,7 +115,7 @@ test('sends the browser to the app after the user denies it', async () => {
         ]),
     );
     expect(answer.requests).toEqual([
-        { requestId: 'request-1', decision: 'deny' },
+        { requestId: 'request-1', decision: 'deny', expiresInDays: 7 },
     ]);
 });
 

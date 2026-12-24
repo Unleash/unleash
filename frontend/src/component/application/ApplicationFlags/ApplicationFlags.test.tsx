@@ -55,6 +55,9 @@ const setup = ({
     tokens = [] as object[],
 } = {}) => {
     testServerRoute(server, '/api/admin/ui-config', {});
+    testServerRoute(server, '/api/admin/projects', {
+        projects: [{ id: 'dx', name: 'Developer Experience' }],
+    });
     testServerRoute(server, '/api/admin/environments', {
         environments: [
             {
@@ -142,10 +145,11 @@ test('lists the evaluated flags with what they evaluated to', async () => {
     renderTab();
 
     const checkout = await flagRow('checkout');
-    expect(within(checkout).getByRole('link', { name: 'dx' })).toHaveAttribute(
-        'href',
-        '/projects/dx',
-    );
+    expect(
+        await within(checkout).findByRole('link', {
+            name: 'Developer Experience',
+        }),
+    ).toHaveAttribute('href', '/projects/dx');
     within(checkout).getByText('1,000');
     within(checkout).getByText('76%');
     await userEvent.hover(within(checkout).getByText('76%'));

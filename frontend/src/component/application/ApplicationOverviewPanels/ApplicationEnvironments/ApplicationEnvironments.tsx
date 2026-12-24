@@ -26,6 +26,7 @@ import { capitalizeFirst } from 'utils/capitalizeFirst';
 import { UNLINKED_TOKEN_COST } from '../../unlinkedToken.ts';
 import { CreateApplicationTokenButton } from '../../ApplicationApiTokens/CreateApplicationTokenButton/CreateApplicationTokenButton.tsx';
 import { pluralize } from '../../pluralize.ts';
+import { useProjectName } from '../../useProjectName.ts';
 import { ApplicationStatus } from '../ApplicationStatus/ApplicationStatus.tsx';
 import {
     ALL_PROJECTS,
@@ -190,6 +191,12 @@ const Names = ({ names }: INamesProps) =>
         names[0]
     );
 
+const ProjectNames = ({ ids }: { ids: string[] }) => {
+    const projectName = useProjectName();
+
+    return <Names names={ids.map(projectName)} />;
+};
+
 const runsUnlinked = ({
     enabled,
     instanceCount,
@@ -327,7 +334,7 @@ export const ApplicationEnvironments = ({
                             observedProjects.get(environment.name) ?? [];
                         return observed.length > 0 ? (
                             <Typography component='span' color='text.secondary'>
-                                Observed: <Names names={observed} />
+                                Observed: <ProjectNames ids={observed} />
                             </Typography>
                         ) : (
                             <None>No projects</None>
@@ -336,7 +343,7 @@ export const ApplicationEnvironments = ({
                     return getValue().includes(ALL_PROJECTS) ? (
                         'All projects'
                     ) : (
-                        <Names names={getValue()} />
+                        <ProjectNames ids={getValue()} />
                     );
                 },
             }),

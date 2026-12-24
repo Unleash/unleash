@@ -12,6 +12,7 @@ export const buildCoverageNotices = (
     >[],
     observedProjects: Map<string, string[]>,
     flagsPath: string,
+    projectName: (id: string) => string,
 ): INotice[] =>
     environments.flatMap(({ name, linked, linkedProjects }) => {
         if (!linked || linkedProjects.includes(ALL_PROJECTS)) {
@@ -25,7 +26,7 @@ export const buildCoverageNotices = (
         }
         return [
             {
-                text: `In ${capitalizeFirst(name)} the SDKs ask for flags in projects the linked tokens don't cover: ${outside.join(', ')}`,
+                text: `In ${capitalizeFirst(name)} the SDKs ask for flags in projects the linked tokens don't cover: ${outside.map(projectName).join(', ')}`,
                 to: `${flagsPath}?environment=${encodeURIComponent(name)}`,
             },
         ];

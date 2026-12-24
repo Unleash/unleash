@@ -14,6 +14,7 @@ import { ApplicationEnvironments } from './ApplicationEnvironments/ApplicationEn
 import { ApplicationEvaluations } from './ApplicationEvaluations/ApplicationEvaluations.tsx';
 import { buildApplicationEnvironments } from './buildApplicationEnvironments.ts';
 import { buildCoverageNotices } from './buildCoverageNotices.ts';
+import { useProjectName } from '../useProjectName.ts';
 import { buildIssueNotices } from './buildIssueNotices.ts';
 import { NeedsAttention } from '../NeedsAttention/NeedsAttention.tsx';
 import { buildTokenNotices } from '../buildTokenNotices.ts';
@@ -56,6 +57,7 @@ export const ApplicationOverviewPanels = ({
         name,
         overview.environments.map((environment) => environment.name),
     );
+    const projectName = useProjectName();
     const [createTokenIn, setCreateTokenIn] = useState<string>();
     const applicationEnvironments = useMemo(
         () =>
@@ -86,6 +88,7 @@ export const ApplicationOverviewPanels = ({
                   applicationEnvironments,
                   observedProjects,
                   `/applications/${encodeURIComponent(name)}/flags`,
+                  projectName,
               )
             : []),
         ...buildIssueNotices(

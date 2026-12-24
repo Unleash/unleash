@@ -11,6 +11,7 @@ import { createColumnHelper, useReactTable } from '@tanstack/react-table';
 import { NumberParam, StringParam, withDefault } from 'use-query-params';
 import { Badge } from 'component/common/Badge/Badge';
 import { HelpIcon } from 'component/common/HelpIcon/HelpIcon';
+import { useProjectName } from '../useProjectName.ts';
 import { PageContent } from 'component/common/PageContent/PageContent';
 import { PrettifyLargeNumber } from 'component/common/PrettifyLargeNumber/PrettifyLargeNumber';
 import { Search } from 'component/common/Search/Search';
@@ -66,6 +67,11 @@ const StyledHeaderText = styled('div')(({ theme }) => ({
     gap: theme.spacing(1),
     maxWidth: theme.spacing(90),
 }));
+
+const StyledSubtext = styled(Typography)({
+    display: 'flex',
+    alignItems: 'center',
+});
 
 const StyledActions = styled('div')(({ theme }) => ({
     display: 'flex',
@@ -123,11 +129,11 @@ const StyledTable = styled('div')(({ theme }) => ({
     },
 }));
 
-const StyledNote = styled(Typography)(({ theme }) => ({
-    padding: theme.spacing(2, 4),
-    borderBottom: `1px solid ${theme.palette.divider}`,
+const StyledNote = styled('div')(({ theme }) => ({
+    marginTop: theme.spacing(2),
+    padding: theme.spacing(0, 4, 2),
     [theme.breakpoints.down('md')]: {
-        padding: theme.spacing(2),
+        padding: theme.spacing(0, 2, 2),
     },
 }));
 
@@ -155,6 +161,12 @@ const formatEnabledShare = (yes: number, total: number) => {
 };
 
 const columnHelper = createColumnHelper<Flag>();
+
+const ProjectCell = ({ id }: { id: string }) => {
+    const projectName = useProjectName();
+
+    return <LinkCell title={projectName(id)} to={`/projects/${id}`} />;
+};
 
 interface IFlagsTableProps {
     appName: string;
@@ -232,12 +244,7 @@ const FlagsTable = ({
             }),
             columnHelper.accessor('project', {
                 header: 'Project',
-                cell: ({ getValue }) => (
-                    <LinkCell
-                        title={getValue()}
-                        to={`/projects/${getValue()}`}
-                    />
-                ),
+                cell: ({ getValue }) => <ProjectCell id={getValue()} />,
                 enableSorting: false,
             }),
             columnHelper.accessor(({ yes, no }) => yes + no, {
@@ -308,10 +315,13 @@ const FlagsTable = ({
     return (
         <>
             {!loading && !error && flags.length > 0 && noCoverage ? (
-                <StyledNote variant='body2' color='text.secondary'>
-                    No active token is linked in {capitalizeFirst(environment)},
-                    so Unleash can't check whether the token this application
-                    runs on covers these flags.
+                <StyledNote>
+                    <Alert severity='warning'>
+                        No active token is linked in{' '}
+                        {capitalizeFirst(environment)}, so Unleash can't check
+                        whether the token this application runs on covers these
+                        flags.
+                    </Alert>
                 </StyledNote>
             ) : null}
             <StyledTable ref={bodyLoadingRef}>
@@ -380,14 +390,18 @@ export const ApplicationFlags = () => {
                 <StyledHeader>
                     <StyledHeaderText>
                         <Typography variant='h2'>Evaluated flags</Typography>
-                        <Typography color='text.secondary'>
-                            Flags this application's SDKs reported evaluating in
-                            the last 24 hours. Flags not listed may still be in
-                            use, or be in projects you can't access.
-                        </Typography>
+                        <StyledSubtext color='text.secondary'>
+                            Flags this application's SDKs evaluated in the last
+                            24 hours.
+                            <HelpIcon
+                                size='16px'
+                                tooltip="The list shows recent evaluations (last 24 hours). Some flags may not appear if they're evaluated less often or belong to projects you can't access."
+                            />
+                        </StyledSubtext>
                     </StyledHeaderText>
                     <StyledActions>
                         <Search
+                            placeholder='Search by flag name'
                             initialValue={tableState.query || ''}
                             onChange={setSearchValue}
                         />

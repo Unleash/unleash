@@ -51,6 +51,9 @@ const renderEnvironments = (
         resourceLimits: { apiTokens: 10 },
     });
     testServerRoute(server, '/api/admin/api-tokens', { tokens: [] });
+    testServerRoute(server, '/api/admin/projects', {
+        projects: [{ id: 'dx', name: 'Developer Experience' }],
+    });
     const onCreateToken = vi.fn();
     render(
         <ApplicationEnvironments
@@ -137,17 +140,16 @@ test('offers a token where an environment reports without one', async () => {
     expect(onCreateToken).toHaveBeenCalledWith('development');
 });
 
-test('names the projects seen in use where no linked token names any', () => {
+test('names the projects seen in use where no linked token names any', async () => {
     renderEnvironments([environment('development', { instanceCount: 3 })], {
         observedProjects: new Map([['development', ['dx', 'eg']]]),
     });
 
     const development = row('Development');
     within(development).getByText(/Observed:/);
-    expect(within(development).getByText('dx +1')).toHaveAttribute(
-        'title',
-        'dx, eg',
-    );
+    expect(
+        await within(development).findByText('Developer Experience +1'),
+    ).toHaveAttribute('title', 'Developer Experience, eg');
 });
 
 test('offers no token in a disabled environment', () => {

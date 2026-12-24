@@ -46,7 +46,7 @@ const StyledActions = styled('div')(({ theme }) => ({
 }));
 
 const StyledNotice = styled('div')(({ theme }) => ({
-    padding: theme.spacing(2, 4, 0),
+    padding: theme.spacing(2, 4, 2),
 }));
 
 const StyledTable = styled('div')(({ theme }) => ({

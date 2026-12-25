@@ -1,3 +1,7 @@
+import fs from 'node:fs';
+import os from 'node:os';
+import path from 'node:path';
+import { afterEach } from 'vitest';
 import { createConfig, resolveIsOss } from './create-config.js';
 import { ApiTokenType } from './types/model.js';
 import { DEFAULT_SESSION_IDLE_TIMEOUT_MINUTES } from './sessions/session-limits.js';
@@ -8,7 +12,257 @@ beforeEach(() => {
     delete process.env.INIT_CLIENT_API_TOKENS;
     delete process.env.ENABLED_ENVIRONMENTS;
     delete process.env.EXTERNAL_PROMETHEUS_IMPACT_METRICS_RESPONSE_BYTES_LIMIT;
+    delete process.env.SELF_HOSTED_FONTS_PATH;
 });
+
+const originalSelfHostedFontsPath = process.env.SELF_HOSTED_FONTS_PATH;
+const tempFolders: string[] = [];
+
+afterEach(() => {
+    if (originalSelfHostedFontsPath === undefined) {
+        delete process.env.SELF_HOSTED_FONTS_PATH;
+    } else {
+        process.env.SELF_HOSTED_FONTS_PATH = originalSelfHostedFontsPath;
+    }
+    for (const folder of tempFolders.splice(0)) {
+        fs.rmSync(folder, { recursive: true, force: true });
+    }
+});
+
+const BOTH_STYLESHEETS = ['sen.css', 'material-symbols-outlined.css'];
+
+const createFontsFolder = (stylesheets: string[] = BOTH_STYLESHEETS) => {
+    const folder = fs.mkdtempSync(path.join(os.tmpdir(), 'unleash-fonts-cfg-'));
+    tempFolders.push(folder);
+    for (const stylesheet of stylesheets) {
+        fs.writeFileSync(path.join(folder, stylesheet), '');
+    }
+    return folder;
+};
+
+const errorMessageOf = (fn: () => unknown): string => {
+    try {
+        fn();
+    } catch (error) {
+        return (error as Error).message;
+    }
+    throw new Error('Expected the call to throw, but it did not');
+};
+
+const selfHostedFontsTestOptions = {
+    db: {
+        host: 'localhost',
+        port: 4242,
+        user: 'unleash',
+        password: 'password',
+        database: 'unleash_db',
+    },
+};
+
+test('should not set selfHostedFontsPath by default', async () => {
+    const config = createConfig(selfHostedFontsTestOptions);
+
+    expect(config.server.selfHostedFontsPath).toBeUndefined();
+});
+
+test('should leave selfHostedFontsPath undefined when the server option is explicitly undefined', async () => {
+    const config = createConfig({
+        ...selfHostedFontsTestOptions,
+        server: { selfHostedFontsPath: undefined },
+    });
+
+    expect(config.server.selfHostedFontsPath).toBeUndefined();
+});
+
+test('should set selfHostedFontsPath from SELF_HOSTED_FONTS_PATH', async () => {
+    const folder = createFontsFolder();
+    process.env.SELF_HOSTED_FONTS_PATH = folder;
+
+    const config = createConfig(selfHostedFontsTestOptions);
+
+    expect(config.server.selfHostedFontsPath).toBe(folder);
+});
+
+test('should use SELF_HOSTED_FONTS_PATH when the server option is explicitly undefined', async () => {
+    const folder = createFontsFolder();
+    process.env.SELF_HOSTED_FONTS_PATH = folder;
+
+    const config = createConfig({
+        ...selfHostedFontsTestOptions,
+        server: { selfHostedFontsPath: undefined },
+    });
+
+    expect(config.server.selfHostedFontsPath).toBe(folder);
+});
+
+test.each([
+    ['empty', ''],
+    ['only spaces', '   '],
+    ['only whitespace characters', ' \t\n '],
+])('should refuse to start when SELF_HOSTED_FONTS_PATH is %s', async (_description, value) => {
+    process.env.SELF_HOSTED_FONTS_PATH = value;
+
+    expect(() => createConfig(selfHostedFontsTestOptions)).toThrow(
+        'SELF_HOSTED_FONTS_PATH',
+    );
+});
+
+test('should refuse to start when the SELF_HOSTED_FONTS_PATH folder does not exist', async () => {
+    const missing = path.join(createFontsFolder(), 'nope');
+    process.env.SELF_HOSTED_FONTS_PATH = missing;
+
+    const message = errorMessageOf(() =>
+        createConfig(selfHostedFontsTestOptions),
+    );
+
+    expect(message).toContain('SELF_HOSTED_FONTS_PATH');
+    expect(message).toContain(missing);
+    expect(message).toContain('does not exist');
+});
+
+test('should refuse to start when SELF_HOSTED_FONTS_PATH is a file and not a folder', async () => {
+    const file = path.join(createFontsFolder(), 'sen.css');
+    process.env.SELF_HOSTED_FONTS_PATH = file;
+
+    const message = errorMessageOf(() =>
+        createConfig(selfHostedFontsTestOptions),
+    );
+
+    expect(message).toContain('SELF_HOSTED_FONTS_PATH');
+    expect(message).toContain(file);
+    expect(message).toContain('not a folder');
+});
+
+test('should refuse to start when the SELF_HOSTED_FONTS_PATH folder has no sen.css', async () => {
+    const folder = createFontsFolder(['material-symbols-outlined.css']);
+    process.env.SELF_HOSTED_FONTS_PATH = folder;
+
+    const message = errorMessageOf(() =>
+        createConfig(selfHostedFontsTestOptions),
+    );
+
+    expect(message).toContain('SELF_HOSTED_FONTS_PATH');
+    expect(message).toContain(folder);
+    expect(message).toContain('sen.css is missing');
+    expect(message).not.toContain('material-symbols-outlined.css');
+});
+
+test('should refuse to start when the SELF_HOSTED_FONTS_PATH folder has no material-symbols-outlined.css', async () => {
+    const folder = createFontsFolder(['sen.css']);
+    process.env.SELF_HOSTED_FONTS_PATH = folder;
+
+    const message = errorMessageOf(() =>
+        createConfig(selfHostedFontsTestOptions),
+    );
+
+    expect(message).toContain('SELF_HOSTED_FONTS_PATH');
+    expect(message).toContain(folder);
+    expect(message).toContain('material-symbols-outlined.css is missing');
+    expect(message).not.toContain('sen.css');
+});
+
+test('should name both stylesheets in one error when the SELF_HOSTED_FONTS_PATH folder has neither', async () => {
+    const folder = createFontsFolder([]);
+    process.env.SELF_HOSTED_FONTS_PATH = folder;
+
+    const message = errorMessageOf(() =>
+        createConfig(selfHostedFontsTestOptions),
+    );
+
+    expect(message).toContain('SELF_HOSTED_FONTS_PATH');
+    expect(message).toContain(folder);
+    expect(message).toContain('sen.css is missing');
+    expect(message).toContain('material-symbols-outlined.css is missing');
+});
+
+test('should refuse to start when a stylesheet in the SELF_HOSTED_FONTS_PATH folder is a folder and not a file', async () => {
+    const folder = createFontsFolder(['material-symbols-outlined.css']);
+    fs.mkdirSync(path.join(folder, 'sen.css'));
+    process.env.SELF_HOSTED_FONTS_PATH = folder;
+
+    const message = errorMessageOf(() =>
+        createConfig(selfHostedFontsTestOptions),
+    );
+
+    expect(message).toContain('SELF_HOSTED_FONTS_PATH');
+    expect(message).toContain(folder);
+    expect(message).toContain('sen.css is not a file');
+});
+
+test('should set selfHostedFontsPath from the server.selfHostedFontsPath option', async () => {
+    const folder = createFontsFolder();
+
+    const config = createConfig({
+        ...selfHostedFontsTestOptions,
+        server: { selfHostedFontsPath: folder },
+    });
+
+    expect(config.server.selfHostedFontsPath).toBe(folder);
+});
+
+test.each([
+    ['empty', ''],
+    ['only whitespace', '  \t '],
+])('should refuse to start when server.selfHostedFontsPath is %s', async (_description, value) => {
+    expect(() =>
+        createConfig({
+            ...selfHostedFontsTestOptions,
+            server: { selfHostedFontsPath: value },
+        }),
+    ).toThrow('server.selfHostedFontsPath');
+});
+
+test('should refuse to start when the server.selfHostedFontsPath folder does not exist', async () => {
+    const missing = path.join(createFontsFolder(), 'nope');
+
+    const message = errorMessageOf(() =>
+        createConfig({
+            ...selfHostedFontsTestOptions,
+            server: { selfHostedFontsPath: missing },
+        }),
+    );
+
+    expect(message).toContain('server.selfHostedFontsPath');
+    expect(message).toContain(missing);
+    expect(message).toContain('does not exist');
+});
+
+test('should let server.selfHostedFontsPath option override SELF_HOSTED_FONTS_PATH', async () => {
+    const envFolder = createFontsFolder();
+    const optionFolder = createFontsFolder();
+    process.env.SELF_HOSTED_FONTS_PATH = envFolder;
+
+    const config = createConfig({
+        ...selfHostedFontsTestOptions,
+        server: { selfHostedFontsPath: optionFolder },
+    });
+
+    expect(config.server.selfHostedFontsPath).toBe(optionFolder);
+});
+
+test('should not check SELF_HOSTED_FONTS_PATH when the server option is a valid folder', async () => {
+    const optionFolder = createFontsFolder();
+    process.env.SELF_HOSTED_FONTS_PATH = '/does/not/exist';
+
+    const config = createConfig({
+        ...selfHostedFontsTestOptions,
+        server: { selfHostedFontsPath: optionFolder },
+    });
+
+    expect(config.server.selfHostedFontsPath).toBe(optionFolder);
+});
+
+test('should check the server option and not the valid SELF_HOSTED_FONTS_PATH when the option is wrong', async () => {
+    process.env.SELF_HOSTED_FONTS_PATH = createFontsFolder();
+
+    expect(() =>
+        createConfig({
+            ...selfHostedFontsTestOptions,
+            server: { selfHostedFontsPath: '/does/not/exist' },
+        }),
+    ).toThrow('server.selfHostedFontsPath');
+});
+
 test('should create default config', async () => {
     const config = createConfig({
         db: {

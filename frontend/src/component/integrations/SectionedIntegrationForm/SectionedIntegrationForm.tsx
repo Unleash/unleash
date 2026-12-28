@@ -1,4 +1,4 @@
-import type { FormEventHandler, ReactNode, RefObject } from 'react';
+import type { FormEventHandler, ReactNode } from 'react';
 import { styled } from '@mui/material';
 import type { AddonTypeSchema } from 'openapi';
 import FormTemplate, {
@@ -16,9 +16,17 @@ import {
 import type { IntegrationFormState } from './useIntegrationForm.ts';
 import type { IntegrationSteps } from './useIntegrationSteps.ts';
 
+const StyledHeader = styled('div')(({ theme }) => ({
+    display: 'flex',
+    justifyContent: 'space-between',
+    alignItems: 'center',
+    gap: theme.spacing(2),
+    marginBottom: theme.spacing(3),
+}));
+
 const StyledTitle = styled('h1')(({ theme }) => ({
     ...theme.typography.h1,
-    margin: theme.spacing(0, 0, 3),
+    margin: 0,
 }));
 
 const StyledSteps = styled('form')(({ theme }) => ({
@@ -35,28 +43,28 @@ const StyledActions = styled('div')(({ theme }) => ({
 
 interface ISectionedIntegrationFormProps {
     formId: string;
-    formRef: RefObject<HTMLFormElement | null>;
     provider: AddonTypeSchema;
     sections: IIntegrationSection[];
     form: IntegrationFormState;
     steps: IntegrationSteps;
     title: string;
     reviewTitle: string;
+    headerAction?: ReactNode;
     formatApiCode: () => string;
     layout?: FormTemplateLayout;
-    onSubmit: () => void;
+    onSubmit: (formElement: HTMLFormElement) => void;
     actions: ReactNode;
 }
 
 export const SectionedIntegrationForm = ({
     formId,
-    formRef,
     provider,
     sections,
     form,
     steps,
     title,
     reviewTitle,
+    headerAction,
     formatApiCode,
     layout,
     onSubmit,
@@ -80,7 +88,7 @@ export const SectionedIntegrationForm = ({
 
     const submit: FormEventHandler<HTMLFormElement> = (event) => {
         event.preventDefault();
-        onSubmit();
+        onSubmit(event.currentTarget);
     };
 
     return (
@@ -92,8 +100,11 @@ export const SectionedIntegrationForm = ({
             formatApiCode={formatApiCode}
             footer={<StyledActions>{actions}</StyledActions>}
         >
-            <StyledTitle>{title}</StyledTitle>
-            <StyledSteps ref={formRef} id={formId} onSubmit={submit} noValidate>
+            <StyledHeader>
+                <StyledTitle>{title}</StyledTitle>
+                {headerAction}
+            </StyledHeader>
+            <StyledSteps id={formId} onSubmit={submit} noValidate>
                 {summarizedSections.map(({ section, summary }) => (
                     <IntegrationStep
                         key={section.id}

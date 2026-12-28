@@ -1,5 +1,5 @@
 import useAddons from 'hooks/api/getters/useAddons/useAddons';
-import { IntegrationForm } from '../IntegrationForm/IntegrationForm.tsx';
+import { IntegrationFormSelector } from '../IntegrationFormSelector/IntegrationFormSelector.tsx';
 import cloneDeep from 'lodash.clonedeep';
 import { DEFAULT_DATA } from '../CreateIntegration/CreateIntegration.tsx';
 import { useRequiredPathParam } from 'hooks/useRequiredPathParam';
@@ -17,7 +17,7 @@ type EditIntegrationProps = {
 
 export const EditIntegration = ({ layout }: EditIntegrationProps) => {
     const addonId = useRequiredPathParam('addonId');
-    const { providers, addons, refetchAddons } = useAddons();
+    const { providers, addons, refetchAddons, loading } = useAddons();
 
     const editMode = true;
     const addon = addons.find(
@@ -28,10 +28,11 @@ export const EditIntegration = ({ layout }: EditIntegrationProps) => {
     const deprecated = !provider || Boolean(provider.deprecated);
 
     return (
-        <IntegrationForm
+        <IntegrationFormSelector
             editMode={editMode}
             provider={provider}
-            fetch={refetchAddons}
+            loading={loading}
+            refetchAddons={refetchAddons}
             addon={addon}
             deprecated={deprecated}
             layout={layout}

@@ -1,5 +1,4 @@
-import { useId, useRef } from 'react';
-import { flushSync } from 'react-dom';
+import { useId } from 'react';
 import { Button } from '@mui/material';
 import { useNavigate } from 'react-router';
 import type { AddonSchema, AddonTypeSchema } from 'openapi';
@@ -17,9 +16,10 @@ import {
     formatIntegrationApiPath,
     formatIntegrationListPath,
 } from '../integrationPaths.ts';
-import { focusFirstInvalidField } from './focusFirstInvalidField.ts';
+import { formatIntegrationApiCode } from './formatIntegrationApiCode.ts';
 import { visibleSections } from './integrationSections.ts';
 import { SectionedIntegrationForm } from './SectionedIntegrationForm.tsx';
+import { showFirstInvalidSection } from './showFirstInvalidSection.ts';
 import { useIntegrationForm } from './useIntegrationForm.ts';
 import { useIntegrationSteps } from './useIntegrationSteps.ts';
 
@@ -42,21 +42,12 @@ export const CreateSectionedIntegration = ({
     const { createAddon, loading: isSaving } = useAddonsApi();
     const { setToastData, setToastApiError } = useToast();
     const formId = useId();
-    const formElement = useRef<HTMLFormElement>(null);
     const form = useIntegrationForm(addon);
     const sections = visibleSections(provider, projectId);
-    const steps = useIntegrationSteps(sections);
+    const steps = useIntegrationSteps(sections, 'sequential');
 
-    const createIntegration = async () => {
-        const invalidSection = flushSync(() => {
-            const section = form.validate(sections);
-            if (section) {
-                steps.openStep(section.id);
-            }
-            return section;
-        });
-        if (invalidSection) {
-            focusFirstInvalidField(formElement.current);
+    const createIntegration = async (formElement: HTMLFormElement) => {
+        if (showFirstInvalidSection({ form, steps, sections, formElement })) {
             return;
         }
 
@@ -71,15 +62,15 @@ export const CreateSectionedIntegration = ({
     };
 
     const formatApiCode = () =>
-        `curl --location --request POST '${uiConfig.unleashUrl}/${formatIntegrationApiPath(projectId)}' \\
-        --header 'Authorization: INSERT_API_KEY' \\
-        --header 'Content-Type: application/json' \\
-        --data-raw '${JSON.stringify(form.values, undefined, 2)}'`;
+        formatIntegrationApiCode({
+            method: 'POST',
+            url: `${uiConfig.unleashUrl}/${formatIntegrationApiPath(projectId)}`,
+            payload: form.values,
+        });
 
     return (
         <SectionedIntegrationForm
             formId={formId}
-            formRef={formElement}
             provider={provider}
             sections={sections}
             form={form}

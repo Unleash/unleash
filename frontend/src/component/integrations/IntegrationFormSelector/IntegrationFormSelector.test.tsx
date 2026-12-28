@@ -34,13 +34,16 @@ const setupApi = ({ flagOn }: { flagOn: boolean }) => {
     testServerRoute(server, '/api/admin/addons', { addons: [], providers: [] });
 };
 
-const renderSelector = (provider: AddonTypeSchema) =>
+const renderSelector = (
+    provider: AddonTypeSchema,
+    saved: { id?: number } = {},
+) =>
     render(
         <IntegrationFormSelector
             provider={provider}
-            addon={{ ...DEFAULT_DATA, provider: provider.name }}
+            addon={{ ...DEFAULT_DATA, ...saved, provider: provider.name }}
             loading={false}
-            editMode={false}
+            editMode={'id' in saved}
             refetchAddons={() => {}}
             deprecated={false}
         />,
@@ -76,4 +79,13 @@ test('should show the old form when the flag is on but the provider has no secti
     expect(
         screen.queryByRole('heading', { name: /Events step/ }),
     ).not.toBeInTheDocument();
+});
+
+test('should open a saved integration on its overview when the provider has sections', async () => {
+    setupApi({ flagOn: true });
+    renderSelector(chatProvider({ sections }), { id: 1 });
+
+    expect(
+        await screen.findByRole('button', { name: 'Edit Events step' }),
+    ).toBeVisible();
 });

@@ -5,10 +5,11 @@ import FormTemplate, {
 import { useUiFlag } from 'hooks/useUiFlag';
 import { IntegrationForm } from '../IntegrationForm/IntegrationForm.tsx';
 import { CreateSectionedIntegration } from '../SectionedIntegrationForm/CreateSectionedIntegration.tsx';
+import { EditSectionedIntegration } from '../SectionedIntegrationForm/EditSectionedIntegration.tsx';
 
 interface IIntegrationFormSelectorProps {
     provider?: AddonTypeSchema;
-    addon: Omit<AddonSchema, 'id'>;
+    addon: AddonSchema | Omit<AddonSchema, 'id'>;
     loading: boolean;
     editMode: boolean;
     refetchAddons: () => void;
@@ -36,7 +37,16 @@ export const IntegrationFormSelector = ({
         provider?.sections &&
         provider.sections.length > 0
     ) {
-        return (
+        return 'id' in addon ? (
+            <EditSectionedIntegration
+                key={addon.id}
+                provider={provider}
+                addon={addon}
+                onSaved={refetchAddons}
+                onDeleted={refetchAddons}
+                layout={layout}
+            />
+        ) : (
             <CreateSectionedIntegration
                 key={provider.name}
                 provider={provider}

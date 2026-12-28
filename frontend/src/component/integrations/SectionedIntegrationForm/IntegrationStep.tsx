@@ -23,6 +23,25 @@ const StyledActions = styled('div')(({ theme }) => ({
     gap: theme.spacing(2),
 }));
 
+interface IStepActionsProps {
+    stepId: string;
+    steps: IntegrationSteps;
+    onContinue: () => void;
+}
+
+const StepActions = ({ stepId, steps, onContinue }: IStepActionsProps) => (
+    <StyledActions>
+        {steps.canGoBackFrom(stepId) ? (
+            <Button type='button' onClick={() => steps.goBackFrom(stepId)}>
+                Back
+            </Button>
+        ) : null}
+        <Button type='button' variant='contained' onClick={onContinue}>
+            Continue
+        </Button>
+    </StyledActions>
+);
+
 interface IIntegrationStepProps {
     section: IIntegrationSection;
     form: IntegrationFormState;
@@ -56,7 +75,9 @@ export const IntegrationStep = ({
             return;
         }
         event.preventDefault();
-        continueStep();
+        if (steps.isSequential) {
+            continueStep();
+        }
     };
 
     return (
@@ -74,23 +95,13 @@ export const IntegrationStep = ({
                         form={form}
                     />
                 ))}
-                <StyledActions>
-                    {steps.canGoBackFrom(section.id) ? (
-                        <Button
-                            type='button'
-                            onClick={() => steps.goBackFrom(section.id)}
-                        >
-                            Back
-                        </Button>
-                    ) : null}
-                    <Button
-                        type='button'
-                        variant='contained'
-                        onClick={continueStep}
-                    >
-                        Continue
-                    </Button>
-                </StyledActions>
+                {steps.isSequential ? (
+                    <StepActions
+                        stepId={section.id}
+                        steps={steps}
+                        onContinue={continueStep}
+                    />
+                ) : null}
             </StyledFields>
         </IntegrationStepCard>
     );

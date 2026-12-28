@@ -4,12 +4,18 @@ import {
     REVIEW_STEP_ID,
 } from './integrationSections.ts';
 
-export const useIntegrationSteps = (sections: IIntegrationSection[]) => {
+type StepOrder = 'sequential' | 'free';
+
+export const useIntegrationSteps = (
+    sections: IIntegrationSection[],
+    order: StepOrder,
+) => {
     const stepIds = [...sections.map(({ id }) => id), REVIEW_STEP_ID];
+    const startStepId = order === 'sequential' ? stepIds[0] : REVIEW_STEP_ID;
     const [openStepId, setOpenStepId] = useState<string | undefined>(
-        stepIds[0],
+        startStepId,
     );
-    const [furthestStepId, setFurthestStepId] = useState(stepIds[0]);
+    const [furthestStepId, setFurthestStepId] = useState(startStepId);
 
     const indexOf = (stepId: string) => stepIds.indexOf(stepId);
     const furthestIndex = indexOf(furthestStepId);
@@ -23,6 +29,7 @@ export const useIntegrationSteps = (sections: IIntegrationSection[]) => {
     };
 
     return {
+        isSequential: order === 'sequential',
         stepCount: stepIds.length,
         openStepId,
         stepNumber: (stepId: string) => indexOf(stepId) + 1,

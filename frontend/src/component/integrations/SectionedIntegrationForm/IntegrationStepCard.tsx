@@ -63,7 +63,10 @@ const StyledSummary = styled('span')(({ theme }) => ({
 
 const StyledAccordionDetails = styled(AccordionDetails)(({ theme }) => ({
     borderTop: `1px solid ${theme.palette.divider}`,
-    padding: theme.spacing(3, 3.5, 3, 6.5),
+    padding: theme.spacing(3, 3.5, 3, 2),
+    '&[data-numbered]': {
+        paddingLeft: theme.spacing(6.5),
+    },
 }));
 
 interface IStepBadgeProps {
@@ -148,16 +151,20 @@ export const IntegrationStepCard = ({
                     },
                 }}
             >
-                <ScreenReaderOnly as='span'>
-                    {isCompleted ? `${position}, completed` : position}
-                </ScreenReaderOnly>
-                <span aria-hidden>
-                    <StepBadge
-                        stepNumber={stepNumber}
-                        isCompleted={isCompleted}
-                        isOpen={isOpen}
-                    />
-                </span>
+                {steps.isSequential ? (
+                    <>
+                        <ScreenReaderOnly as='span'>
+                            {isCompleted ? `${position}, completed` : position}
+                        </ScreenReaderOnly>
+                        <span aria-hidden>
+                            <StepBadge
+                                stepNumber={stepNumber}
+                                isCompleted={isCompleted}
+                                isOpen={isOpen}
+                            />
+                        </span>
+                    </>
+                ) : null}
                 <StyledTitle>{title}</StyledTitle>
                 {closedSummary ? (
                     <StyledSummary>
@@ -167,7 +174,11 @@ export const IntegrationStepCard = ({
                     </StyledSummary>
                 ) : null}
             </StyledAccordionSummary>
-            <StyledAccordionDetails>{children}</StyledAccordionDetails>
+            <StyledAccordionDetails
+                data-numbered={steps.isSequential || undefined}
+            >
+                {children}
+            </StyledAccordionDetails>
         </StyledAccordion>
     );
 };

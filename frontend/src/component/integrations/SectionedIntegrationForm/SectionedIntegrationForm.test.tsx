@@ -1,13 +1,19 @@
-import { screen, waitFor } from '@testing-library/react';
+import { fireEvent, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
+import { http, HttpResponse } from 'msw';
 import { Route, Routes } from 'react-router';
 import { expect, test } from 'vitest';
 import { render } from 'utils/testRenderer';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
-import type { AddonTypeSchema } from 'openapi';
-import { CREATE_ADDON } from 'component/providers/AccessProvider/permissions';
+import type { AddonSchema, AddonTypeSchema } from 'openapi';
+import {
+    CREATE_ADDON,
+    DELETE_ADDON,
+    UPDATE_ADDON,
+} from 'component/providers/AccessProvider/permissions';
 import { DEFAULT_DATA } from '../CreateIntegration/CreateIntegration.tsx';
 import { CreateSectionedIntegration } from './CreateSectionedIntegration.tsx';
+import { EditSectionedIntegration } from './EditSectionedIntegration.tsx';
 
 const server = testServerSetup();
 
@@ -33,9 +39,20 @@ const chatProvider = (): AddonTypeSchema => ({
             required: false,
             sensitive: false,
         },
+        {
+            name: 'token',
+            displayName: 'Token',
+            type: 'text',
+            required: false,
+            sensitive: true,
+        },
     ],
     sections: [
-        { id: 'channels', title: 'Channels', fields: ['channel', 'topic'] },
+        {
+            id: 'channels',
+            title: 'Channels',
+            fields: ['channel', 'topic', 'token'],
+        },
         { id: 'events', title: 'Events', fields: ['events', 'projects'] },
     ],
 });
@@ -46,6 +63,13 @@ const setupApi = () => {
         projects: [{ id: 'checkout', name: 'Checkout' }],
     });
     testServerRoute(server, '/api/admin/environments', { environments: [] });
+    const deleted: string[] = [];
+    server.use(
+        http.delete('/api/admin/addons/:id', ({ params }) => {
+            deleted.push(String(params.id));
+            return HttpResponse.json({});
+        }),
+    );
     return {
         created: testServerRoute(
             server,
@@ -59,6 +83,8 @@ const setupApi = () => {
             { id: 1 },
             'post',
         ),
+        updated: testServerRoute(server, '/api/admin/addons/1', {}, 'put'),
+        deleted,
     };
 };
 
@@ -80,6 +106,38 @@ const renderNewIntegration = (
             />
         </Routes>,
         { route, permissions: [{ permission: CREATE_ADDON }] },
+    );
+
+const savedIntegration = (
+    values: Pick<AddonSchema, 'id'> & Partial<AddonSchema>,
+): AddonSchema => ({ ...DEFAULT_DATA, provider: 'chat', ...values });
+
+const renderSavedIntegration = (
+    provider: AddonTypeSchema,
+    addon: AddonSchema,
+) =>
+    render(
+        <Routes>
+            <Route path='/integrations' element={<h1>Integrations list</h1>} />
+            <Route
+                path='*'
+                element={
+                    <EditSectionedIntegration
+                        provider={provider}
+                        addon={addon}
+                        onSaved={() => {}}
+                        onDeleted={() => {}}
+                    />
+                }
+            />
+        </Routes>,
+        {
+            route: `/integrations/edit/${addon.id}`,
+            permissions: [
+                { permission: UPDATE_ADDON },
+                { permission: DELETE_ADDON },
+            ],
+        },
     );
 
 const findField = (name: RegExp) => screen.findByRole('textbox', { name });
@@ -113,6 +171,12 @@ const reachReview = async () => {
     await pick(/Events/, 'feature-created');
     await continueStep();
     await findField(/^Description/);
+};
+
+const editStep = async (title: string) => {
+    await userEvent.click(
+        await screen.findByRole('button', { name: `Edit ${title}` }),
+    );
 };
 
 test('should take the user to the missing required field instead of continuing', async () => {
@@ -321,4 +385,69 @@ test('should show a summary only on finished steps that are closed', async () =>
 
     expect(stepHeader('Channels')).toHaveAccessibleName(/Channels$/);
     expect(stepHeader('Events')).toHaveAccessibleName(/Events$/);
+});
+
+test('should save the changed values of a saved integration, keeping an untouched secret', async () => {
+    const { updated } = setupApi();
+    renderSavedIntegration(
+        chatProvider(),
+        savedIntegration({
+            id: 1,
+            parameters: { channel: 'general', token: '*****' },
+            events: ['feature-created'],
+        }),
+    );
+    await editStep('Channels');
+    await userEvent.clear(await findField(/^Channel/));
+    await userEvent.type(await findField(/^Channel/), 'releases');
+
+    await userEvent.click(
+        screen.getByRole('button', { name: 'Update integration' }),
+    );
+
+    expect(
+        await screen.findByRole('heading', { name: 'Integrations list' }),
+    ).toBeVisible();
+    expect(updated.requests).toMatchObject([
+        {
+            id: 1,
+            parameters: { channel: 'releases', token: '*****' },
+            events: ['feature-created'],
+        },
+    ]);
+});
+
+test('should stay in the step without saving when Enter is pressed in a field of a saved integration', async () => {
+    setupApi();
+    renderSavedIntegration(
+        chatProvider(),
+        savedIntegration({ id: 1, parameters: { channel: 'general' } }),
+    );
+    await editStep('Channels');
+
+    const isSubmitAllowed = fireEvent.keyDown(await findField(/^Channel/), {
+        key: 'Enter',
+    });
+
+    expect(isSubmitAllowed).toBe(false);
+    expect(
+        screen.getByRole('button', { name: /^Channels/, expanded: true }),
+    ).toBeInTheDocument();
+});
+
+test('should delete a saved integration after the user confirms', async () => {
+    const { deleted } = setupApi();
+    renderSavedIntegration(chatProvider(), savedIntegration({ id: 1 }));
+    await userEvent.click(
+        await screen.findByRole('button', { name: 'Delete integration' }),
+    );
+
+    await userEvent.click(
+        await screen.findByRole('button', { name: "Yes, I'm sure" }),
+    );
+
+    expect(
+        await screen.findByRole('heading', { name: 'Integrations list' }),
+    ).toBeVisible();
+    expect(deleted).toEqual(['1']);
 });

@@ -39,7 +39,7 @@ export const useProjectNavItems = (projectId: string) => {
         { page: 'logs', label: 'Event log', to: `${base}/logs` },
         {
             page: 'settings',
-            label: 'Configure project',
+            label: 'Settings',
             to: isOss() ? `${base}/settings/api-access` : `${base}/settings`,
         },
     ];

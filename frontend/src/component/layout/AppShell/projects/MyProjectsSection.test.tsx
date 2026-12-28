@@ -183,7 +183,7 @@ test('collapses an expanded project when clicked again', async () => {
     ).not.toBeInTheDocument();
 });
 
-test('reveals Applications, Event log and Configure project under More', async () => {
+test('reveals Applications, Event log and Settings under More', async () => {
     await renderSection('/projects/alpha');
     const group = projectGroup('Alpha');
 
@@ -197,9 +197,10 @@ test('reveals Applications, Event log and Configure project under More', async (
         'href',
         '/projects/alpha/logs',
     );
-    expect(
-        group.getByRole('link', { name: 'Configure project' }),
-    ).toHaveAttribute('href', '/projects/alpha/settings');
+    expect(group.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+        'href',
+        '/projects/alpha/settings',
+    );
 });
 
 test('opens the current project down to the current page, under More', async () => {
@@ -214,9 +215,10 @@ test('opens the current project down to the current page, under More', async () 
         'aria-expanded',
         'true',
     );
-    expect(
-        group.getByRole('link', { name: 'Configure project' }),
-    ).toHaveAttribute('aria-current', 'page');
+    expect(group.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+        'aria-current',
+        'page',
+    );
     expect(group.getByRole('link', { name: 'Flags' })).not.toHaveAttribute(
         'aria-current',
     );
@@ -327,7 +329,7 @@ test('counts change requests I can act on in the project', async () => {
     ).toBeInTheDocument();
 });
 
-test('on oss, hides Change requests and links Configure project to API access', async () => {
+test('on oss, hides Change requests and links Settings to API access', async () => {
     setupApi({ edition: 'oss' });
 
     await renderSection('/projects/alpha');
@@ -337,9 +339,10 @@ test('on oss, hides Change requests and links Configure project to API access', 
     expect(
         group.queryByRole('link', { name: 'Change requests' }),
     ).not.toBeInTheDocument();
-    expect(
-        group.getByRole('link', { name: 'Configure project' }),
-    ).toHaveAttribute('href', '/projects/alpha/settings/api-access');
+    expect(group.getByRole('link', { name: 'Settings' })).toHaveAttribute(
+        'href',
+        '/projects/alpha/settings/api-access',
+    );
 });
 
 test('highlights just the project, not Flags, on a project page that is not in the sidebar', async () => {

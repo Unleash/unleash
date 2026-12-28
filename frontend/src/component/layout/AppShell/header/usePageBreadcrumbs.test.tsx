@@ -138,7 +138,7 @@ test('shows Home, the Projects list and the project before its sidebar item as b
         home,
         projectsList,
         defaultProject,
-        { label: 'Configure project', to: '/projects/default/settings' },
+        { label: 'Settings', to: '/projects/default/settings' },
     ]);
 });
 

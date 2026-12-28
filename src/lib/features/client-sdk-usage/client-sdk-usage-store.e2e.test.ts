@@ -7,6 +7,7 @@ import getLogger from '../../../test/fixtures/no-logger.js';
 import {
     type ClientSdkUsage,
     ClientSdkUsageStore,
+    scopeKeyOf,
 } from './client-sdk-usage-store.js';
 
 let db: ITestDb;
@@ -110,4 +111,39 @@ test('deleteNotSeenSince removes only older rows', async () => {
     expect((await store.getAll()).map((entry) => entry.appName)).toEqual([
         'recent',
     ]);
+});
+
+test('getAppNamesByScope returns the distinct app names stored for each scope', async () => {
+    await store.upsert([
+        usage({ appName: 'checkout' }),
+        usage({ appName: 'checkout', sdkVersion: '6.2.0' }),
+        usage({ appName: 'payments', tokenProjects: ['b', 'a'] }),
+        usage({ appName: 'other-projects', tokenProjects: ['a'] }),
+        usage({ appName: 'other-environment', environment: 'development' }),
+    ]);
+
+    const development = {
+        environment: 'development',
+        tokenProjects: ['a', 'b'],
+    };
+    const production = { environment: 'production', tokenProjects: ['b', 'a'] };
+    const staging = { environment: 'staging', tokenProjects: ['a', 'b'] };
+    const appNames = await store.getAppNamesByScope([
+        development,
+        production,
+        staging,
+    ]);
+
+    expect(appNames.get(scopeKeyOf(development))).toEqual([
+        'other-environment',
+    ]);
+    expect(appNames.get(scopeKeyOf(production))?.sort()).toEqual([
+        'checkout',
+        'payments',
+    ]);
+    expect(appNames.get(scopeKeyOf(staging))).toEqual([]);
+});
+
+test('getAppNamesByScope with no scopes returns nothing', async () => {
+    expect(await store.getAppNamesByScope([])).toEqual(new Map());
 });

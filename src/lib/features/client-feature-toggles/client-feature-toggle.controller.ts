@@ -19,6 +19,7 @@ import ApiUser from '../../types/api-user.js';
 import { ALL, isAllProjects } from '../../types/models/api-token.js';
 import type { FeatureConfigurationClient } from '../feature-toggle/types/feature-toggle-strategies-store-type.js';
 import type { ClientSpecService } from '../../services/client-spec-service.js';
+import type { ClientSdkUsageService } from '../client-sdk-usage/client-sdk-usage-service.js';
 import type { OpenApiService } from '../../services/openapi-service.js';
 import { NONE } from '../../types/permissions.js';
 import { createResponseSchema } from '../../openapi/util/create-response-schema.js';
@@ -73,6 +74,8 @@ export default class FeatureController extends Controller {
 
     private clientSpecService: ClientSpecService;
 
+    private clientSdkUsageService: ClientSdkUsageService;
+
     private openApiService: OpenApiService;
 
     private configurationRevisionService: ConfigurationRevisionService;
@@ -97,6 +100,7 @@ export default class FeatureController extends Controller {
         {
             clientFeatureToggleService,
             clientSpecService,
+            clientSdkUsageService,
             openApiService,
             configurationRevisionService,
             featureToggleService,
@@ -104,6 +108,7 @@ export default class FeatureController extends Controller {
             IUnleashServices,
             | 'clientFeatureToggleService'
             | 'clientSpecService'
+            | 'clientSdkUsageService'
             | 'openApiService'
             | 'configurationRevisionService'
             | 'featureToggleService'
@@ -114,6 +119,7 @@ export default class FeatureController extends Controller {
         const { clientFeatureCaching } = config;
         this.clientFeatureToggleService = clientFeatureToggleService;
         this.clientSpecService = clientSpecService;
+        this.clientSdkUsageService = clientSdkUsageService;
         this.openApiService = openApiService;
         this.configurationRevisionService = configurationRevisionService;
         this.featureToggleService = featureToggleService;
@@ -320,6 +326,10 @@ export default class FeatureController extends Controller {
         req: IAuthRequest,
         res: Response<ClientFeaturesSchema>,
     ): Promise<void> {
+        // Before the ETag check, so polls answered with 304 are recorded too.
+        if (this.flagResolver.isEnabled('recordClientSdkUsage')) {
+            this.clientSdkUsageService.record(req);
+        }
         const query = await this.resolveQuery(req);
 
         const userVersion = req.headers['if-none-match'];

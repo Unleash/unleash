@@ -69,6 +69,7 @@ import {
 } from '../features/release-plans/release-plan-milestone-strategy-store.js';
 import type { IFeatureLinkStore } from '../features/feature-links/feature-link-store-type.js';
 import type { IUnknownFlagsStore } from '../features/metrics/unknown-flags/unknown-flags-store.js';
+import type { IClientSdkUsageStore } from '../features/client-sdk-usage/client-sdk-usage-store.js';
 import type { IFeatureLinksReadModel } from '../features/feature-links/feature-links-read-model-type.js';
 import type { UserUpdatesReadModel } from '../features/users/user-updates-read-model.js';
 import type { IEdgeTokenStore } from './stores/edge-store.js';
@@ -141,6 +142,7 @@ export interface IUnleashStores {
     releasePlanMilestoneStrategyStore: IReleasePlanMilestoneStrategyStore;
     featureLinkStore: IFeatureLinkStore;
     unknownFlagsStore: IUnknownFlagsStore;
+    clientSdkUsageStore: IClientSdkUsageStore;
     featureLinkReadModel: IFeatureLinksReadModel;
     edgeTokenStore: IEdgeTokenStore;
 }
@@ -210,6 +212,7 @@ export {
     ReleasePlanMilestoneStrategyStore,
     type IFeatureLinkStore,
     type IUnknownFlagsStore,
+    type IClientSdkUsageStore,
     type IFeatureLinksReadModel,
     type IEdgeTokenStore,
 };

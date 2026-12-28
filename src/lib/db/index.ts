@@ -67,6 +67,7 @@ import { UniqueConnectionStore } from '../features/unique-connection/unique-conn
 import { UniqueConnectionReadModel } from '../features/unique-connection/unique-connection-read-model.js';
 import { FeatureLinkStore } from '../features/feature-links/feature-link-store.js';
 import { UnknownFlagsStore } from '../features/metrics/unknown-flags/unknown-flags-store.js';
+import { ClientSdkUsageStore } from '../features/client-sdk-usage/client-sdk-usage-store.js';
 import { FeatureLinksReadModel } from '../features/feature-links/feature-links-read-model.js';
 import { UserUpdatesReadModel } from '../features/users/user-updates-read-model.js';
 import { EdgeTokenStore } from '../features/edgetokens/edge-token-store.js';
@@ -207,6 +208,7 @@ export const createStores = (
             new ReleasePlanMilestoneStrategyStore(db, config),
         featureLinkStore: new FeatureLinkStore(db, config),
         unknownFlagsStore: new UnknownFlagsStore(db, getLogger),
+        clientSdkUsageStore: new ClientSdkUsageStore(db),
         featureLinkReadModel: new FeatureLinksReadModel(db, eventBus),
         edgeTokenStore: new EdgeTokenStore(db, eventBus, config),
     };

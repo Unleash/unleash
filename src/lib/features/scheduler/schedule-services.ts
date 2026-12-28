@@ -37,6 +37,7 @@ export const scheduleServices = (
         integrationEventsService,
         uniqueConnectionService,
         unknownFlagsService,
+        clientSdkUsageService,
         edgeService,
         apiTokenV2Service,
         transactionalApiTokenV2Service,
@@ -227,6 +228,18 @@ export const scheduleServices = (
         unknownFlagsService.clear.bind(unknownFlagsService, 24),
         hoursToMilliseconds(6),
         'clearUnknownFlags',
+    );
+
+    schedulerService.schedule(
+        clientSdkUsageService.flush.bind(clientSdkUsageService),
+        minutesToMilliseconds(10),
+        'flushClientSdkUsage',
+    );
+
+    schedulerService.schedule(
+        clientSdkUsageService.removeOld.bind(clientSdkUsageService),
+        hoursToMilliseconds(24),
+        'removeOldClientSdkUsage',
     );
     schedulerService.schedule(
         edgeService.deleteExpiredNonces.bind(edgeService),

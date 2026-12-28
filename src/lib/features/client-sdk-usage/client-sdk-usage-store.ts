@@ -27,10 +27,32 @@ export type ClientSdkUsage = {
     lastSeen: Date;
 };
 
+export type ClientSdkUsageScope = Pick<
+    ClientSdkUsage,
+    'environment' | 'tokenProjects'
+>;
+
+const hashTokenProjects = (sortedTokenProjects: string[]): string =>
+    createHash('sha256')
+        .update(JSON.stringify(sortedTokenProjects))
+        .digest('hex');
+
+const columnsKeyOf = (environment: string, tokenProjectsHash: string) =>
+    JSON.stringify([environment, tokenProjectsHash]);
+
+export const scopeKeyOf = ({
+    environment,
+    tokenProjects,
+}: ClientSdkUsageScope): string =>
+    columnsKeyOf(environment, hashTokenProjects([...tokenProjects].sort()));
+
 export interface IClientSdkUsageStore {
     upsert(usage: ClientSdkUsage[]): Promise<void>;
     deleteNotSeenSince(date: Date): Promise<void>;
     getAll(): Promise<ClientSdkUsage[]>;
+    getAppNamesByScope(
+        scopes: ClientSdkUsageScope[],
+    ): Promise<Map<string, string[]>>;
 }
 
 export class ClientSdkUsageStore implements IClientSdkUsageStore {
@@ -46,9 +68,7 @@ export class ClientSdkUsageStore implements IClientSdkUsageStore {
             return {
                 environment: entry.environment,
                 token_projects: tokenProjects,
-                token_projects_hash: createHash('sha256')
-                    .update(JSON.stringify(tokenProjects))
-                    .digest('hex'),
+                token_projects_hash: hashTokenProjects(tokenProjects),
                 app_name: entry.appName,
                 sdk_name: entry.sdkName,
                 sdk_version: entry.sdkVersion,
@@ -103,5 +123,29 @@ export class ClientSdkUsageStore implements IClientSdkUsageStore {
             edgeSpecVersion: row.edge_spec_version,
             lastSeen: row.last_seen,
         }));
+    }
+
+    async getAppNamesByScope(
+        scopes: ClientSdkUsageScope[],
+    ): Promise<Map<string, string[]>> {
+        const appNamesByScope = new Map<string, string[]>(
+            scopes.map((scope) => [scopeKeyOf(scope), []]),
+        );
+        if (scopes.length === 0) return appNamesByScope;
+        const rows = await this.db(TABLE)
+            .distinct('environment', 'token_projects_hash', 'app_name')
+            .whereIn(
+                ['environment', 'token_projects_hash'],
+                scopes.map(({ environment, tokenProjects }) => [
+                    environment,
+                    hashTokenProjects([...tokenProjects].sort()),
+                ]),
+            );
+        for (const row of rows) {
+            appNamesByScope
+                .get(columnsKeyOf(row.environment, row.token_projects_hash))
+                ?.push(row.app_name);
+        }
+        return appNamesByScope;
     }
 }

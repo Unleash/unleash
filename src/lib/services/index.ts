@@ -208,6 +208,7 @@ import type {
 } from '../features/export-import-toggles/export-import-service.js';
 import type { IPrivateProjectChecker } from '../features/private-project/privateProjectCheckerType.js';
 import { UnknownFlagsService } from '../features/metrics/unknown-flags/unknown-flags-service.js';
+import { ClientSdkUsageService } from '../features/client-sdk-usage/client-sdk-usage-service.js';
 import type FeatureLinkService from '../features/feature-links/feature-link-service.js';
 import { createUserService } from '../features/users/createUserService.js';
 import { UiConfigService } from '../ui-config/ui-config-service.js';
@@ -481,6 +482,7 @@ export const createServices = (
     const userSplashService = new UserSplashService(stores, config);
     const openApiService = new OpenApiService(config);
     const clientSpecService = new ClientSpecService(config);
+    const clientSdkUsageService = new ClientSdkUsageService(stores, config);
     const playgroundService = db
         ? createPlaygroundService(db, config)
         : createFakePlaygroundService(config).playgroundService;
@@ -654,6 +656,7 @@ export const createServices = (
         transactionalApplicationService,
         openApiService,
         clientSpecService,
+        clientSdkUsageService,
         playgroundService,
         groupService,
         frontendApiService,
@@ -811,6 +814,7 @@ export interface IUnleashServices {
     transactionalApplicationService: WithTransactional<ApplicationService>;
     openApiService: OpenApiService;
     clientSpecService: ClientSpecService;
+    clientSdkUsageService: ClientSdkUsageService;
     patService: PatService;
     lastSeenService: LastSeenService;
     instanceStatsService: InstanceStatsService;

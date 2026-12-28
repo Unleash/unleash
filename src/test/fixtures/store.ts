@@ -65,6 +65,7 @@ import { UniqueConnectionReadModel } from '../../lib/features/unique-connection/
 import FakeFeatureLinkStore from '../../lib/features/feature-links/fake-feature-link-store.js';
 import { FakeFeatureLinksReadModel } from '../../lib/features/feature-links/fake-feature-links-read-model.js';
 import { FakeUnknownFlagsStore } from '../../lib/features/metrics/unknown-flags/fake-unknown-flags-store.js';
+import { FakeClientSdkUsageStore } from '../../lib/features/client-sdk-usage/fake-client-sdk-usage-store.js';
 import { FakeReleasePlanMilestoneStrategyStore } from './fake-release-plan-milestone-strategy-store.js';
 import type { UserUpdatesReadModel } from '../../lib/features/users/user-updates-read-model.js';
 import { FakeEdgeTokenStore } from '../../lib/features/edgetokens/fake-edge-token-store.js';
@@ -157,6 +158,7 @@ const createStores: () => IUnleashStores = () => {
             new FakeReleasePlanMilestoneStrategyStore(),
         featureLinkStore: new FakeFeatureLinkStore(),
         unknownFlagsStore,
+        clientSdkUsageStore: new FakeClientSdkUsageStore(),
         featureLinkReadModel: new FakeFeatureLinksReadModel(),
         edgeTokenStore: new FakeEdgeTokenStore(),
     };

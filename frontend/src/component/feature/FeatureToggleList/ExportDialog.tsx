@@ -67,7 +67,13 @@ export const ExportDialog = ({
         ref.current?.removeChild(link);
     };
 
+    const emptyGlobalSelection = !project && data.length === 0;
+
     const exportFlags = async () => {
+        if (emptyGlobalSelection) {
+            return;
+        }
+
         const res = await createExport({
             features: data.map((feature) => feature.name),
             environment: selected,
@@ -88,6 +94,7 @@ export const ExportDialog = ({
             tracking={tracking}
             primaryButtonText='Export selection'
             secondaryButtonText='Cancel'
+            disabledPrimaryButton={emptyGlobalSelection}
         >
             <Box ref={ref}>
                 {hasReleaseTemplates && (

@@ -70,7 +70,6 @@ export type IFlagKey =
     | 'searchDocsWidget'
     | 'semverBuildMetadata'
     | 'auditEventUserAgent'
-    | 'helpMenuRelocationHint'
     | 'githubIntegration'
     | 'integrationParamKvpEditor'
     | 'perFlagLifetime'
@@ -333,10 +332,6 @@ const flags: IFlags = {
     ),
     auditEventUserAgent: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_AUDIT_EVENT_USER_AGENT,
-        false,
-    ),
-    helpMenuRelocationHint: parseEnvVarBoolean(
-        process.env.UNLEASH_EXPERIMENTAL_HELP_MENU_RELOCATION_HINT,
         false,
     ),
     githubIntegration: parseEnvVarBoolean(

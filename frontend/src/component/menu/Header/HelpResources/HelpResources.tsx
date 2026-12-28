@@ -1,6 +1,5 @@
 import { type ReactNode, useContext, useState } from 'react';
 import {
-    Badge,
     Box,
     Divider,
     IconButton,
@@ -24,12 +23,7 @@ import ExploreOutlinedIcon from '@mui/icons-material/ExploreOutlined';
 import AutoAwesomeIcon from '@mui/icons-material/AutoAwesome';
 import LearningLabIcon from 'assets/icons/menu/learning-lab.svg?react';
 import { MenuHint } from 'component/common/MenuHint/MenuHint';
-import { HelpMenuAnnouncement } from './HelpMenuAnnouncement.tsx';
 import { useHelpButtonHint } from './HelpButtonHintContext.tsx';
-import {
-    relocationHintCampaignOver,
-    useHelpMenuRelocationHint,
-} from './useHelpMenuRelocationHint.ts';
 import { FloatingOnboardingChecklistContext } from 'component/onboarding/floatingChecklist/FloatingOnboardingChecklistContext.tsx';
 import { useOnboardingChecklistVisibility } from 'component/onboarding/floatingChecklist/useOnboardingChecklistVisibility.ts';
 import { OnboardingProgressBadge } from 'component/onboarding/floatingChecklist/OnboardingProgressBadge.tsx';
@@ -43,28 +37,17 @@ import {
 import { useUiFlag } from 'hooks/useUiFlag';
 import { useVariant } from 'hooks/useVariant';
 import { useIntro } from 'component/onboarding/intro/IntroProvider.tsx';
-import { getLocalStorageItem, setLocalStorageItem } from 'utils/storage.ts';
 import {
     type Placement,
     placementToPopoverOrigins,
 } from 'utils/placementToPopoverOrigins.ts';
 import { SIDEBAR_MENU_MARGIN_THRESHOLD } from 'component/layout/AppShell/sidebar/SidebarItem.styles.ts';
 
-const RELOCATION_DOT_SEEN_KEY = 'help-menu-relocation:menu-opened:v1';
-
 const StyledIconButton = styled(IconButton)<{ open?: boolean }>(
     ({ theme, open }) => ({
         color: open ? theme.palette.primary.main : undefined,
     }),
 );
-
-const StyledBadge = styled(Badge)(({ theme }) => ({
-    '& .MuiBadge-badge': {
-        backgroundColor: theme.palette.primary.main,
-        right: theme.spacing(1.4),
-        top: theme.spacing(1.1),
-    },
-}));
 
 const StyledMenu = styled(Menu)(({ theme }) => ({
     '& .MuiPaper-root': {
@@ -238,31 +221,12 @@ export const HelpResources = (props: HelpResourcesProps) => {
         activeHint,
         showHint: showHelpButtonHint,
         dismissHint: dismissHelpButtonHint,
-        closeHint: closeHelpButtonHint,
-        isHintSeen,
-        markHintSeen,
     } = useHelpButtonHint();
     const hintOpen = activeHint !== null;
-    const hintHighlightsButton = hintOpen && activeHint !== 'menu-regroup';
-
-    useHelpMenuRelocationHint();
-    const relocationHintEnabled = useUiFlag('helpMenuRelocationHint');
-    const [relocationDotSeen, setRelocationDotSeen] = useState(() =>
-        Boolean(getLocalStorageItem<boolean>(RELOCATION_DOT_SEEN_KEY)),
-    );
-    const showRelocationDot =
-        relocationHintEnabled &&
-        !relocationDotSeen &&
-        !relocationHintCampaignOver();
 
     const handleOpen = (e: React.MouseEvent<HTMLElement>) => {
         setAnchorEl(e.currentTarget);
         if (hintOpen) dismissHelpButtonHint();
-        if (!relocationDotSeen) {
-            setLocalStorageItem(RELOCATION_DOT_SEEN_KEY, true);
-            setRelocationDotSeen(true);
-        }
-        if (!isHintSeen('menu-regroup')) markHintSeen('menu-regroup');
         trackOpenHelpMenu('succeeded');
     };
 
@@ -436,32 +400,19 @@ export const HelpResources = (props: HelpResourcesProps) => {
                 renderTrigger({ ref: setButtonEl, open, onClick: handleOpen })
             ) : (
                 <Tooltip title='Help & Resources' arrow>
-                    <StyledBadge
-                        color='primary'
-                        variant='dot'
-                        overlap='circular'
-                        invisible={!showRelocationDot}
+                    <StyledIconButton
+                        ref={setButtonEl}
+                        size='large'
+                        open={open || hintOpen}
+                        onClick={handleOpen}
+                        aria-haspopup='true'
+                        aria-expanded={open}
+                        aria-label='Help and resources'
                     >
-                        <StyledIconButton
-                            ref={setButtonEl}
-                            size='large'
-                            open={open || hintHighlightsButton}
-                            onClick={handleOpen}
-                            aria-haspopup='true'
-                            aria-expanded={open}
-                            aria-label='Help and resources'
-                        >
-                            <HelpOutlineOutlinedIcon />
-                        </StyledIconButton>
-                    </StyledBadge>
+                        <HelpOutlineOutlinedIcon />
+                    </StyledIconButton>
                 </Tooltip>
             )}
-            <HelpMenuAnnouncement
-                open={activeHint === 'menu-regroup'}
-                anchorEl={buttonEl}
-                onDismiss={dismissHelpButtonHint}
-                onClose={closeHelpButtonHint}
-            />
             <MenuHint
                 open={activeHint === 'get-started'}
                 anchorEl={buttonEl}

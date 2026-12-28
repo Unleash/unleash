@@ -97,7 +97,6 @@ export type UiFlags = {
     flightRecorderFrontend?: Variant;
     searchDocsWidget?: boolean;
     semverBuildMetadata?: boolean;
-    helpMenuRelocationHint?: boolean;
     githubIntegration?: boolean;
     integrationParamKvpEditor?: boolean;
     perFlagLifetime?: boolean;

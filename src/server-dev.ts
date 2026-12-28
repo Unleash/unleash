@@ -57,7 +57,6 @@ process.nextTick(async () => {
                         serviceNowIntegration: true,
                         recordSdkFlavorMetrics: true,
                         semverBuildMetadata: true,
-                        helpMenuRelocationHint: true,
                         githubIntegration: true,
                         integrationParamKvpEditor: true,
                         singlePageStrategyForm: true,

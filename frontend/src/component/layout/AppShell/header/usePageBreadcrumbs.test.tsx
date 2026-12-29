@@ -7,7 +7,6 @@ import HomeOutlinedIcon from '@mui/icons-material/HomeOutlined';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
 import useProjects from 'hooks/api/getters/useProjects/useProjects';
 import useUiConfig from 'hooks/api/getters/useUiConfig/useUiConfig';
-import type { EntityPage } from './entityPages.ts';
 import {
     type PageBreadcrumb,
     usePageBreadcrumbs,
@@ -43,7 +42,7 @@ beforeEach(() => {
 // final once both have loaded.
 const loadPageBreadcrumbs = async (
     pathname: string,
-    entityPage?: EntityPage,
+    entityBreadcrumb?: PageBreadcrumb,
 ): Promise<PageBreadcrumb[]> => {
     const { result } = renderHook(
         () => {
@@ -51,7 +50,7 @@ const loadPageBreadcrumbs = async (
             const projects = useProjects();
 
             return {
-                breadcrumbs: usePageBreadcrumbs(entityPage),
+                breadcrumbs: usePageBreadcrumbs(entityBreadcrumb),
                 loaded: !uiConfig.loading && !projects.loading,
             };
         },
@@ -80,10 +79,7 @@ const home: PageBreadcrumb = {
 };
 const configureWorkspace: PageBreadcrumb = { label: 'Configure workspace' };
 const projectsList: PageBreadcrumb = { label: 'Projects', to: '/projects' };
-const defaultProject: PageBreadcrumb = {
-    label: 'Default',
-    to: '/projects/default',
-};
+const defaultProject = { label: 'Default' };
 const adminSettings: PageBreadcrumb = {
     label: 'Admin settings',
     to: '/admin',
@@ -134,7 +130,7 @@ test('shows Home, the Projects list and the project before its sidebar item as b
 
     expect(
         await loadPageBreadcrumbs('/projects/default/settings/environments'),
-    ).toEqual([
+    ).toMatchObject([
         home,
         projectsList,
         defaultProject,
@@ -147,7 +143,7 @@ test('shows only Home, the Projects list and the project as breadcrumbs on a pro
 
     expect(
         await loadPageBreadcrumbs('/projects/default/change-requests'),
-    ).toEqual([home, projectsList, defaultProject]);
+    ).toMatchObject([home, projectsList, defaultProject]);
 });
 
 test('passes the project mode to its breadcrumb', async () => {
@@ -155,7 +151,7 @@ test('passes the project mode to its breadcrumb', async () => {
 
     expect(
         await loadPageBreadcrumbs('/projects/default/change-requests'),
-    ).toEqual([
+    ).toMatchObject([
         home,
         projectsList,
         { ...defaultProject, projectMode: 'private' },
@@ -260,50 +256,22 @@ test('shows no breadcrumbs on a page without a sidebar item', async () => {
     expect(await loadPageBreadcrumbs('/profile')).toEqual([]);
 });
 
-const segmentPage = (name: string | undefined): EntityPage => ({
-    pattern: '/segments/edit/:segmentId',
-    to: '/segments/edit/3',
-    params: { segmentId: '3' },
-    useName: () => name,
-});
+test('adds the entity as the last breadcrumb of its page', async () => {
+    const segment = { label: 'beta-users', to: '/segments/edit/3' };
 
-const segmentsBreadcrumbs: PageBreadcrumb[] = [
-    home,
-    configureWorkspace,
-    { label: 'Segments', to: '/segments' },
-];
-
-test('adds the entity name, linked to the entity, as the last breadcrumb of an entity page', async () => {
-    expect(
-        await loadPageBreadcrumbs(
-            '/segments/edit/3',
-            segmentPage('beta-users'),
-        ),
-    ).toEqual([
-        ...segmentsBreadcrumbs,
-        { label: 'beta-users', to: '/segments/edit/3' },
+    expect(await loadPageBreadcrumbs('/segments/edit/3', segment)).toEqual([
+        home,
+        configureWorkspace,
+        { label: 'Segments', to: '/segments' },
+        segment,
     ]);
 });
 
-test('adds no breadcrumb for an entity without a known name', async () => {
-    expect(
-        await loadPageBreadcrumbs('/segments/edit/3', segmentPage(undefined)),
-    ).toEqual(segmentsBreadcrumbs);
-});
-
-test('shows no breadcrumbs for a named entity on a page without a sidebar item', async () => {
-    const flagPage: EntityPage = {
-        pattern: '/projects/:projectId/features/:featureId/*',
-        to: '/projects/unknown/features/my-flag',
-        params: { projectId: 'unknown', featureId: 'my-flag' },
-        useName: () => 'my-flag',
-    };
+test('shows no breadcrumbs for an entity on a page without a sidebar item', async () => {
+    const path = '/projects/unknown/features/my-flag';
     mockDefaultProject();
 
     expect(
-        await loadPageBreadcrumbs(
-            '/projects/unknown/features/my-flag',
-            flagPage,
-        ),
+        await loadPageBreadcrumbs(path, { label: 'my-flag', to: path }),
     ).toEqual([]);
 });

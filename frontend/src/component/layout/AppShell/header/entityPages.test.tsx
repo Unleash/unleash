@@ -21,8 +21,12 @@ const addons = {
     ],
 };
 
-const renderEntityName = (pathname: string) =>
-    renderHook(() => useEntityName(findEntityPage(pathname)), { wrapper });
+const renderEntityName = (pathname: string) => {
+    const entityPage = findEntityPage(pathname);
+    if (!entityPage) throw new Error(`${pathname} is not an entity page`);
+
+    return renderHook(() => useEntityName(entityPage), { wrapper });
+};
 
 test.each([
     [
@@ -197,10 +201,4 @@ test.each([
     const { result } = renderEntityName('/admin/users/5/edit');
 
     await waitFor(() => expect(result.current).toBe(name));
-});
-
-test('names no entity outside an entity page', () => {
-    const { result } = renderEntityName('/segments');
-
-    expect(result.current).toBeUndefined();
 });

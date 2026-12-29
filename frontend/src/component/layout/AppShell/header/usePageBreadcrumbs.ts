@@ -17,15 +17,31 @@ import {
     isWithinPath,
 } from '../sidebar/createPageMatcher.ts';
 import { sidebarSectionLabels } from '../sidebar/sidebarSectionLabels.ts';
-import { type EntityPage, useEntityName } from './entityPages.ts';
 import { useVisibleAppNavigationLinks } from '../sidebar/useVisibleAppNavigationLinks.ts';
 
-export type PageBreadcrumb = {
+export type BreadcrumbMenuItem = {
+    label: string;
+    to: string;
+    isCurrent: boolean;
+};
+
+type ProjectMenuBreadcrumb = {
+    label: string;
+    menuItems: BreadcrumbMenuItem[];
+    projectMode?: ProjectSchemaMode;
+    to?: never;
+    icon?: never;
+};
+
+type SimpleBreadcrumb = {
     label: string;
     to?: string;
     icon?: ComponentType<SvgIconProps>;
-    projectMode?: ProjectSchemaMode;
+    menuItems?: never;
+    projectMode?: never;
 };
+
+export type PageBreadcrumb = ProjectMenuBreadcrumb | SimpleBreadcrumb;
 
 const homeBreadcrumb: PageBreadcrumb = {
     label: appNavigationLinks.home.label,
@@ -50,13 +66,18 @@ const useProjectBreadcrumbs = (
     if (!project) return undefined;
 
     const currentPage = getProjectPage(pathname, project.id);
-    const item = [...primary, ...more].find(({ page }) => page === currentPage);
+    const items = [...primary, ...more];
+    const item = items.find(({ page }) => page === currentPage);
 
     return [
         projectsBreadcrumb,
         {
             label: project.name,
-            to: `/projects/${project.id}`,
+            menuItems: items.map(({ page, label, to }) => ({
+                label,
+                to,
+                isCurrent: page === currentPage,
+            })),
             projectMode: project.mode,
         },
         ...(item ? [{ label: item.label, to: item.to }] : []),
@@ -128,13 +149,12 @@ const useMenuBreadcrumbs = (pathname: string): PageBreadcrumb[] => {
 };
 
 export const usePageBreadcrumbs = (
-    entityPage?: EntityPage,
+    entityBreadcrumb?: PageBreadcrumb,
 ): PageBreadcrumb[] => {
     const { pathname } = useLocation();
     const menuBreadcrumbs = useMenuBreadcrumbs(pathname);
-    const entityName = useEntityName(entityPage);
 
-    return entityPage && entityName && menuBreadcrumbs.length > 0
-        ? [...menuBreadcrumbs, { label: entityName, to: entityPage.to }]
+    return entityBreadcrumb && menuBreadcrumbs.length > 0
+        ? [...menuBreadcrumbs, entityBreadcrumb]
         : menuBreadcrumbs;
 };

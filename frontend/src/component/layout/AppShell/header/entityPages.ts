@@ -158,10 +158,7 @@ export const findEntityPage = (pathname: string): EntityPage | undefined =>
                 : [];
         })[0];
 
-const useNoName: UseEntityName = () => undefined;
-
-export const useEntityName = (entityPage?: EntityPage): string | undefined => {
-    const useName = entityPage?.useName ?? useNoName;
-
-    return useName(entityPage?.params ?? {});
-};
+export const useEntityName = ({
+    useName,
+    params,
+}: EntityPage): string | undefined => useName(params);

@@ -91,6 +91,7 @@ export * from './feature-lifecycle-count-schema.js';
 export * from './feature-lifecycle-schema.js';
 export * from './feature-links-schema.js';
 export * from './feature-metrics-schema.js';
+export * from './feature-details-schema.js';
 export * from './feature-schema.js';
 export * from './feature-search-environment-schema.js';
 export * from './feature-search-response-schema.js';

@@ -1,4 +1,4 @@
-import type { Response } from 'express';
+import type { RequestHandler, Response } from 'express';
 import Controller from '../../routes/controller.js';
 import type {
     IExportService,
@@ -25,6 +25,19 @@ import type { IAuthRequest } from '../../routes/unleash-types.js';
 import { extractUserId } from '../../util/index.js';
 import { BadDataError } from '../../error/index.js';
 import ApiUser from '../../types/api-user.js';
+
+// This is to still accept collaborators but to remove them before we validate the payload with OpenAPI because if you send collaborators the api validation would fail with a 400 which would make this a breaking change.
+const ignoreImportedCollaborators: RequestHandler = (req, _res, next) => {
+    const features = req.body?.data?.features;
+    if (Array.isArray(features)) {
+        for (const feature of features) {
+            if (feature && typeof feature === 'object') {
+                delete feature.collaborators;
+            }
+        }
+    }
+    next();
+};
 
 class ExportImportController extends Controller {
     private exportService: IExportService;
@@ -75,6 +88,7 @@ class ExportImportController extends Controller {
             permission: NONE,
             handler: this.validateImport,
             middleware: [
+                ignoreImportedCollaborators,
                 openApiService.validPath({
                     tags: ['Import/Export'],
                     release: { stable: '4.21.0' },
@@ -97,6 +111,7 @@ class ExportImportController extends Controller {
             permission: NONE,
             handler: this.importData,
             middleware: [
+                ignoreImportedCollaborators,
                 openApiService.validPath({
                     tags: ['Import/Export'],
                     release: { stable: '4.21.0' },

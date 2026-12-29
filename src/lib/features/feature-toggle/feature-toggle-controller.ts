@@ -28,6 +28,8 @@ import {
     emptyResponse,
     featureEnvironmentSchema,
     type FeatureEnvironmentSchema,
+    featureDetailsSchema,
+    type FeatureDetailsSchema,
     featureSchema,
     type FeatureSchema,
     featureStrategySchema,
@@ -502,7 +504,7 @@ export default class ProjectFeaturesController extends Controller {
                     description:
                         'This endpoint returns the information about the requested feature if the feature belongs to the specified project.',
                     responses: {
-                        200: createResponseSchema('featureSchema'),
+                        200: createResponseSchema('featureDetailsSchema'),
                         403: {
                             description:
                                 'You either do not have the required permissions or used an invalid URL.',
@@ -789,7 +791,7 @@ export default class ProjectFeaturesController extends Controller {
 
     async getFeature(
         req: IAuthRequest<FeatureParams, any, any, any>,
-        res: Response<FeatureSchema>,
+        res: Response<FeatureDetailsSchema>,
     ): Promise<void> {
         const { featureName, projectId } = req.params;
         const { variantEnvironments } = req.query;
@@ -809,7 +811,7 @@ export default class ProjectFeaturesController extends Controller {
         this.openApiService.respondWithValidation(
             200,
             res,
-            featureSchema.$id,
+            featureDetailsSchema.$id,
             serializeDates(responseData),
         );
     }

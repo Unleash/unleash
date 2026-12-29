@@ -74,7 +74,9 @@ test('Project with no stale toggles should have 100% health rating', async () =>
         },
     ]);
 
-    expect(await getHealthReport(projectId)).toMatchObject({ health: 100 });
+    const report = await getHealthReport(projectId);
+    expect(report.health).toBe(100);
+    expect(report.features).toHaveLength(2);
 });
 
 test('Health rating endpoint yields stale, potentially stale and active count on top of health', async () => {

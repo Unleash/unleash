@@ -4,7 +4,6 @@
  * See `gen:api` script in package.json
  */
 import type { FeatureEnvironmentSchema } from './featureEnvironmentSchema.ts';
-import type { FeatureSchemaCollaborators } from './featureSchemaCollaborators.ts';
 import type { FeatureSchemaCreatedBy } from './featureSchemaCreatedBy.ts';
 import type { FeatureSchemaDependenciesItem } from './featureSchemaDependenciesItem.ts';
 import type { FeatureSchemaLifecycle } from './featureSchemaLifecycle.ts';
@@ -25,8 +24,6 @@ export interface FeatureSchema {
     archivedAt?: string | null;
     /** The list of child feature names. This is an experimental field and may change. */
     children?: string[];
-    /** Information related to users who have made changes to this feature flage. */
-    collaborators?: FeatureSchemaCollaborators;
     /**
      * The date the feature was created
      * @nullable

@@ -1,5 +1,7 @@
 import { type ChangeEventHandler, useState } from 'react';
 import omit from 'lodash.omit';
+import type { AddonParameterSchema } from 'openapi';
+import { findSecretsToEnterAgain } from '../IntegrationFields/secretsToEnterAgain.ts';
 import type {
     IIntegrationSection,
     IntegrationField,
@@ -17,6 +19,15 @@ interface IIntegrationFormErrors {
 
 const NO_ERRORS: IIntegrationFormErrors = { parameters: {} };
 
+const parameterDefinitions = (
+    sections: IIntegrationSection[],
+): AddonParameterSchema[] =>
+    sections.flatMap(({ fields }) =>
+        fields.flatMap((field) =>
+            field.kind === 'parameter' ? [field.definition] : [],
+        ),
+    );
+
 const eventsError = (
     offered: string[],
     selected: string[],
@@ -25,10 +36,17 @@ const eventsError = (
         ? 'You must listen to at least one event.'
         : unsupportedEventsError(findUnsupportedEvents(offered, selected));
 
-const validateFields = (
-    fields: IntegrationField[],
-    values: IntegrationFormValues,
-): IIntegrationFormErrors => {
+interface IValidateFieldsOptions {
+    fields: IntegrationField[];
+    values: IntegrationFormValues;
+    secretsToEnterAgain: AddonParameterSchema[];
+}
+
+const validateFields = ({
+    fields,
+    values,
+    secretsToEnterAgain,
+}: IValidateFieldsOptions): IIntegrationFormErrors => {
     const errors: IIntegrationFormErrors = { parameters: {} };
 
     for (const field of fields) {
@@ -42,6 +60,13 @@ const validateFields = (
         ) {
             errors.parameters[field.definition.name] =
                 `${field.definition.displayName} is required.`;
+        }
+        if (
+            field.kind === 'parameter' &&
+            secretsToEnterAgain.includes(field.definition)
+        ) {
+            errors.parameters[field.definition.name] =
+                'The saved value must be re-entered when the URL changes.';
         }
     }
 
@@ -94,8 +119,17 @@ export const useIntegrationForm = (initialValues: IntegrationFormValues) => {
     const validate = (
         sections: IIntegrationSection[],
     ): IIntegrationSection | undefined => {
+        const secretsToEnterAgain = findSecretsToEnterAgain(
+            parameterDefinitions(sections),
+            initialValues.parameters,
+            values.parameters,
+        );
         for (const section of sections) {
-            const sectionErrors = validateFields(section.fields, values);
+            const sectionErrors = validateFields({
+                fields: section.fields,
+                values,
+                secretsToEnterAgain,
+            });
             if (hasErrors(sectionErrors)) {
                 setErrors(sectionErrors);
                 return section;

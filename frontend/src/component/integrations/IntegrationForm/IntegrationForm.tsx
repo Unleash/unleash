@@ -59,7 +59,7 @@ import { IntegrationDelete } from './IntegrationDelete/IntegrationDelete.tsx';
 import { IntegrationStateSwitch } from './IntegrationStateSwitch/IntegrationStateSwitch.tsx';
 import { IntegrationHowToSection } from '../IntegrationHowToSection/IntegrationHowToSection.tsx';
 import { IntegrationEventsModal } from '../IntegrationEvents/IntegrationEventsModal.tsx';
-import { findSecretsToEnterAgain } from './secretsToEnterAgain.ts';
+import { findSecretsToEnterAgain } from '../IntegrationFields/secretsToEnterAgain.ts';
 import { formatProviderName } from '../formatProviderName.ts';
 import AccessContext from 'contexts/AccessContext';
 import { FormGroup } from 'component/common/FormGroup/FormGroup.tsx';

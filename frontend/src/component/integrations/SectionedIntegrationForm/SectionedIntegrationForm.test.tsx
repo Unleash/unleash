@@ -40,6 +40,13 @@ const chatProvider = (): AddonTypeSchema => ({
             sensitive: false,
         },
         {
+            name: 'url',
+            displayName: 'Server URL',
+            type: 'url',
+            required: false,
+            sensitive: true,
+        },
+        {
             name: 'token',
             displayName: 'Token',
             type: 'text',
@@ -51,7 +58,7 @@ const chatProvider = (): AddonTypeSchema => ({
         {
             id: 'channels',
             title: 'Channels',
-            fields: ['channel', 'topic', 'token'],
+            fields: ['channel', 'topic', 'url', 'token'],
         },
         { id: 'events', title: 'Events', fields: ['events', 'projects'] },
     ],
@@ -415,6 +422,33 @@ test('should save the changed values of a saved integration, keeping an untouche
             events: ['feature-created'],
         },
     ]);
+});
+
+test('should ask for a saved secret again instead of saving when the URL changes', async () => {
+    const { updated } = setupApi();
+    renderSavedIntegration(
+        chatProvider(),
+        savedIntegration({
+            id: 1,
+            parameters: { channel: 'general', url: '*****', token: '*****' },
+            events: ['feature-created'],
+        }),
+    );
+    await editStep('Channels');
+    await userEvent.clear(await findField(/^Server URL/));
+    await userEvent.type(
+        await findField(/^Server URL/),
+        'https://chat.example.com',
+    );
+
+    await userEvent.click(
+        screen.getByRole('button', { name: 'Update integration' }),
+    );
+
+    const token = await findField(/^Token/);
+    expect(token).toHaveAccessibleDescription(/must be re-entered/);
+    await waitFor(() => expect(token).toHaveFocus());
+    expect(updated.requests).toHaveLength(0);
 });
 
 test('should save a saved integration once an event the provider does not offer is removed', async () => {

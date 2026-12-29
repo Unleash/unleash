@@ -819,8 +819,8 @@ importers:
         specifier: 4.4.0
         version: 4.4.0(@types/react@19.2.18)(prop-types@15.8.1)(react@19.2.8)
       react-chartjs-2:
-        specifier: 5.3.1
-        version: 5.3.1(chart.js@4.5.1)(react@19.2.8)
+        specifier: 6.0.2
+        version: 6.0.2(chart.js@4.5.1)(react@19.2.8)
       react-confetti:
         specifier: ^6.4.0
         version: 6.4.0(react@19.2.8)
@@ -5334,8 +5334,8 @@ packages:
       prop-types: ^15.6.2
       react: ^19.0.0
 
-  react-chartjs-2@5.3.1:
-    resolution: {integrity: sha512-h5IPXKg9EXpjoBzUfyWJvllMjG2mQ4EiuHQFhms/AjUm0XSZHhyRy2xVmLXHKrtcdrPO4mnGqRtYoD0vp95A0A==}
+  react-chartjs-2@6.0.2:
+    resolution: {integrity: sha512-kxOKK37g5vgnkNe5lVwiRAVz5c1bs4uM8uYKy2FcaEYpN9wDktzFmdprd1ITmQmK++YFpB7IrWXjhVfMSSXfYA==}
     peerDependencies:
       chart.js: ^4.1.1
       react: ^19.0.0
@@ -11076,7 +11076,7 @@ snapshots:
       react-fast-compare: 2.0.4
       resize-observer-polyfill: 1.5.0
 
-  react-chartjs-2@5.3.1(chart.js@4.5.1)(react@19.2.8):
+  react-chartjs-2@6.0.2(chart.js@4.5.1)(react@19.2.8):
     dependencies:
       chart.js: 4.5.1
       react: 19.2.8

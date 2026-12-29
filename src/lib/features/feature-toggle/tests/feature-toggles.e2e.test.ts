@@ -168,6 +168,48 @@ test('disabling the collaborator projection skips its lookup and preserves the b
     }
 });
 
+test('a targeted user agent skips the lookup unless explicitly requested', async () => {
+    const name = 'targeted-collaborators';
+    await app.createFeature(name, 'default');
+    const path = `/api/admin/projects/default/features/${name}`;
+    const resolver = app.config.flagResolver;
+    const original = resolver.isEnabled.bind(resolver);
+    const flag = vi
+        .spyOn(resolver, 'isEnabled')
+        .mockImplementation((key, context) =>
+            key === 'skipCollaborators'
+                ? context?.userAgent === 'python-requests/2.34.2'
+                : original(key, context),
+        );
+    const lookup = vi.spyOn(
+        FeatureCollaboratorsReadModel.prototype,
+        'getFeatureCollaborators',
+    );
+    try {
+        for (const variantEnvironments of ['true', 'false']) {
+            const request = () =>
+                app.request
+                    .get(path)
+                    .set('User-Agent', 'python-requests/2.34.2')
+                    .query({ variantEnvironments });
+            lookup.mockClear();
+            const implicit = await request().expect(200);
+            expect(implicit.body).not.toHaveProperty('collaborators');
+            expect(lookup).not.toHaveBeenCalled();
+            const explicit = await request()
+                .query({ projections: 'collaborators' })
+                .expect(200);
+            expect(explicit.body.collaborators.users).toEqual(
+                expect.any(Array),
+            );
+            expect(lookup).toHaveBeenCalledWith(name);
+        }
+    } finally {
+        lookup.mockRestore();
+        flag.mockRestore();
+    }
+});
+
 test('invalid projections use the default feature response', async () => {
     const name = 'invalid-projections';
     await app.createFeature(name, 'default');

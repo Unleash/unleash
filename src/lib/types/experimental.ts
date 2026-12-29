@@ -73,6 +73,7 @@ export type IFlagKey =
     | 'githubIntegration'
     | 'integrationParamKvpEditor'
     | 'perFlagLifetime'
+    | 'skipCollaborators'
     | 'payloadSchemas'
     | 'singlePageStrategyForm'
     | 'feedbackModule'

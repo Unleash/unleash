@@ -807,7 +807,11 @@ export default class ProjectFeaturesController extends Controller {
             archived: false,
             projectId,
             environmentVariants: variantEnvironments === 'true',
-            includeCollaborators: includeCollaborators(req.query.projections),
+            includeCollaborators: includeCollaborators(
+                req.query.projections,
+                req.get('user-agent'),
+                this.flagResolver,
+            ),
             userId: user.id,
         });
         const maybeAnonymized = this.maybeAnonymise(feature);

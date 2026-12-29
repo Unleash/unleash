@@ -34,6 +34,7 @@ import {
     type FeatureSchema,
     featureStrategySchema,
     type FeatureStrategySchema,
+    projectionsParameter,
     getStandardResponses,
     projectFeaturesSchema,
     type ProjectFeaturesSchema,
@@ -53,6 +54,10 @@ import { querySchema } from '../../schema/feature-schema.js';
 import type { BatchStaleSchema } from '../../openapi/spec/batch-stale-schema.js';
 import type { WithTransactional } from '../../db/transaction.js';
 import { BadDataError } from '../../error/index.js';
+import {
+    featureProjections,
+    includeCollaborators,
+} from './feature-projections.js';
 import { anonymise } from '../../util/index.js';
 import { throwOnInvalidSchema } from '../../openapi/validate.js';
 
@@ -499,6 +504,7 @@ export default class ProjectFeaturesController extends Controller {
                 openApiService.validPath({
                     release: { stable: '4.12.0' },
                     operationId: 'getFeature',
+                    parameters: [projectionsParameter(featureProjections)],
                     tags: ['Features'],
                     summary: 'Get a feature',
                     description:
@@ -801,6 +807,7 @@ export default class ProjectFeaturesController extends Controller {
             archived: false,
             projectId,
             environmentVariants: variantEnvironments === 'true',
+            includeCollaborators: includeCollaborators(req.query.projections),
             userId: user.id,
         });
         const maybeAnonymized = this.maybeAnonymise(feature);

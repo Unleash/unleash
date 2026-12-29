@@ -1044,6 +1044,7 @@ export * from './getFeatureLifecycle404.ts';
 export * from './getFeatureLifecycleStageCount401.ts';
 export * from './getFeatureLifecycleStageCount403.ts';
 export * from './getFeatureLifecycleStageCount404.ts';
+export * from './getFeatureParams.ts';
 export * from './getFeatures400.ts';
 export * from './getFeatures401.ts';
 export * from './getFeatures403.ts';

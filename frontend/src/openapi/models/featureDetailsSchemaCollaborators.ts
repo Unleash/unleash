@@ -6,7 +6,8 @@
 import type { FeatureDetailsSchemaCollaboratorsUsersItem } from './featureDetailsSchemaCollaboratorsUsersItem.ts';
 
 /**
- * Users who changed this feature.
+ * Users who changed this feature. Automatic inclusion in GET feature details is deprecated. Request `?projections=collaborators` now to keep receiving collaborators when the default changes in v9.
+ * @deprecated
  */
 export type FeatureDetailsSchemaCollaborators = {
     /** Users who changed this feature, most recent first. */

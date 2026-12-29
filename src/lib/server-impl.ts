@@ -728,6 +728,7 @@ export type {
     NonMatchingVariantPayload,
     IPayloadSchemaStore,
 };
+export { includeCollaborators } from './features/feature-toggle/feature-projections.js';
 export * from './openapi/index.js';
 export * from './types/index.js';
 export * from './error/index.js';

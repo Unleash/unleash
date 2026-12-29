@@ -1,3 +1,6 @@
+import { vi } from 'vitest';
+import { FeatureCollaboratorsReadModel } from '../feature-collaborators-read-model.js';
+import { featureProjections } from '../feature-projections.js';
 import dbInit, {
     type ITestDb,
 } from '../../../../test/e2e/helpers/database-init.js';
@@ -127,6 +130,61 @@ afterEach(async () => {
 afterAll(async () => {
     await app.destroy();
     await db.destroy();
+});
+
+test('disabling the collaborator projection skips its lookup and preserves the base feature', async () => {
+    const name = 'feature-projections';
+    await app.createFeature(name, 'default');
+    const path = `/api/admin/projects/default/features/${name}`;
+    const lookup = vi.spyOn(
+        FeatureCollaboratorsReadModel.prototype,
+        'getFeatureCollaborators',
+    );
+    try {
+        for (const variantEnvironments of ['true', 'false']) {
+            const { body } = await app.request
+                .get(path)
+                .query({ variantEnvironments, projections: 'collaborators' })
+                .expect(200);
+            const { collaborators, ...rest } = body;
+            expect(collaborators.users).toEqual(expect.any(Array));
+            lookup.mockClear();
+            const excluded = await app.request
+                .get(path)
+                .query({ variantEnvironments, projections: '-collaborators' })
+                .expect(200);
+            expect(excluded.body).toEqual(rest);
+            expect(lookup).not.toHaveBeenCalled();
+            const implicit = await app.request
+                .get(path)
+                .query({ variantEnvironments })
+                .expect(200);
+            expect(implicit.body).toEqual(
+                featureProjections.collaborators.default ? body : rest,
+            );
+        }
+    } finally {
+        lookup.mockRestore();
+    }
+});
+
+test('invalid projections use the default feature response', async () => {
+    const name = 'invalid-projections';
+    await app.createFeature(name, 'default');
+    const path = `/api/admin/projects/default/features/${name}`;
+    const { body } = await app.request.get(path).expect(200);
+    for (const projections of [
+        '-collaborators,-name',
+        'collaborators,-collaborators',
+        '',
+        ['-collaborators', 'collaborators'],
+    ]) {
+        const response = await app.request
+            .get(path)
+            .query({ projections })
+            .expect(200);
+        expect(response.body).toEqual(body);
+    }
 });
 
 async function addStrategies(featureName: string, envName: string) {

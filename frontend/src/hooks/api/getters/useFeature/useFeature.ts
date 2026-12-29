@@ -68,6 +68,6 @@ export const formatFeatureApiPath = (
     featureId: string,
 ): string => {
     return formatApiPath(
-        `api/admin/projects/${projectId}/features/${featureId}?variantEnvironments=true`,
+        `api/admin/projects/${projectId}/features/${featureId}?variantEnvironments=true&projections=collaborators`,
     );
 };

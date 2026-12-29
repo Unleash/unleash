@@ -288,6 +288,7 @@ test('Should read flag creator and collaborators', async () => {
 
     const { body: feature } = await app.request
         .get(`${url}/${name}`)
+        .query({ projections: 'collaborators' })
         .expect(200);
 
     const expectedUser = {

@@ -119,6 +119,7 @@ export interface IGetFeatureParams {
     archived?: boolean;
     projectId?: string;
     environmentVariants?: boolean;
+    includeCollaborators?: boolean;
     userId?: number;
 }
 
@@ -922,6 +923,7 @@ export class FeatureToggleService {
         archived,
         projectId,
         environmentVariants,
+        includeCollaborators = true,
         userId,
     }: IGetFeatureParams): Promise<FeatureToggleView> {
         if (projectId) {
@@ -934,16 +936,18 @@ export class FeatureToggleService {
         let dependencies: IDependency[] = [];
         let children: string[] = [];
         let lifecycle: IFeatureLifecycleStage | undefined;
-        let collaborators: Collaborator[] = [];
+        let collaborators: Collaborator[] | undefined;
         let links: IFeatureLink[] = [];
         [dependencies, children, lifecycle, collaborators, links] =
             await Promise.all([
                 this.dependentFeaturesReadModel.getParents(featureName),
                 this.dependentFeaturesReadModel.getChildren([featureName]),
                 this.featureLifecycleReadModel.findCurrentStage(featureName),
-                this.featureCollaboratorsReadModel.getFeatureCollaborators(
-                    featureName,
-                ),
+                includeCollaborators
+                    ? this.featureCollaboratorsReadModel.getFeatureCollaborators(
+                          featureName,
+                      )
+                    : undefined,
                 this.featureLinksReadModel.getLinks(featureName),
             ]);
 
@@ -967,7 +971,9 @@ export class FeatureToggleService {
                     url: link.url,
                     title: link.title ?? null,
                 })),
-                collaborators: { users: collaborators },
+                ...(collaborators && {
+                    collaborators: { users: collaborators },
+                }),
             };
         } else {
             const result =
@@ -985,7 +991,9 @@ export class FeatureToggleService {
                 children,
                 lifecycle,
                 links,
-                collaborators: { users: collaborators },
+                ...(collaborators && {
+                    collaborators: { users: collaborators },
+                }),
             };
         }
     }

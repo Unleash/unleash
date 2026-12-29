@@ -13,7 +13,7 @@ import type { FeatureEnvironmentSchema } from './featureEnvironmentSchema.ts';
 import type { TagSchema } from './tagSchema.ts';
 
 /**
- * Feature details.
+ * Feature details with optional projections.
  */
 export interface FeatureDetailsSchema {
     /** `true` if the feature is archived */
@@ -26,7 +26,8 @@ export interface FeatureDetailsSchema {
     /** The list of child feature names. This is an experimental field and may change. */
     children?: string[];
     /**
-     * Users who changed this feature.
+     * Users who changed this feature. Automatic inclusion in GET feature details is deprecated. Request `?projections=collaborators` now to keep receiving collaborators when the default changes in v9.
+     * @deprecated
      */
     collaborators?: FeatureDetailsSchemaCollaborators;
     /**

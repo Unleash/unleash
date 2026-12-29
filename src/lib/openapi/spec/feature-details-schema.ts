@@ -4,13 +4,15 @@ import { featureSchema } from './feature-schema.js';
 export const featureDetailsSchema = {
     ...featureSchema,
     $id: '#/components/schemas/featureDetailsSchema',
-    description: 'Feature details.',
+    description: 'Feature details with optional projections.',
     properties: {
         ...featureSchema.properties,
         collaborators: {
             type: 'object',
+            deprecated: true,
             required: ['users'],
-            description: 'Users who changed this feature.',
+            description:
+                'Users who changed this feature. Automatic inclusion in GET feature details is deprecated. Request `?projections=collaborators` now to keep receiving collaborators when the default changes in v9.',
             properties: {
                 users: {
                     description:

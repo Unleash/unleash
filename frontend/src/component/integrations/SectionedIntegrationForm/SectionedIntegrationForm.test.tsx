@@ -417,6 +417,36 @@ test('should save the changed values of a saved integration, keeping an untouche
     ]);
 });
 
+test('should save a saved integration once an event the provider does not offer is removed', async () => {
+    const { updated } = setupApi();
+    renderSavedIntegration(
+        chatProvider(),
+        savedIntegration({
+            id: 1,
+            parameters: { channel: 'general' },
+            events: ['feature-created', 'removed-event'],
+        }),
+    );
+    await userEvent.click(
+        await screen.findByRole('button', { name: 'Update integration' }),
+    );
+    expect(await findPicker(/Events/)).toHaveAccessibleDescription(
+        /does not support: "removed-event"/,
+    );
+    expect(updated.requests).toHaveLength(0);
+
+    await pick(/Events/, 'removed-event (not supported)');
+    await userEvent.click(
+        screen.getByRole('button', { name: 'Update integration' }),
+    );
+
+    await waitFor(() =>
+        expect(updated.requests).toMatchObject([
+            { events: ['feature-created'] },
+        ]),
+    );
+});
+
 test('should stay in the step without saving when Enter is pressed in a field of a saved integration', async () => {
     setupApi();
     renderSavedIntegration(

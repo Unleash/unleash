@@ -5,6 +5,10 @@ import type {
     IntegrationField,
     IntegrationFormValues,
 } from './integrationSections.ts';
+import {
+    findUnsupportedEvents,
+    unsupportedEventsError,
+} from './unsupportedEvents.ts';
 
 interface IIntegrationFormErrors {
     parameters: Record<string, string>;
@@ -13,6 +17,14 @@ interface IIntegrationFormErrors {
 
 const NO_ERRORS: IIntegrationFormErrors = { parameters: {} };
 
+const eventsError = (
+    offered: string[],
+    selected: string[],
+): string | undefined =>
+    selected.length === 0
+        ? 'You must listen to at least one event.'
+        : unsupportedEventsError(findUnsupportedEvents(offered, selected));
+
 const validateFields = (
     fields: IntegrationField[],
     values: IntegrationFormValues,
@@ -20,8 +32,8 @@ const validateFields = (
     const errors: IIntegrationFormErrors = { parameters: {} };
 
     for (const field of fields) {
-        if (field.kind === 'events' && values.events.length === 0) {
-            errors.events = 'You must listen to at least one event.';
+        if (field.kind === 'events') {
+            errors.events = eventsError(field.options, values.events);
         }
         if (
             field.kind === 'parameter' &&

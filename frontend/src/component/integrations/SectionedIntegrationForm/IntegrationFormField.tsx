@@ -10,6 +10,7 @@ import {
     type IntegrationField,
 } from './integrationSections.ts';
 import type { IntegrationFormState } from './useIntegrationForm.ts';
+import { findUnsupportedEvents, toEventOptions } from './unsupportedEvents.ts';
 
 interface IFieldProps {
     form: IntegrationFormState;
@@ -28,13 +29,14 @@ interface IIntegrationFormFieldProps extends IFieldProps {
 }
 
 const EventsField = ({ form, options }: IEventsFieldProps) => {
-    const sortedOptions = options
-        .map((event) => ({ value: event, label: event }))
-        .sort((first, second) => first.label.localeCompare(second.label));
+    const unsupportedEvents = findUnsupportedEvents(
+        options,
+        form.values.events,
+    );
 
     return (
         <IntegrationMultiSelector
-            options={sortedOptions}
+            options={toEventOptions(options, unsupportedEvents)}
             selectedItems={form.values.events}
             onChange={form.setEvents}
             entityName='event'

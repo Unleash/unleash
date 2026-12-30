@@ -1077,6 +1077,7 @@ export * from './getGroup403.ts';
 export * from './getGroup404.ts';
 export * from './getGroups401.ts';
 export * from './getGroups403.ts';
+export * from './getGroupsParams.ts';
 export * from './getInferredFeaturePayloadSchema401.ts';
 export * from './getInferredFeaturePayloadSchema404.ts';
 export * from './getInferredFeaturePayloadSchema409.ts';

@@ -27,6 +27,7 @@ export * from './findPublicFolder.js';
 export * from './generateImageUrl.js';
 export * from './ensureStringValue.js';
 export * from './graceful-shutdown.js';
+export * from './parse-projections.js';
 export * from './validateJsonString.js';
 export * from './arraysHaveSameItems.js';
 export * from './constantTimeCompare.js';

@@ -1,5 +1,6 @@
 import { auditEventFields } from '../util/index.js';
 import type {
+    GroupListItem,
     ICreateGroupModel,
     IGroup,
     IGroupModel,
@@ -36,6 +37,11 @@ const setsAreEqual = (firstSet, secondSet) =>
     firstSet.size === secondSet.size &&
     [...firstSet].every((x) => secondSet.has(x));
 
+type GetAllGroupsOptions = {
+    includeUsers?: boolean;
+    includeProjects?: boolean;
+};
+
 export class GroupService {
     private groupStore: IGroupStore;
 
@@ -56,10 +62,44 @@ export class GroupService {
         this.accountStore = stores.accountStore;
     }
 
-    async getAll(): Promise<IGroupModel[]> {
+    /**
+     * Lists groups with their users and projects. Lookups that are turned off
+     * are skipped, and their properties are left out of the result.
+     */
+    async getAll(
+        options?: GetAllGroupsOptions & { includeUsers?: true },
+    ): Promise<IGroupModel[]>;
+    async getAll(options: GetAllGroupsOptions): Promise<GroupListItem[]>;
+    async getAll({
+        includeUsers = true,
+        includeProjects = true,
+    }: GetAllGroupsOptions = {}): Promise<GroupListItem[]> {
         this.logger.debug('Getting all groups');
         const groups = await this.groupStore.getAll();
+        if (groups.length === 0) {
+            return [];
+        }
+
         const groupIds = groups.map((group) => group.id);
+        const usersByGroup = includeUsers
+            ? await this.getUsersByGroup(groupIds)
+            : undefined;
+        const projectsByGroup = includeProjects
+            ? await this.getProjectsByGroup(groupIds)
+            : undefined;
+
+        return groups.map((group) => ({
+            ...group,
+            ...(usersByGroup && { users: usersByGroup.get(group.id) ?? [] }),
+            ...(projectsByGroup && {
+                projects: projectsByGroup.get(group.id) ?? [],
+            }),
+        }));
+    }
+
+    private async getUsersByGroup(
+        groupIds: number[],
+    ): Promise<Map<number, IGroupUserModel[]>> {
         const memberships = await this.groupStore.getAllUsersByGroups(groupIds);
         const membershipsByUser = Map.groupBy(
             memberships,
@@ -68,13 +108,8 @@ export class GroupService {
         const users = await this.accountStore.getAllWithId([
             ...membershipsByUser.keys(),
         ]);
-        const groupProjects = await this.groupStore.getGroupProjects(groupIds);
-        const projectsByGroup = Map.groupBy(
-            groupProjects,
-            ({ groupId }) => groupId,
-        );
         const usersByGroup = new Map<number, IGroupUserModel[]>(
-            groups.map((group) => [group.id, []]),
+            groupIds.map((id) => [id, []]),
         );
 
         for (const user of users) {
@@ -86,14 +121,20 @@ export class GroupService {
                 });
             }
         }
+        return usersByGroup;
+    }
 
-        return groups.map((group) => ({
-            ...group,
-            users: usersByGroup.get(group.id) ?? [],
-            projects: (projectsByGroup.get(group.id) ?? []).map(
-                ({ project }) => project,
-            ),
-        }));
+    private async getProjectsByGroup(
+        groupIds: number[],
+    ): Promise<Map<number, string[]>> {
+        const groupProjects = await this.groupStore.getGroupProjects(groupIds);
+        const projectsByGroup = new Map<number, string[]>(
+            groupIds.map((id) => [id, []]),
+        );
+        for (const { groupId, project } of groupProjects) {
+            projectsByGroup.get(groupId)?.push(project);
+        }
+        return projectsByGroup;
     }
 
     async getAllWithId(ids: number[]) {

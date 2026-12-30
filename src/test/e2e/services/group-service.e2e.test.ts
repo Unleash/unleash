@@ -55,7 +55,40 @@ afterAll(async () => {
     await db.destroy();
 });
 
-afterEach(async () => {});
+afterEach(() => {
+    vi.restoreAllMocks();
+});
+
+describe('group projections', () => {
+    const spyOnLookups = () => ({
+        memberships: vi.spyOn(groupStore, 'getAllUsersByGroups'),
+        accounts: vi.spyOn(stores.accountStore, 'getAllWithId'),
+        projects: vi.spyOn(groupStore, 'getGroupProjects'),
+    });
+
+    test.each([
+        [true, true],
+        [false, true],
+        [true, false],
+        [false, false],
+    ])('runs only requested lookups for users=%s and projects=%s', async (includeUsers, includeProjects) => {
+        const { memberships, accounts, projects } = spyOnLookups();
+        await groupService.getAll({ includeUsers, includeProjects });
+
+        expect(memberships).toHaveBeenCalledTimes(includeUsers ? 1 : 0);
+        expect(accounts).toHaveBeenCalledTimes(includeUsers ? 1 : 0);
+        expect(projects).toHaveBeenCalledTimes(includeProjects ? 1 : 0);
+    });
+
+    test('skips all lookups when there are no groups', async () => {
+        vi.spyOn(groupStore, 'getAll').mockResolvedValueOnce([]);
+        const lookups = spyOnLookups();
+        expect(await groupService.getAll()).toEqual([]);
+        for (const lookup of Object.values(lookups)) {
+            expect(lookup).not.toHaveBeenCalled();
+        }
+    });
+});
 
 // Note: events come in reverse order, the first in the list is the last pushed
 const getTestEvents = async () => {

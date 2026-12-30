@@ -36,6 +36,9 @@ export interface IGroupModel extends IGroup {
     projects?: string[];
 }
 
+export type GroupListItem = IGroup &
+    Partial<Pick<IGroupModel, 'users' | 'projects'>>;
+
 export interface ICreateGroupModel extends Omit<IGroup, 'id'> {
     users?: ICreateGroupUserModel[];
 }

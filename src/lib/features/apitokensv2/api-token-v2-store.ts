@@ -140,11 +140,13 @@ export class ApiTokenV2Store implements IApiTokenV2Store {
         return toTokens(rows);
     }
 
-    async getUserDefinedTokens(appName?: string): Promise<ApiTokenV2[]> {
+    async getUserDefinedTokens(
+        appName?: string | string[],
+    ): Promise<ApiTokenV2[]> {
         const rows = await this.makeTokenProjectQuery()
             .modify((builder) => {
                 if (appName !== undefined)
-                    builder.where('tokens.application', appName);
+                    builder.whereIn('tokens.application', [appName].flat());
             })
             .where('user_created', true);
         return toTokens(rows);

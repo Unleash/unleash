@@ -19,6 +19,7 @@ export interface IClientApplication {
     icon: string;
     strategies: string[];
     usage?: IClientApplicationUsage[];
+    connectedEnvironments?: string[];
     projects?: string[];
     environment?: string;
 }

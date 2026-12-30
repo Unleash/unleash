@@ -26,6 +26,7 @@ import type {
     ApplicationFlagsQuery,
     IApplicationFlagsReadModel,
 } from './application-flags-read-model.type.js';
+import type { IApplicationConnectionsReadModel } from './application-connections-read-model.type.js';
 import type { IPrivateProjectChecker } from '../../private-project/privateProjectCheckerType.js';
 import type { ProjectAccess } from '../../private-project/privateProjectStore.js';
 import {
@@ -63,6 +64,8 @@ export default class ClientInstanceService {
 
     private applicationFlagsReadModel: IApplicationFlagsReadModel;
 
+    private applicationConnectionsReadModel: IApplicationConnectionsReadModel;
+
     private privateProjectChecker: IPrivateProjectChecker;
 
     private flagResolver: IFlagResolver;
@@ -78,6 +81,7 @@ export default class ClientInstanceService {
             clientApplicationsStore,
             eventStore,
             applicationFlagsReadModel,
+            applicationConnectionsReadModel,
         }: Pick<
             IUnleashStores,
             | 'clientMetricsStoreV2'
@@ -87,6 +91,7 @@ export default class ClientInstanceService {
             | 'clientInstanceStore'
             | 'eventStore'
             | 'applicationFlagsReadModel'
+            | 'applicationConnectionsReadModel'
         >,
         {
             getLogger,
@@ -102,6 +107,7 @@ export default class ClientInstanceService {
         this.clientInstanceStore = clientInstanceStore;
         this.eventStore = eventStore;
         this.applicationFlagsReadModel = applicationFlagsReadModel;
+        this.applicationConnectionsReadModel = applicationConnectionsReadModel;
         this.eventBus = eventBus;
         this.privateProjectChecker = privateProjectChecker;
         this.flagResolver = flagResolver;
@@ -303,11 +309,11 @@ export default class ClientInstanceService {
         query: IClientApplicationsSearchParams,
         userId: number,
     ): Promise<IClientApplications> {
-        const applications = await this.clientApplicationsStore.getApplications(
-            {
+        const applications = await this.withConnectedEnvironments(
+            await this.clientApplicationsStore.getApplications({
                 ...query,
                 sortBy: query.sortBy || 'appName',
-            },
+            }),
         );
         const accessibleProjects =
             await this.privateProjectChecker.getUserAccessibleProjects(userId);
@@ -330,6 +336,26 @@ export default class ClientInstanceService {
                 total: applications.total,
             };
         }
+    }
+
+    private async withConnectedEnvironments(
+        result: IClientApplications,
+    ): Promise<IClientApplications> {
+        if (!this.flagResolver.isEnabled('applicationOverview')) {
+            return result;
+        }
+        const connected =
+            await this.applicationConnectionsReadModel.getConnectedEnvironments(
+                result.applications.map(({ appName }) => appName),
+            );
+
+        return {
+            ...result,
+            applications: result.applications.map((application) => ({
+                ...application,
+                connectedEnvironments: connected.get(application.appName) ?? [],
+            })),
+        };
     }
 
     async getApplication(

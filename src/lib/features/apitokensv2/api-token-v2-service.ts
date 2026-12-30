@@ -164,7 +164,7 @@ export interface ReadOnlyApiTokenV2Service {
         secret,
         selector,
     }: ApiTokenV2Credential): Promise<IApiUser | undefined>;
-    getUserDefinedTokens(appName?: string): Promise<IApiToken[]>;
+    getUserDefinedTokens(appName?: string | string[]): Promise<IApiToken[]>;
 
     initialize(): Promise<void>;
     invalidateCache(selectors: string[]): void;
@@ -507,7 +507,9 @@ class ApiTokenV2Service
         return Boolean(token?.expiresAt && isPast(token.expiresAt));
     }
 
-    async getUserDefinedTokens(appName?: string): Promise<IApiToken[]> {
+    async getUserDefinedTokens(
+        appName?: string | string[],
+    ): Promise<IApiToken[]> {
         const tokens = await this.apiTokenV2Store.getUserDefinedTokens(appName);
         return tokens.map((token) => this.toApiToken(token));
     }

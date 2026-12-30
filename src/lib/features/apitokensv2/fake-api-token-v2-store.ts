@@ -61,10 +61,14 @@ export class FakeApiTokenV2Store implements IApiTokenV2Store {
         );
     }
 
-    async getUserDefinedTokens(appName?: string): Promise<ApiTokenV2[]> {
+    async getUserDefinedTokens(
+        appName?: string | string[],
+    ): Promise<ApiTokenV2[]> {
         return [...this.tokens.values()]
             .filter(
-                (token) => appName === undefined || token.appName === appName,
+                (token) =>
+                    appName === undefined ||
+                    [appName].flat().includes(token.appName ?? ''),
             )
             .map(({ verifier: _verifier, ...token }) => token);
     }

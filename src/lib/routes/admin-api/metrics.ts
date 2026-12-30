@@ -31,6 +31,9 @@ import {
     applicationFlagsSchema,
 } from '../../openapi/spec/application-flags-schema.js';
 import { normalizeQueryParams } from '../../features/feature-search/search-utils.js';
+import { readableApiTokens } from './api-token-permissions.js';
+import type { IClientApplications } from '../../types/stores/client-applications-store.js';
+import type { IUser } from '../../types/user.js';
 import {
     applicationEnvironmentInstancesSchema,
     type ApplicationEnvironmentInstancesSchema,
@@ -48,20 +51,32 @@ class MetricsController extends Controller {
 
     private openApiService: OpenApiService;
 
+    private apiTokenV2Service: IUnleashServices['apiTokenV2Service'];
+
+    private accessService: IUnleashServices['accessService'];
+
     constructor(
         config: IUnleashConfig,
         {
             clientInstanceService,
             unknownFlagsService,
             openApiService,
+            apiTokenV2Service,
+            accessService,
         }: Pick<
             IUnleashServices,
-            'clientInstanceService' | 'unknownFlagsService' | 'openApiService'
+            | 'clientInstanceService'
+            | 'unknownFlagsService'
+            | 'openApiService'
+            | 'apiTokenV2Service'
+            | 'accessService'
         >,
     ) {
         super(config);
 
         this.clientInstanceService = clientInstanceService;
+        this.apiTokenV2Service = apiTokenV2Service;
+        this.accessService = accessService;
         this.openApiService = openApiService;
         this.flagResolver = config.flagResolver;
 
@@ -309,7 +324,39 @@ class MetricsController extends Controller {
             },
             extractUserIdFromUser(user),
         );
-        res.json(applications);
+        res.json(
+            this.flagResolver.isEnabled('applicationOverview')
+                ? await this.withLinkedTokens(applications, user)
+                : applications,
+        );
+    }
+
+    private async withLinkedTokens(
+        result: IClientApplications,
+        user: IUser,
+    ): Promise<ApplicationsSchema> {
+        const tokens = await readableApiTokens(
+            await this.apiTokenV2Service.getUserDefinedTokens(
+                result.applications.map(({ appName }) => appName),
+            ),
+            user,
+            this.accessService,
+        );
+        const tokensByApp = Map.groupBy(tokens, (token) => token.appName);
+
+        return {
+            ...result,
+            applications: result.applications.map((application) => ({
+                ...application,
+                linkedTokens: (tokensByApp.get(application.appName) ?? []).map(
+                    ({ environment, expiresAt, projects }) => ({
+                        environment,
+                        expiresAt: expiresAt?.toISOString() ?? null,
+                        projects,
+                    }),
+                ),
+            })),
+        };
     }
 
     async getApplication(

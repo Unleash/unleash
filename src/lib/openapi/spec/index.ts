@@ -25,6 +25,7 @@ export * from './application-overview-environment-schema.js';
 export * from './application-overview-issues-schema.js';
 export * from './application-overview-schema.js';
 export * from './application-schema.js';
+export * from './application-linked-token-schema.js';
 export * from './application-usage-schema.js';
 export * from './applications-schema.js';
 export * from './batch-features-schema.js';

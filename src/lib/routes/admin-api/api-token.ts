@@ -45,7 +45,7 @@ import { BadDataError, OperationDeniedError } from '../../error/index.js';
 import type { CreateApiTokenSchema } from '../../internals.js';
 import type { WithTransactional } from '../../server-impl.js';
 import { parseApiTokenV2Identifier } from '../../authentication/authorization-token.js';
-import { canReadApiToken } from './api-token-permissions.js';
+import { readableApiTokens } from './api-token-permissions.js';
 import {
     type ApiTokensQueryParameters,
     apiTokensQueryParameters,
@@ -456,15 +456,7 @@ export class ApiTokenController extends Controller {
                   ).flat()
                 : // only v2 tokens can be linked to an application
                   await this.apiTokenV2Service.getUserDefinedTokens(appName);
-        if (user.isAPI && user.permissions.includes(ADMIN)) {
-            return allTokens;
-        }
-
-        const userPermissions =
-            await this.accessService.getPermissionsForUser(user);
-        return allTokens.filter((token) =>
-            canReadApiToken(userPermissions, token),
-        );
+        return readableApiTokens(allTokens, user, this.accessService);
     }
 
     private async getToken(token: string): Promise<IApiToken | undefined> {

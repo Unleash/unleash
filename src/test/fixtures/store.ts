@@ -50,6 +50,7 @@ import { FakeSegmentReadModel } from '../../lib/features/segment/fake-segment-re
 import { FakeProjectOwnersReadModel } from '../../lib/features/project/fake-project-owners-read-model.js';
 import { FakeFeatureLifecycleStore } from '../../lib/features/feature-lifecycle/fake-feature-lifecycle-store.js';
 import { FakeProjectFlagCreatorsReadModel } from '../../lib/features/project/fake-project-flag-creators-read-model.js';
+import { FakeApplicationConnectionsReadModel } from '../../lib/features/metrics/instance/fake-application-connections-read-model.js';
 import { FakeApplicationFlagsReadModel } from '../../lib/features/metrics/instance/fake-application-flags-read-model.js';
 import { FakeFeatureStrategiesReadModel } from '../../lib/features/feature-toggle/fake-feature-strategies-read-model.js';
 import { FakeFeatureLifecycleReadModel } from '../../lib/features/feature-lifecycle/fake-feature-lifecycle-read-model.js';
@@ -131,6 +132,8 @@ const createStores: () => IUnleashStores = () => {
         projectOwnersReadModel: new FakeProjectOwnersReadModel(),
         projectFlagCreatorsReadModel: new FakeProjectFlagCreatorsReadModel(),
         applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
+        applicationConnectionsReadModel:
+            new FakeApplicationConnectionsReadModel(),
         featureLifecycleStore: new FakeFeatureLifecycleStore(),
         featureStrategiesReadModel: new FakeFeatureStrategiesReadModel(),
         featureLifecycleReadModel: new FakeFeatureLifecycleReadModel(),

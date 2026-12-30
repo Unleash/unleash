@@ -490,21 +490,27 @@ export default class ClientApplicationsStore
                     .whereRaw("ci.last_seen >= NOW() - INTERVAL '24 hours'")
                     .groupBy('ci.app_name', 'ci.environment');
             })
+            .with('activity', (qb) => {
+                qb.select('*')
+                    .from('metrics')
+                    .fullOuterJoin('instances', function () {
+                        this.using(['app_name', 'environment']);
+                    });
+            })
             .select([
-                'm.project',
-                'm.environment',
-                'm.features',
-                'i.unique_instance_count',
-                'i.sdk_versions',
-                'i.backend_sdks',
-                'i.frontend_sdks',
-                'i.latest_last_seen',
+                'a.project',
+                'a.environment',
+                'a.features',
+                'a.unique_instance_count',
+                'a.sdk_versions',
+                'a.backend_sdks',
+                'a.frontend_sdks',
+                'a.latest_last_seen',
                 'ca.strategies',
             ])
             .from('client_applications as ca')
-            .leftJoin('metrics as m', 'm.app_name', 'ca.app_name')
-            .leftJoin('instances as i', 'i.environment', 'm.environment')
-            .orderBy('m.environment', 'asc');
+            .leftJoin('activity as a', 'a.app_name', 'ca.app_name')
+            .orderBy('a.environment', 'asc');
         const rows = await query;
         stopTimer();
         if (!rows.length) {
@@ -521,7 +527,8 @@ export default class ClientApplicationsStore
         rows: any[],
         existingStrategies: string[],
     ): IApplicationOverview {
-        const featureCount = new Set(rows.flatMap((row) => row.features)).size;
+        const featureCount = new Set(rows.flatMap((row) => row.features ?? []))
+            .size;
         const missingStrategies: Set<string> = new Set();
 
         const environments = rows.reduce((acc, row) => {
@@ -561,7 +568,7 @@ export default class ClientApplicationsStore
                     lastSeen: latest_last_seen,
                     issues: {
                         missingFeatures: featuresNotMappedToProject
-                            ? features
+                            ? (features ?? [])
                             : [],
                     },
                 };

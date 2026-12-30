@@ -42,7 +42,7 @@ export interface IApiTokenV2Store {
         selector: string,
     ): Promise<ApiTokenV2WithVerifier | undefined>;
     getAllActive(): Promise<ApiTokenV2WithVerifier[]>;
-    getUserDefinedTokens(appName?: string): Promise<ApiTokenV2[]>;
+    getUserDefinedTokens(appName?: string | string[]): Promise<ApiTokenV2[]>;
     setExpiry(
         selector: string,
         expiresAt: Date,

@@ -3,6 +3,7 @@
  * Do not edit manually.
  * See `gen:api` script in package.json
  */
+import type { ApplicationLinkedTokenSchema } from './applicationLinkedTokenSchema.ts';
 import type { ApplicationUsageSchema } from './applicationUsageSchema.ts';
 
 /**
@@ -13,10 +14,14 @@ export interface ApplicationSchema {
     appName: string;
     /** The CSS color that is used to color the application's entry in the application list */
     color?: string;
+    /** The environments where the application had an instance in the last 24 hours or evaluated a flag recently. Returned by the list of applications when the `applicationOverview` flag is enabled. */
+    connectedEnvironments?: string[];
     /** Extra information added about the application reporting the metrics. Only present if added via the Unleash Admin interface */
     description?: string;
     /** An URL to an icon file to be used for the applications's entry in the application list */
     icon?: string;
+    /** The API tokens linked to the application that you can read. Returned by the list of applications when the `applicationOverview` flag is enabled. */
+    linkedTokens?: ApplicationLinkedTokenSchema[];
     /** Which SDK and version the application reporting uses. Typically represented as `<identifier>:<version>` */
     sdkVersion?: string;
     /** Which [strategies](https://docs.getunleash.io/concepts#activation-strategies) the application has loaded. Useful when trying to figure out if your [custom strategy](https://docs.getunleash.io/concepts/activation-strategies#custom-strategies) has been loaded in the SDK */

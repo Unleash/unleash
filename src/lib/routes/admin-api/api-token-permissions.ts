@@ -6,6 +6,8 @@ import {
     READ_PROJECT_API_TOKEN,
 } from '../../types/permissions.js';
 import type { IUserPermission } from '../../types/stores/access-store.js';
+import type { IUser } from '../../types/user.js';
+import type { AccessService } from '../../services/access-service.js';
 import { ALL_PROJECTS } from '../../util/index.js';
 
 const hasPermissionInAllProjects = (
@@ -82,4 +84,17 @@ export const canReadProjectApiToken = (
                 project,
             ),
     );
+};
+
+export const readableApiTokens = async (
+    tokens: IApiToken[],
+    user: IUser,
+    accessService: Pick<AccessService, 'getPermissionsForUser'>,
+): Promise<IApiToken[]> => {
+    if (user.isAPI && user.permissions.includes(ADMIN)) {
+        return tokens;
+    }
+
+    const userPermissions = await accessService.getPermissionsForUser(user);
+    return tokens.filter((token) => canReadApiToken(userPermissions, token));
 };

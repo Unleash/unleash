@@ -2,6 +2,7 @@ import ClientInstanceService from './instance-service.js';
 import type { IClientApp } from '../../../types/model.js';
 import FakeEventStore from '../../../../test/fixtures/fake-event-store.js';
 import { FakeApplicationFlagsReadModel } from './fake-application-flags-read-model.js';
+import { FakeApplicationConnectionsReadModel } from './fake-application-connections-read-model.js';
 import { createTestConfig } from '../../../../test/config/test-config.js';
 import { FakePrivateProjectChecker } from '../../private-project/fakePrivateProjectChecker.js';
 import type { ProjectAccess } from '../../private-project/privateProjectStore.js';
@@ -108,6 +109,8 @@ test('Multiple registrations of same appname and instanceid within same time per
             clientInstanceStore,
             eventStore: new FakeEventStore(),
             applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
+            applicationConnectionsReadModel:
+                new FakeApplicationConnectionsReadModel(),
         },
         config,
         new FakePrivateProjectChecker(),
@@ -160,6 +163,8 @@ test('Multiple unique clients causes multiple registrations', async () => {
             clientInstanceStore,
             eventStore: new FakeEventStore(),
             applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
+            applicationConnectionsReadModel:
+                new FakeApplicationConnectionsReadModel(),
         },
         config,
         new FakePrivateProjectChecker(),
@@ -211,6 +216,8 @@ test('Same client registered outside of dedup interval will be registered twice'
             clientInstanceStore,
             eventStore: new FakeEventStore(),
             applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
+            applicationConnectionsReadModel:
+                new FakeApplicationConnectionsReadModel(),
         },
         config,
         new FakePrivateProjectChecker(),
@@ -262,6 +269,8 @@ test('No registrations during a time period will not call stores', async () => {
             clientInstanceStore,
             eventStore: new FakeEventStore(),
             applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
+            applicationConnectionsReadModel:
+                new FakeApplicationConnectionsReadModel(),
         },
         config,
         new FakePrivateProjectChecker(),
@@ -292,6 +301,8 @@ test('restores a failed batch without overwriting newer registrations', async ()
             clientInstanceStore: { bulkUpsert: instanceStoreSpy } as any,
             eventStore: new FakeEventStore(),
             applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
+            applicationConnectionsReadModel:
+                new FakeApplicationConnectionsReadModel(),
         },
         config,
         new FakePrivateProjectChecker(),
@@ -324,6 +335,8 @@ test('registrations without an app name are ignored without dropping valid regis
             clientInstanceStore: { bulkUpsert: instanceStoreSpy } as any,
             eventStore: new FakeEventStore(),
             applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
+            applicationConnectionsReadModel:
+                new FakeApplicationConnectionsReadModel(),
         },
         config,
         new FakePrivateProjectChecker(),
@@ -362,6 +375,8 @@ test('a batch containing only registrations without app names does not call stor
             clientInstanceStore: { bulkUpsert: instanceStoreSpy } as any,
             eventStore: new FakeEventStore(),
             applicationFlagsReadModel: new FakeApplicationFlagsReadModel(),
+            applicationConnectionsReadModel:
+                new FakeApplicationConnectionsReadModel(),
         },
         config,
         new FakePrivateProjectChecker(),

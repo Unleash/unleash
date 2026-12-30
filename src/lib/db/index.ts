@@ -53,6 +53,7 @@ import { ProjectOwnersReadModel } from '../features/project/project-owners-read-
 import { FeatureLifecycleStore } from '../features/feature-lifecycle/feature-lifecycle-store.js';
 import { ProjectFlagCreatorsReadModel } from '../features/project/project-flag-creators-read-model.js';
 import { ApplicationFlagsReadModel } from '../features/metrics/instance/application-flags-read-model.js';
+import { ApplicationConnectionsReadModel } from '../features/metrics/instance/application-connections-read-model.js';
 import { FeatureStrategiesReadModel } from '../features/feature-toggle/feature-strategies-read-model.js';
 import { FeatureLifecycleReadModel } from '../features/feature-lifecycle/feature-lifecycle-read-model.js';
 import { LargestResourcesReadModel } from '../features/metrics/sizes/largest-resources-read-model.js';
@@ -187,6 +188,9 @@ export const createStores = (
             eventBus,
         ),
         applicationFlagsReadModel: new ApplicationFlagsReadModel(db),
+        applicationConnectionsReadModel: new ApplicationConnectionsReadModel(
+            db,
+        ),
         featureLifecycleStore: new FeatureLifecycleStore(db, eventBus),
         featureStrategiesReadModel: new FeatureStrategiesReadModel(db),
         onboardingReadModel: createOnboardingReadModel(db),

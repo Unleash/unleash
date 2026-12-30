@@ -45,6 +45,7 @@ import type { IProjectOwnersReadModel } from '../features/project/project-owners
 import type { IFeatureLifecycleStore } from '../features/feature-lifecycle/feature-lifecycle-store-type.js';
 import type { IProjectFlagCreatorsReadModel } from '../features/project/project-flag-creators-read-model.type.js';
 import type { IApplicationFlagsReadModel } from '../features/metrics/instance/application-flags-read-model.type.js';
+import type { IApplicationConnectionsReadModel } from '../features/metrics/instance/application-connections-read-model.type.js';
 import type {
     IFeatureStrategiesReadModel,
     StrategyVariantJsonPayload,
@@ -124,6 +125,7 @@ export interface IUnleashStores {
     projectOwnersReadModel: IProjectOwnersReadModel;
     projectFlagCreatorsReadModel: IProjectFlagCreatorsReadModel;
     applicationFlagsReadModel: IApplicationFlagsReadModel;
+    applicationConnectionsReadModel: IApplicationConnectionsReadModel;
     featureLifecycleStore: IFeatureLifecycleStore;
     featureStrategiesReadModel: IFeatureStrategiesReadModel;
     featureLifecycleReadModel: IFeatureLifecycleReadModel;
@@ -195,6 +197,7 @@ export {
     type IFeatureLifecycleStore,
     type IProjectFlagCreatorsReadModel,
     type IApplicationFlagsReadModel,
+    type IApplicationConnectionsReadModel,
     type IFeatureStrategiesReadModel,
     type StrategyVariantJsonPayload,
     type IFeatureLifecycleReadModel,

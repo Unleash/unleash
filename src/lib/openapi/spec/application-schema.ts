@@ -1,4 +1,5 @@
 import type { FromSchema } from 'json-schema-to-ts';
+import { applicationLinkedTokenSchema } from './application-linked-token-schema.js';
 import { applicationUsageSchema } from './application-usage-schema.js';
 
 export const applicationSchema = {
@@ -58,8 +59,24 @@ export const applicationSchema = {
                 $ref: '#/components/schemas/applicationUsageSchema',
             },
         },
+        connectedEnvironments: {
+            description:
+                'The environments where the application had an instance in the last 24 hours or evaluated a flag recently. Returned by the list of applications when the `applicationOverview` flag is enabled.',
+            type: 'array',
+            items: { type: 'string' },
+            example: ['development', 'production'],
+        },
+        linkedTokens: {
+            description:
+                'The API tokens linked to the application that you can read. Returned by the list of applications when the `applicationOverview` flag is enabled.',
+            type: 'array',
+            items: {
+                $ref: '#/components/schemas/applicationLinkedTokenSchema',
+            },
+        },
     },
     components: {
+        applicationLinkedTokenSchema,
         applicationUsageSchema,
     },
 } as const;

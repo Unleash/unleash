@@ -1,6 +1,7 @@
 import { applicationSchema } from './application-schema.js';
 import type { FromSchema } from 'json-schema-to-ts';
 import { applicationUsageSchema } from './application-usage-schema.js';
+import { applicationLinkedTokenSchema } from './application-linked-token-schema.js';
 
 export const applicationsSchema = {
     $id: '#/components/schemas/applicationsSchema',
@@ -28,6 +29,7 @@ export const applicationsSchema = {
         schemas: {
             applicationSchema,
             applicationUsageSchema,
+            applicationLinkedTokenSchema,
         },
     },
 } as const;

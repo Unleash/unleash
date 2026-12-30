@@ -264,6 +264,30 @@ test('should show missing features and strategies', async () => {
     expect(body).toMatchObject(expected);
 });
 
+test('shows an environment where the application has instances but evaluated nothing', async () => {
+    await db.stores.clientApplicationsStore.upsert({ appName: 'idle-app' });
+    await db.stores.clientInstanceStore.upsert({
+        appName: 'idle-app',
+        instanceId: 'idle-1',
+        environment: DEFAULT_ENV,
+    });
+
+    const { body } = await app.request
+        .get('/api/admin/metrics/applications/idle-app/overview')
+        .expect(200);
+
+    expect(body).toMatchObject({
+        featureCount: 0,
+        environments: [
+            {
+                name: DEFAULT_ENV,
+                instanceCount: 1,
+                issues: { missingFeatures: [] },
+            },
+        ],
+    });
+});
+
 test('should not return instances older than 24h', async () => {
     await app.request
         .post('/api/client/metrics')

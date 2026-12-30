@@ -132,6 +132,7 @@ export * from './integration-event-schema.js';
 export * from './integration-events-schema.js';
 export * from './legal-value-schema.js';
 export * from './link-schema.js';
+export * from './sdk-compatibility-schema.js';
 export * from './login-schema.js';
 export * from './maintenance-schema.js';
 export * from './me-schema.js';

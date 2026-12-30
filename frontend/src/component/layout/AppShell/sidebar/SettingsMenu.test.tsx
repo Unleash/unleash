@@ -10,7 +10,7 @@ import { SettingsMenu } from './SettingsMenu.tsx';
 const server = testServerSetup();
 
 beforeEach(() => {
-    localStorage.removeItem('unleash-theme');
+    localStorage.clear();
     testServerRoute(server, '/api/admin/user', {
         user: { id: 1, name: 'Jane Doe', email: 'jane@example.com' },
         permissions: [],

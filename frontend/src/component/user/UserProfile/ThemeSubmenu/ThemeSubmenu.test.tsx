@@ -3,11 +3,12 @@ import { act, screen, waitFor } from '@testing-library/react';
 import userEvent from '@testing-library/user-event';
 import { MenuList } from '@mui/material';
 import { render } from 'utils/testRenderer';
+import { toLocalStorageName } from 'utils/localStorageName';
 import { setLocalStorageItem } from 'utils/storage';
 import { ThemeSubmenu } from './ThemeSubmenu.tsx';
 
 beforeEach(() => {
-    localStorage.removeItem('unleash-theme');
+    localStorage.clear();
 });
 
 const renderThemeSubmenu = (
@@ -126,7 +127,7 @@ test('returns focus to the theme item with the left arrow key', async () => {
 });
 
 test('marks the current theme among the options', async () => {
-    setLocalStorageItem('unleash-theme', 'light');
+    setLocalStorageItem(toLocalStorageName('theme:v1'), 'light');
     const trigger = renderThemeSubmenu();
 
     await userEvent.hover(trigger);
@@ -138,7 +139,7 @@ test('marks the current theme among the options', async () => {
 });
 
 test('shows the current theme next to the theme item when asked to', () => {
-    setLocalStorageItem('unleash-theme', 'light');
+    setLocalStorageItem(toLocalStorageName('theme:v1'), 'light');
 
     const trigger = renderThemeSubmenu({ trailing: 'current-mode' });
 
@@ -149,7 +150,7 @@ test('shows the current theme next to the theme item when asked to', () => {
 });
 
 test('shows a chevron instead of the current theme by default', () => {
-    setLocalStorageItem('unleash-theme', 'light');
+    setLocalStorageItem(toLocalStorageName('theme:v1'), 'light');
 
     const trigger = renderThemeSubmenu();
 

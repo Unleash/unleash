@@ -7,6 +7,15 @@ import {
 } from './serverBackedKeys.ts';
 import type { UserSettings } from './userSettingsClient.ts';
 
+const appliedListeners = new Set<() => void>();
+
+export const onServerSettingsApplied = (listener: () => void) => {
+    appliedListeners.add(listener);
+    return () => {
+        appliedListeners.delete(listener);
+    };
+};
+
 const timeToLiveUntil = (expiresAt: string | undefined) =>
     expiresAt === undefined ? undefined : Date.parse(expiresAt) - Date.now();
 
@@ -39,5 +48,8 @@ export const applyServerSettings = (
         if (serverBackedKey !== undefined) {
             applyServerSetting(key, setting, serverBackedKey);
         }
+    }
+    for (const listener of appliedListeners) {
+        listener();
     }
 };

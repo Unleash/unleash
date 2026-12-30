@@ -40,6 +40,13 @@ export const isServerBackedKey = (
 ): boolean => findServerBackedKey(serverBackedKeys, key) !== undefined;
 
 export const serverBackedSettings = {
+    appearance: {
+        theme: {
+            key: 'theme:v1',
+            defaultValue: 'system',
+            legacyLocalStorageName: 'unleash-theme',
+        },
+    },
     newNavigation: {
         optIn: { key: 'new-navigation:v1', defaultValue: false },
         optInPopupDismissed: {

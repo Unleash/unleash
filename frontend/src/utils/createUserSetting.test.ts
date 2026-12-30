@@ -3,11 +3,13 @@ import { waitFor } from '@testing-library/react';
 import { recordSavedUserSettings, testServerSetup } from 'utils/testServer';
 import { createUserSetting } from './createUserSetting.ts';
 import { toLocalStorageName } from './localStorageName.ts';
+import { readUserSetting } from './readUserSetting.ts';
 import { getLocalStorageItem, setLocalStorageItem } from './storage.ts';
 
 const server = testServerSetup();
 
 const KEY = 'testKey';
+const setting = { key: KEY };
 const SERVER_BACKED_KEY = 'serverBackedKey';
 
 const storedValue = () => getLocalStorageItem(toLocalStorageName(KEY));
@@ -22,7 +24,7 @@ describe('createUserSetting', () => {
     });
 
     it('starts from the default value without storing it', () => {
-        const { value } = createUserSetting<string>(KEY, 'defaultValue', {
+        const { value } = createUserSetting<string>(setting, 'defaultValue', {
             isServerBacked: true,
         });
 
@@ -33,7 +35,7 @@ describe('createUserSetting', () => {
     it('starts from the value in local storage when there is one', () => {
         setLocalStorageItem(toLocalStorageName(KEY), 'storedValue');
 
-        const { value } = createUserSetting<string>(KEY, 'defaultValue', {
+        const { value } = createUserSetting<string>(setting, 'defaultValue', {
             isServerBacked: false,
         });
 
@@ -42,12 +44,16 @@ describe('createUserSetting', () => {
 
     it('stores a set value only in local storage when not server backed', async () => {
         const saved = recordSavedUserSettings(server);
-        const { setValue } = createUserSetting<string>(KEY, 'defaultValue', {
-            isServerBacked: false,
-        });
+        const { setValue } = createUserSetting<string>(
+            setting,
+            'defaultValue',
+            {
+                isServerBacked: false,
+            },
+        );
 
         const serverBackedSetting = createUserSetting<string>(
-            SERVER_BACKED_KEY,
+            { key: SERVER_BACKED_KEY },
             'defaultValue',
             { isServerBacked: true },
         );
@@ -66,9 +72,13 @@ describe('createUserSetting', () => {
 
     it('also saves a set value on the server when server backed', async () => {
         const saved = recordSavedUserSettings(server);
-        const { setValue } = createUserSetting<string>(KEY, 'defaultValue', {
-            isServerBacked: true,
-        });
+        const { setValue } = createUserSetting<string>(
+            setting,
+            'defaultValue',
+            {
+                isServerBacked: true,
+            },
+        );
 
         setValue('updatedValue');
 
@@ -82,10 +92,14 @@ describe('createUserSetting', () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
         const saved = recordSavedUserSettings(server);
-        const { setValue } = createUserSetting<string>(KEY, 'defaultValue', {
-            isServerBacked: true,
-            timeToLive: 60_000,
-        });
+        const { setValue } = createUserSetting<string>(
+            setting,
+            'defaultValue',
+            {
+                isServerBacked: true,
+                timeToLive: 60_000,
+            },
+        );
 
         setValue('updatedValue');
 
@@ -104,10 +118,14 @@ describe('createUserSetting', () => {
     it('keeps the value in local storage until its time to live has passed', () => {
         vi.useFakeTimers({ toFake: ['Date'] });
         vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
-        const { setValue } = createUserSetting<string>(KEY, 'defaultValue', {
-            isServerBacked: false,
-            timeToLive: 60_000,
-        });
+        const { setValue } = createUserSetting<string>(
+            setting,
+            'defaultValue',
+            {
+                isServerBacked: false,
+                timeToLive: 60_000,
+            },
+        );
 
         setValue('updatedValue');
 
@@ -117,8 +135,28 @@ describe('createUserSetting', () => {
         expect(storedValue()).toBeUndefined();
     });
 
+    it('does not bring back the legacy value once a set value expires', () => {
+        vi.useFakeTimers({ toFake: ['Date'] });
+        vi.setSystemTime(new Date('2026-01-01T00:00:00.000Z'));
+        const legacySetting = {
+            ...setting,
+            legacyLocalStorageName: 'legacy-setting',
+        };
+        setLocalStorageItem(legacySetting.legacyLocalStorageName, 'legacy');
+        const { setValue } = createUserSetting<string>(
+            legacySetting,
+            'defaultValue',
+            { isServerBacked: false, timeToLive: 60_000 },
+        );
+
+        setValue('updatedValue');
+        vi.setSystemTime(new Date('2026-01-01T00:01:00.001Z'));
+
+        expect(readUserSetting(legacySetting)).toBeUndefined();
+    });
+
     it('applies an updater function to the default value when nothing is stored', () => {
-        const { setValue } = createUserSetting<string[]>(KEY, ['default'], {
+        const { setValue } = createUserSetting<string[]>(setting, ['default'], {
             isServerBacked: false,
         });
 
@@ -128,8 +166,22 @@ describe('createUserSetting', () => {
         expect(storedValue()).toEqual(['default', 'first']);
     });
 
+    it('applies an updater function to the value stored under the legacy name', () => {
+        const legacyLocalStorageName = 'legacy-setting';
+        setLocalStorageItem(legacyLocalStorageName, ['legacy']);
+        const { setValue } = createUserSetting<string[]>(
+            { ...setting, legacyLocalStorageName },
+            [],
+            { isServerBacked: false },
+        );
+
+        setValue((previous) => [...previous, 'first']);
+
+        expect(storedValue()).toEqual(['legacy', 'first']);
+    });
+
     it('applies each updater function to the latest stored value', () => {
-        const { setValue } = createUserSetting<string[]>(KEY, [], {
+        const { setValue } = createUserSetting<string[]>(setting, [], {
             isServerBacked: false,
         });
 

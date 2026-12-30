@@ -4,13 +4,9 @@ import {
     createUserSetting,
     type ServerBackedOption,
 } from 'utils/createUserSetting';
-import { toLocalStorageName } from 'utils/localStorageName';
+import { readUserSetting, type StoredSetting } from 'utils/readUserSetting';
 import { basePath } from 'utils/formatPath';
-import {
-    getLocalStorageItem,
-    getSessionStorageItem,
-    setSessionStorageItem,
-} from 'utils/storage';
+import { getSessionStorageItem, setSessionStorageItem } from 'utils/storage';
 import { serverBackedSettings } from 'component/userSettings/serverBackedKeys';
 
 const listeners = new Set<() => void>();
@@ -28,18 +24,23 @@ const notify = () => {
     }
 };
 
-type BooleanSetting = { key: string; defaultValue: boolean };
+type BooleanSetting = StoredSetting & { defaultValue: boolean };
 
-export const readStoredBoolean = ({ key, defaultValue }: BooleanSetting) => {
-    const storedValue = getLocalStorageItem<unknown>(toLocalStorageName(key));
-    return typeof storedValue === 'boolean' ? storedValue : defaultValue;
+export const readStoredBoolean = (setting: BooleanSetting) => {
+    const storedValue = readUserSetting(setting);
+    return typeof storedValue === 'boolean'
+        ? storedValue
+        : setting.defaultValue;
 };
 
 const storedFlag = (setting: BooleanSetting) => ({
     read: () => readStoredBoolean(setting),
     set: (value: boolean, options: ServerBackedOption) => {
-        const { key, defaultValue } = setting;
-        createUserSetting<boolean>(key, defaultValue, options).setValue(value);
+        createUserSetting<boolean>(
+            setting,
+            setting.defaultValue,
+            options,
+        ).setValue(value);
         notify();
     },
 });

@@ -1,5 +1,6 @@
 import { afterEach, beforeEach, describe, expect, test, vi } from 'vitest';
 import { toLocalStorageName } from 'utils/localStorageName';
+import { readUserSetting } from 'utils/readUserSetting';
 import { getLocalStorageItem, setLocalStorageItem } from 'utils/storage';
 import { applyServerSettings } from './applyServerSettings.ts';
 
@@ -106,6 +107,40 @@ describe('applyServerSettings', () => {
         expect(
             window.localStorage.getItem(HIDDEN_ENVIRONMENTS_NAME),
         ).toBeNull();
+    });
+
+    describe('with a value stored under a legacy name', () => {
+        const theme = {
+            key: 'theme:v1',
+            defaultValue: 'system',
+            legacyLocalStorageName: 'legacy-theme',
+        };
+
+        beforeEach(() => {
+            setLocalStorageItem(theme.legacyLocalStorageName, 'legacy');
+        });
+
+        test('does not bring it back when the server row is null', () => {
+            applyServerSettings({ [theme.key]: { value: null } }, [theme]);
+
+            expect(readUserSetting(theme)).toBeUndefined();
+        });
+
+        test('does not bring it back once the server row expires', () => {
+            applyServerSettings(
+                {
+                    [theme.key]: {
+                        value: 'server',
+                        expiresAt: EXPIRES_AT.toISOString(),
+                    },
+                },
+                [theme],
+            );
+
+            vi.setSystemTime(EXPIRES_AT.getTime() + ONE_SECOND);
+
+            expect(readUserSetting(theme)).toBeUndefined();
+        });
     });
 
     test('keeps the local value when the server has no row for the key', () => {

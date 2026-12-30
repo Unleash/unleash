@@ -9,24 +9,15 @@ import {
 } from 'utils/testServer';
 import { getLocalStorageItem, setLocalStorageItem } from 'utils/storage';
 import { toLocalStorageName } from 'utils/localStorageName';
-import { SIGNED_IN_USER_ID, sessionRoutes } from 'utils/testSession';
+import { sessionRoutes } from 'utils/testSession';
 import type { UserSettings } from 'component/userSettings/userSettingsClient';
-import {
-    serverBackedKeys,
-    serverBackedSettings,
-} from 'component/userSettings/serverBackedKeys';
-import { SignedInUserFlagsProvider } from 'component/providers/SignedInUserFlagsProvider/SignedInUserFlagsProvider';
-import {
-    UserSettingsProvider,
-    useUserSettingsStatus,
-} from 'component/userSettings/UserSettingsProvider';
+import { serverBackedSettings } from 'component/userSettings/serverBackedKeys';
+import { serveUserSettings, WithUserSettings } from 'utils/testUserSettings';
 import { readStoredBoolean, useNewNavigation } from './useNewNavigation.ts';
 
 const { newNavigation } = serverBackedSettings;
 
 const server = testServerSetup();
-
-const SETTINGS_PATH = '/api/admin/user/settings';
 
 const storedValue = (key: string) =>
     getLocalStorageItem(toLocalStorageName(key));
@@ -239,31 +230,22 @@ describe('useNewNavigation', () => {
 describe('useNewNavigation with settings saved in user settings', () => {
     const { signIn } = sessionRoutes(server);
 
-    const serveSavedSettings = (settings: UserSettings) => {
-        testServerRoute(server, '/api/admin/ui-config', {
-            flags: { improvedSidebarNavigation: true, userSettings: true },
-            unleashContext: { userId: String(SIGNED_IN_USER_ID) },
+    const serveSavedSettings = (settings: UserSettings) =>
+        serveUserSettings(server, {
+            flags: { improvedSidebarNavigation: true },
+            settings,
         });
-        testServerRoute(server, SETTINGS_PATH, { settings });
-        signIn();
-    };
-
-    const ControlsOnceSettingsLoad = () => {
-        const isLoaded = useUserSettingsStatus() === 'loaded';
-        return isLoaded ? <NewNavigationControls /> : null;
-    };
 
     const renderWithUserSettings = () =>
         render(
-            <SignedInUserFlagsProvider>
-                <UserSettingsProvider keys={serverBackedKeys}>
-                    <ControlsOnceSettingsLoad />
-                </UserSettingsProvider>
-            </SignedInUserFlagsProvider>,
+            <WithUserSettings>
+                <NewNavigationControls />
+            </WithUserSettings>,
         );
 
     beforeEach(() => {
         window.localStorage.clear();
+        signIn();
     });
 
     it('uses the new navigation when the opt-in is saved', async () => {
@@ -310,6 +292,15 @@ describe('readStoredBoolean', () => {
         setLocalStorageItem(toLocalStorageName(setting.key), false);
 
         expect(readStoredBoolean(setting)).toBe(false);
+    });
+
+    it('uses the boolean stored under the legacy name', () => {
+        const legacyLocalStorageName = 'legacy-stored-boolean';
+        setLocalStorageItem(legacyLocalStorageName, false);
+
+        expect(readStoredBoolean({ ...setting, legacyLocalStorageName })).toBe(
+            false,
+        );
     });
 
     it('falls back to the default when nothing is stored', () => {

@@ -13,9 +13,8 @@ import {
     createUserSetting,
     type ServerBackedOption,
 } from 'utils/createUserSetting';
-import { toLocalStorageName } from 'utils/localStorageName';
 import { isPlainObject } from 'utils/plainObject';
-import { getLocalStorageItem } from 'utils/storage';
+import { readUserSetting } from 'utils/readUserSetting';
 import { serverBackedSettings } from 'component/userSettings/serverBackedKeys';
 
 const MAX_INTERACTIONS = 50;
@@ -27,14 +26,14 @@ const { feedbackSurveys } = serverBackedSettings;
 
 const interactions = (options: ServerBackedOption) =>
     createUserSetting<string[]>(
-        feedbackSurveys.interactions.key,
+        feedbackSurveys.interactions,
         [...feedbackSurveys.interactions.defaultValue],
         options,
     );
 
 const gracePeriod = (options: ServerBackedOption) =>
     createUserSetting<string>(
-        feedbackSurveys.gracePeriod.key,
+        feedbackSurveys.gracePeriod,
         feedbackSurveys.gracePeriod.defaultValue,
         {
             ...options,
@@ -44,20 +43,17 @@ const gracePeriod = (options: ServerBackedOption) =>
 
 const impressions = (options: ServerBackedOption) =>
     createUserSetting<Counts>(
-        feedbackSurveys.impressions.key,
+        feedbackSurveys.impressions,
         { ...feedbackSurveys.impressions.defaultValue },
         options,
     );
 
 const occurrences = (options: ServerBackedOption) =>
     createUserSetting<Counts>(
-        feedbackSurveys.occurrences.key,
+        feedbackSurveys.occurrences,
         { ...feedbackSurveys.occurrences.defaultValue },
         options,
     );
-
-const storedValue = (key: string): unknown =>
-    getLocalStorageItem(toLocalStorageName(key));
 
 const toFlagNames = (value: unknown): string[] =>
     Array.isArray(value)
@@ -80,15 +76,15 @@ const increment = (value: unknown, flagName: string): Counts => {
 };
 
 export const hasInteractedWithSurvey = (flagName: string): boolean =>
-    toFlagNames(storedValue(feedbackSurveys.interactions.key)).includes(
+    toFlagNames(readUserSetting(feedbackSurveys.interactions)).includes(
         flagName,
     );
 
 export const isInSurveyGracePeriod = (): boolean =>
-    storedValue(feedbackSurveys.gracePeriod.key) === 'active';
+    readUserSetting(feedbackSurveys.gracePeriod) === 'active';
 
 export const surveyImpressionCount = (flagName: string): number =>
-    toCounts(storedValue(feedbackSurveys.impressions.key))[flagName] ?? 0;
+    toCounts(readUserSetting(feedbackSurveys.impressions))[flagName] ?? 0;
 
 export const startSurveyGracePeriod = (options: ServerBackedOption): void => {
     gracePeriod(options).setValue('active');
@@ -121,7 +117,7 @@ export const recordSurveyImpression = (
 };
 
 export const surveyOccurrenceCount = (flagName: string): number =>
-    toCounts(storedValue(feedbackSurveys.occurrences.key))[flagName] ?? 0;
+    toCounts(readUserSetting(feedbackSurveys.occurrences))[flagName] ?? 0;
 
 export const recordSurveyOccurrence = (
     flagName: string,

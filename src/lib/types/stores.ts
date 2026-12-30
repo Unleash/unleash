@@ -70,6 +70,7 @@ import {
 import type { IFeatureLinkStore } from '../features/feature-links/feature-link-store-type.js';
 import type { IUnknownFlagsStore } from '../features/metrics/unknown-flags/unknown-flags-store.js';
 import type { IClientSdkUsageStore } from '../features/client-sdk-usage/client-sdk-usage-store.js';
+import type { IClientSdkUsageReadModel } from '../features/client-sdk-usage/client-sdk-usage-read-model.js';
 import type { IFeatureLinksReadModel } from '../features/feature-links/feature-links-read-model-type.js';
 import type { UserUpdatesReadModel } from '../features/users/user-updates-read-model.js';
 import type { IEdgeTokenStore } from './stores/edge-store.js';
@@ -143,6 +144,7 @@ export interface IUnleashStores {
     featureLinkStore: IFeatureLinkStore;
     unknownFlagsStore: IUnknownFlagsStore;
     clientSdkUsageStore: IClientSdkUsageStore;
+    clientSdkUsageReadModel: IClientSdkUsageReadModel;
     featureLinkReadModel: IFeatureLinksReadModel;
     edgeTokenStore: IEdgeTokenStore;
 }
@@ -213,6 +215,7 @@ export {
     type IFeatureLinkStore,
     type IUnknownFlagsStore,
     type IClientSdkUsageStore,
+    type IClientSdkUsageReadModel,
     type IFeatureLinksReadModel,
     type IEdgeTokenStore,
 };

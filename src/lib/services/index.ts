@@ -209,6 +209,7 @@ import type {
 import type { IPrivateProjectChecker } from '../features/private-project/privateProjectCheckerType.js';
 import { UnknownFlagsService } from '../features/metrics/unknown-flags/unknown-flags-service.js';
 import { ClientSdkUsageService } from '../features/client-sdk-usage/client-sdk-usage-service.js';
+import { SdkCompatibilityService } from '../features/client-sdk-usage/sdk-compatibility-service.js';
 import type FeatureLinkService from '../features/feature-links/feature-link-service.js';
 import { createUserService } from '../features/users/createUserService.js';
 import { UiConfigService } from '../ui-config/ui-config-service.js';
@@ -493,6 +494,9 @@ export const createServices = (
     const clientFeatureToggleService = db
         ? createClientFeatureToggleService(db, config)
         : createFakeClientFeatureToggleService(config);
+    const sdkCompatibilityService = new SdkCompatibilityService(stores, {
+        clientFeatureToggleService,
+    });
 
     const frontendApiService = db
         ? createFrontendApiService(
@@ -657,6 +661,7 @@ export const createServices = (
         openApiService,
         clientSpecService,
         clientSdkUsageService,
+        sdkCompatibilityService,
         playgroundService,
         groupService,
         frontendApiService,
@@ -815,6 +820,7 @@ export interface IUnleashServices {
     openApiService: OpenApiService;
     clientSpecService: ClientSpecService;
     clientSdkUsageService: ClientSdkUsageService;
+    sdkCompatibilityService: SdkCompatibilityService;
     patService: PatService;
     lastSeenService: LastSeenService;
     instanceStatsService: InstanceStatsService;

@@ -52,3 +52,44 @@ test('opens the create application dialog while applicationOverview is on', asyn
 
     await screen.findByLabelText('Name');
 });
+
+test('describes applications and shows where each is connected and its linked projects while applicationOverview is on', async () => {
+    setupApi([
+        {
+            appName: 'myApp1',
+            usage: [{ project: '*', environments: ['old', 'development'] }],
+            connectedEnvironments: ['development'],
+            linkedTokens: [
+                {
+                    environment: 'development',
+                    expiresAt: null,
+                    projects: ['default'],
+                },
+            ],
+        },
+        { appName: 'myApp2', connectedEnvironments: [], linkedTokens: [] },
+    ]);
+    testServerRoute(server, '/api/admin/ui-config', {
+        flags: { applicationOverview: true },
+    });
+    render(<PaginatedApplicationList />);
+
+    await screen.findByText(/by the app name it reported/);
+    await screen.findByText('1 environment');
+    expect(screen.getByText('1 project')).toBeInTheDocument();
+    expect(screen.getByText('Not connected')).toBeInTheDocument();
+    expect(screen.getByText('Environments')).toBeInTheDocument();
+    expect(screen.getByText('Projects')).toBeInTheDocument();
+    expect(screen.queryByText('Project(environment)')).not.toBeInTheDocument();
+});
+
+test('explains how applications appear when there are none and applicationOverview is on', async () => {
+    setupApi([]);
+    testServerRoute(server, '/api/admin/ui-config', {
+        flags: { applicationOverview: true },
+    });
+    render(<PaginatedApplicationList />);
+
+    await screen.findByText(/An application appears here when an SDK/);
+    expect(screen.getByText('Connect an SDK')).toBeInTheDocument();
+});

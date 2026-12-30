@@ -21,7 +21,10 @@ const within = (days: number) => `within ${pluralize(days, 'day')}`;
 // what someone has to act on: an environment whose tokens have all expired, or
 // working tokens that are about to
 export const buildTokenNotices = (
-    environments: { name: string; tokens: ApiTokenSchema[] }[],
+    environments: {
+        name: string;
+        tokens: Pick<ApiTokenSchema, 'expiresAt'>[];
+    }[],
     // false when a token the viewer can't see could be the working one
     allTokensVisible: boolean,
 ): string[] =>

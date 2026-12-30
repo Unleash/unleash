@@ -68,7 +68,7 @@ export const CreateApplicationDialog = ({
             >
                 <Input
                     label='Name'
-                    description='The app name your SDK is configured with. It cannot be changed later.'
+                    description='Must match the appName in your SDK configuration exactly. If they differ, the SDK shows up as a separate application. It cannot be changed later.'
                     value={appName}
                     onChange={(event) => {
                         setAppName(event.target.value);

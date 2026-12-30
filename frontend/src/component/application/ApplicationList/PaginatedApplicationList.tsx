@@ -12,6 +12,8 @@ import { PaginatedTable } from 'component/common/Table';
 import { IconCell } from 'component/common/Table/cells/IconCell/IconCell';
 import { LinkCell } from 'component/common/Table/cells/LinkCell/LinkCell';
 import { ApplicationUsageCell } from './ApplicationUsageCell/ApplicationUsageCell.tsx';
+import { ApplicationEnvironmentsCell } from './ApplicationEnvironmentsCell/ApplicationEnvironmentsCell.tsx';
+import { ApplicationProjectsCell } from './ApplicationProjectsCell/ApplicationProjectsCell.tsx';
 import type { ApplicationSchema } from 'openapi';
 import {
     encodeQueryParams,
@@ -27,6 +29,7 @@ import useLoading from 'hooks/useLoading';
 import { useUiFlag } from 'hooks/useUiFlag';
 import PermissionButton from 'component/common/PermissionButton/PermissionButton';
 import { UPDATE_APPLICATION } from 'component/providers/AccessProvider/permissions';
+import { ApplicationNameCell } from './ApplicationNameCell/ApplicationNameCell.tsx';
 import { CreateApplicationDialog } from './CreateApplicationDialog/CreateApplicationDialog.tsx';
 import mapValues from 'lodash.mapvalues';
 
@@ -36,9 +39,34 @@ const InfoMessage = styled('div')(({ theme }) => ({
     minHeight: '150px',
 }));
 
-const renderNoResults = (query: string | null | undefined) => {
+const StyledHeader = styled('div')(({ theme }) => ({
+    '& small': {
+        display: 'block',
+        whiteSpace: 'normal',
+        fontSize: theme.typography.body2.fontSize,
+        color: theme.palette.text.secondary,
+    },
+}));
+
+const renderNoResults = (
+    query: string | null | undefined,
+    applicationOverview: boolean,
+) => {
     if (typeof query === 'string' && query.length > 0) {
-        return renderNoMatchingSearch(query);
+        return renderNoMatchingSearch(query, applicationOverview);
+    }
+    if (applicationOverview) {
+        return (
+            <InfoMessage>
+                No applications yet. An application appears here when an SDK
+                connects with its app name, or you can create one first to set
+                up its tokens.
+                <br />
+                <Link href='https://docs.getunleash.io/sdks/'>
+                    Connect an SDK
+                </Link>
+            </InfoMessage>
+        );
     }
     return (
         <InfoMessage>
@@ -54,8 +82,16 @@ const renderNoResults = (query: string | null | undefined) => {
     );
 };
 
-const renderNoMatchingSearch = (query: string) => (
-    <InfoMessage>No application found matching "{query}"</InfoMessage>
+const renderNoMatchingSearch = (
+    query: string,
+    applicationOverview: boolean,
+) => (
+    <InfoMessage>
+        No application found matching "{query}"
+        {applicationOverview
+            ? ". Names come from your SDK's appName setting."
+            : null}
+    </InfoMessage>
 );
 
 const columnHelper = createColumnHelper<ApplicationSchema>();
@@ -109,28 +145,61 @@ export const PaginatedApplicationList = () => {
                 meta: { width: '50%' },
                 cell: ({
                     row: {
-                        original: { appName, description },
+                        original: { appName, description, linkedTokens },
                     },
-                }: any) => (
-                    <LinkCell
-                        title={displayApplicationName(appName)}
-                        to={`/applications/${encodeURIComponent(appName)}`}
-                        subtitle={description}
-                    />
-                ),
+                }: any) =>
+                    applicationOverview ? (
+                        <ApplicationNameCell
+                            appName={appName}
+                            description={description}
+                            linkedTokens={linkedTokens}
+                        />
+                    ) : (
+                        <LinkCell
+                            title={displayApplicationName(appName)}
+                            to={`/applications/${encodeURIComponent(appName)}`}
+                            subtitle={description}
+                        />
+                    ),
             }),
-            columnHelper.accessor('usage', {
-                header: 'Project(environment)',
-                meta: { width: '50%' },
-                enableSorting: false,
-                cell: ({
-                    row: { original },
-                }: {
-                    row: { original: ApplicationSchema };
-                }) => <ApplicationUsageCell usage={original.usage} />,
-            }),
+            ...(applicationOverview
+                ? [
+                      columnHelper.accessor('connectedEnvironments', {
+                          id: 'environments',
+                          header: 'Environments',
+                          enableSorting: false,
+                          cell: ({ getValue, row: { original } }) => (
+                              <ApplicationEnvironmentsCell
+                                  appName={original.appName}
+                                  environments={getValue()}
+                              />
+                          ),
+                      }),
+                      columnHelper.accessor('linkedTokens', {
+                          id: 'projects',
+                          header: 'Projects',
+                          enableSorting: false,
+                          cell: ({ getValue }) => (
+                              <ApplicationProjectsCell
+                                  linkedTokens={getValue()}
+                              />
+                          ),
+                      }),
+                  ]
+                : [
+                      columnHelper.accessor('usage', {
+                          header: 'Project(environment)',
+                          meta: { width: '50%' },
+                          enableSorting: false,
+                          cell: ({
+                              row: { original },
+                          }: {
+                              row: { original: ApplicationSchema };
+                          }) => <ApplicationUsageCell usage={original.usage} />,
+                      }),
+                  ]),
         ],
-        [],
+        [applicationOverview],
     );
 
     const table = useReactTable(
@@ -155,30 +224,37 @@ export const PaginatedApplicationList = () => {
             <PageContent
                 bodyClass='no-padding'
                 header={
-                    <PageHeader
-                        title={`Applications (${total})`}
-                        actions={
-                            <>
-                                <Search
-                                    initialValue={query || ''}
-                                    onChange={setSearchValue}
-                                />
-                                {applicationOverview ? (
-                                    <>
-                                        <PageHeader.Divider />
-                                        <PermissionButton
-                                            permission={UPDATE_APPLICATION}
-                                            onClick={() =>
-                                                setCreateDialogOpen(true)
-                                            }
-                                        >
-                                            New application
-                                        </PermissionButton>
-                                    </>
-                                ) : null}
-                            </>
-                        }
-                    />
+                    <StyledHeader>
+                        <PageHeader
+                            title={`Applications (${total})`}
+                            subtitle={
+                                applicationOverview
+                                    ? 'Every service that has connected to Unleash with an SDK, by the app name it reported. Create one to give it its own tokens.'
+                                    : undefined
+                            }
+                            actions={
+                                <>
+                                    <Search
+                                        initialValue={query || ''}
+                                        onChange={setSearchValue}
+                                    />
+                                    {applicationOverview ? (
+                                        <>
+                                            <PageHeader.Divider />
+                                            <PermissionButton
+                                                permission={UPDATE_APPLICATION}
+                                                onClick={() =>
+                                                    setCreateDialogOpen(true)
+                                                }
+                                            >
+                                                New application
+                                            </PermissionButton>
+                                        </>
+                                    ) : null}
+                                </>
+                            }
+                        />
+                    </StyledHeader>
                 }
             >
                 <div className={themeStyles.fullwidth}>
@@ -194,7 +270,7 @@ export const PaginatedApplicationList = () => {
                                 </div>
                             </SearchHighlightProvider>
                         }
-                        elseShow={renderNoResults(query)}
+                        elseShow={renderNoResults(query, applicationOverview)}
                     />
                 </div>
             </PageContent>

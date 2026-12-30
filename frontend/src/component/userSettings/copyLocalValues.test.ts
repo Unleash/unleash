@@ -3,7 +3,7 @@ import { beforeEach, describe, expect, test, vi } from 'vitest';
 import { toLocalStorageName } from 'utils/localStorageName';
 import { setLocalStorageItem } from 'utils/storage';
 import { testServerSetup } from 'utils/testServer';
-import { copyLocalValues, SYNC_DONE_KEY } from './copyLocalValues.ts';
+import { copyLocalValues, SYNCED_KEYS_KEY } from './copyLocalValues.ts';
 import type { UserSettings } from './userSettingsClient.ts';
 
 const server = testServerSetup();
@@ -21,7 +21,10 @@ const HIDDEN_ENVIRONMENTS_NAME = toLocalStorageName('hidden-environments:v1');
 const PROJECT_FILTER_NAME = toLocalStorageName('project-filter');
 const THEME_NAME = toLocalStorageName('theme');
 
-const SYNC_DONE = { [SYNC_DONE_KEY]: { value: true } };
+const synced = (...syncedKeys: string[]) => ({
+    [SYNCED_KEYS_KEY]: { value: syncedKeys },
+});
+const ALL_SYNCED = synced('hidden-environments:v1', 'project-filter', 'theme');
 
 const recordSaves = ({
     statuses = [],
@@ -54,7 +57,7 @@ describe('copyLocalValues', () => {
         window.localStorage.clear();
     });
 
-    test('saves each value to copy on its own, then marks the sync as done', async () => {
+    test('saves each value to copy on its own, then the list of synced keys', async () => {
         setLocalStorageItem(HIDDEN_ENVIRONMENTS_NAME, ['dev']);
         setLocalStorageItem(THEME_NAME, 'dark');
         const saves = recordSaves();
@@ -64,7 +67,7 @@ describe('copyLocalValues', () => {
         expect(saves).toEqual([
             { 'hidden-environments:v1': { value: ['dev'] } },
             { theme: { value: 'dark' } },
-            SYNC_DONE,
+            ALL_SYNCED,
         ]);
     });
 
@@ -78,31 +81,57 @@ describe('copyLocalValues', () => {
         expect(window.localStorage.getItem(THEME_NAME)).toBe(stored);
     });
 
-    test('marks the sync as done without saving values when there is nothing to copy', async () => {
+    test('saves only the list of synced keys when there is nothing to copy', async () => {
         setLocalStorageItem(THEME_NAME, 'light');
         const saves = recordSaves();
 
         await copy();
 
-        expect(saves).toEqual([SYNC_DONE]);
+        expect(saves).toEqual([ALL_SYNCED]);
     });
 
-    test('does nothing when the sync is already marked done', async () => {
+    test('does not overwrite a value already on the server', async () => {
         setLocalStorageItem(THEME_NAME, 'dark');
         const saves = recordSaves();
 
-        await copy(SYNC_DONE);
+        await copy({ theme: { value: 'blue' } });
+
+        expect(saves).toEqual([ALL_SYNCED]);
+    });
+
+    test('does nothing when every key is listed as synced', async () => {
+        setLocalStorageItem(THEME_NAME, 'dark');
+        const saves = recordSaves();
+
+        await copy(ALL_SYNCED);
 
         expect(saves).toEqual([]);
     });
 
-    test('copies again when the sync-done setting was removed', async () => {
+    test.each([
+        { list: 'was removed', value: null },
+        { list: 'is not a list', value: true },
+    ])('copies every key again when the list of synced keys $list', async ({
+        value,
+    }) => {
         setLocalStorageItem(THEME_NAME, 'dark');
         const saves = recordSaves();
 
-        await copy({ [SYNC_DONE_KEY]: { value: null } });
+        await copy({ [SYNCED_KEYS_KEY]: { value } });
 
-        expect(saves).toEqual([{ theme: { value: 'dark' } }, SYNC_DONE]);
+        expect(saves).toEqual([{ theme: { value: 'dark' } }, ALL_SYNCED]);
+    });
+
+    test('copies only the keys missing from the list, then saves the full list', async () => {
+        setLocalStorageItem(HIDDEN_ENVIRONMENTS_NAME, ['dev']);
+        setLocalStorageItem(THEME_NAME, 'dark');
+        const saves = recordSaves();
+
+        await copy(
+            synced('hidden-environments:v1', 'project-filter', 'retired:v1'),
+        );
+
+        expect(saves).toEqual([{ theme: { value: 'dark' } }, ALL_SYNCED]);
     });
 
     test('saves one value at a time', async () => {
@@ -148,7 +177,7 @@ describe('copyLocalValues', () => {
             { 'hidden-environments:v1': { value: ['dev'] } },
             { 'project-filter': { value: 'refused' } },
             { theme: { value: 'dark' } },
-            SYNC_DONE,
+            ALL_SYNCED,
         ]);
     });
 
@@ -163,8 +192,40 @@ describe('copyLocalValues', () => {
 
         expect(saves).toEqual([
             { 'hidden-environments:v1': { value: ['dev'] } },
-            SYNC_DONE,
+            ALL_SYNCED,
         ]);
+    });
+
+    describe('with a key registered as a pattern', () => {
+        const pattern = /columns-.+:v1/;
+        const keysWithPattern = [{ key: pattern, defaultValue: [] }];
+        const copyWithPattern = (settings: UserSettings = {}) =>
+            copyLocalValues({ settings, keys: keysWithPattern, now: NOW });
+
+        beforeEach(() => {
+            setLocalStorageItem(toLocalStorageName('columns-flags:v1'), ['a']);
+            setLocalStorageItem(toLocalStorageName('columns-users:v1'), ['b']);
+        });
+
+        test('lists a pattern once, however many values match it', async () => {
+            const saves = recordSaves();
+
+            await copyWithPattern();
+
+            expect(saves).toEqual([
+                { 'columns-flags:v1': { value: ['a'] } },
+                { 'columns-users:v1': { value: ['b'] } },
+                synced(String(pattern)),
+            ]);
+        });
+
+        test('sends nothing when the pattern is listed as synced', async () => {
+            const saves = recordSaves();
+
+            await copyWithPattern(synced(String(pattern)));
+
+            expect(saves).toEqual([]);
+        });
     });
 
     describe('with a legacy local storage name', () => {
@@ -197,7 +258,7 @@ describe('copyLocalValues', () => {
                         expiresAt: expect.any(String),
                     },
                 },
-                SYNC_DONE,
+                synced('theme'),
             ]);
             expect(window.localStorage.getItem(THEME_NAME)).toBe(legacyItem);
         });

@@ -7,9 +7,7 @@ import {
 import type { ServerBackedKey } from './serverBackedKeys.ts';
 import { saveSettings, type UserSettings } from './userSettingsClient.ts';
 
-// Once set, the copy never runs again for the user. To copy keys added
-// later, bump the version so every user copies once more.
-export const SYNC_DONE_KEY = 'user-settings-sync-done:v1';
+export const SYNCED_KEYS_KEY = 'user-settings-synced-keys:v1';
 
 type CopyLocalValuesInput = {
     settings: UserSettings;
@@ -19,8 +17,10 @@ type CopyLocalValuesInput = {
 
 type CopyResult = 'copied' | 'interrupted';
 
-const isSyncDone = (settings: UserSettings) =>
-    settings[SYNC_DONE_KEY]?.value === true;
+const readSyncedKeys = (settings: UserSettings): unknown[] => {
+    const syncedKeys = settings[SYNCED_KEYS_KEY]?.value;
+    return Array.isArray(syncedKeys) ? syncedKeys : [];
+};
 
 type SaveOneAtATimeInput = {
     settings: UserSettings;
@@ -53,14 +53,18 @@ export const copyLocalValues = async ({
     keys,
     now,
 }: CopyLocalValuesInput): Promise<void> => {
-    if (isSyncDone(settings)) {
+    const syncedKeys = readSyncedKeys(settings);
+    const keysToCopy = keys.filter(
+        ({ key }) => !syncedKeys.includes(String(key)),
+    );
+    if (keysToCopy.length === 0) {
         return;
     }
-    const localValues: LocalValues = readLocalValues(keys);
+    const localValues: LocalValues = readLocalValues(keysToCopy);
     const unsyncedValues = selectUnsyncedValues({
         localValues,
         settings,
-        keys,
+        keys: keysToCopy,
         now,
     });
     const isStillLocal = (key: string) =>
@@ -79,5 +83,7 @@ export const copyLocalValues = async ({
     if (copyResult === 'interrupted') {
         return;
     }
-    await saveSettings({ [SYNC_DONE_KEY]: { value: true } });
+    await saveSettings({
+        [SYNCED_KEYS_KEY]: { value: keys.map(({ key }) => String(key)) },
+    });
 };

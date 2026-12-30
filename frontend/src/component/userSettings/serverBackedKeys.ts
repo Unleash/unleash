@@ -9,7 +9,9 @@ type ServerBackedKeyWithLegacyName = {
     defaultValue: unknown;
     // The local storage name a value was kept under before it became a
     // server-backed key. The copy to the server reads the value from there
-    // and, once saved, stores it under the key's local storage name.
+    // and, once saved, stores it under the key's local storage name. Only for
+    // users who haven't synced this key yet: adding it to a registered key
+    // needs a new key name.
     legacyLocalStorageName: string;
 };
 

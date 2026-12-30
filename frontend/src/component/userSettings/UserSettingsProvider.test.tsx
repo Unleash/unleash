@@ -18,7 +18,7 @@ import {
     useUserSettingsStatus,
 } from './UserSettingsProvider.tsx';
 import type { UserSettings } from './userSettingsClient.ts';
-import { SYNC_DONE_KEY } from './copyLocalValues.ts';
+import { SYNCED_KEYS_KEY } from './copyLocalValues.ts';
 
 const server = testServerSetup();
 
@@ -271,7 +271,7 @@ describe('UserSettingsProvider', () => {
         );
     });
 
-    test('does not copy local values when the loaded settings mark the sync as done', async () => {
+    test('does not copy local values when the loaded settings list every key as synced', async () => {
         signIn();
         testServerRoute(
             server,
@@ -284,7 +284,7 @@ describe('UserSettingsProvider', () => {
         testServerRoute(server, SETTINGS_PATH, {
             settings: {
                 [SERVER_BACKED_KEY]: { value: 'from server' },
-                [SYNC_DONE_KEY]: { value: true },
+                [SYNCED_KEYS_KEY]: { value: [SERVER_BACKED_KEY] },
             },
         });
         setLocalStorageItem(SERVER_BACKED_NAME, 'from local');

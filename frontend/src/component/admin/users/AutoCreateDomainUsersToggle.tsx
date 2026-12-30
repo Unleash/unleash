@@ -70,19 +70,41 @@ export const AutoCreateDomainUsersToggle = ({
         }
     };
 
-    if (!instanceStatus?.ucaSignup) return null;
-    if (!instanceStatus.emailDomain && !showFallback) return null;
+    if (!instanceStatus) return null;
+
+    const {
+        emailDomain,
+        ucaSignup,
+        autoCreateDomainUsers: managedSetting,
+    } = instanceStatus;
+    const canShow = ucaSignup
+        ? emailDomain || showFallback
+        : emailDomain && showFallback && typeof managedSetting === 'boolean';
+    if (!canShow) return null;
+
+    if (!ucaSignup) {
+        return (
+            <StyledElement>
+                <Typography variant='body2'>
+                    Automatic account creation for{' '}
+                    <strong>@{emailDomain}</strong> is{' '}
+                    {managedSetting ? 'enabled' : 'disabled'}. Unleash Cloud
+                    manages this setting.
+                </Typography>
+            </StyledElement>
+        );
+    }
 
     return (
         <StyledElement>
             <StyledContainer>
-                {instanceStatus.emailDomain ? (
+                {emailDomain ? (
                     <>
                         <StyledBody>
                             <Typography variant='body2'>
                                 Allow people with{' '}
-                                <strong>@{instanceStatus.emailDomain}</strong>{' '}
-                                emails to join automatically
+                                <strong>@{emailDomain}</strong> emails to join
+                                automatically
                             </Typography>
                             <HelpIcon
                                 tooltip={

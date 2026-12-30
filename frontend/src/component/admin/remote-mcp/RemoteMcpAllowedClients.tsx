@@ -62,6 +62,8 @@ const AllowedClientsForm = ({ saved, onSaved }: IAllowedClientsFormProps) => {
     const isDirty =
         redirectUris.join('\n') !== savedRedirectUrisText ||
         allowLocalClients !== saved.allowLocalClients;
+    const noClientsAllowed =
+        saved.redirectUris.length === 0 && !saved.allowLocalClients;
     const removesClient =
         saved.redirectUris.some((uri) => !redirectUris.includes(uri)) ||
         (saved.allowLocalClients && !allowLocalClients);
@@ -85,6 +87,12 @@ const AllowedClientsForm = ({ saved, onSaved }: IAllowedClientsFormProps) => {
 
     return (
         <StyledSection>
+            {noClientsAllowed ? (
+                <Alert severity='info'>
+                    No apps can connect yet. Add an app’s redirect URIs, or
+                    allow apps on the user’s own computer, then save.
+                </Alert>
+            ) : null}
             <Input
                 label='Redirect URIs'
                 description='The addresses an app sends the user back to after they sign in, one per line, such as https://claude.ai/api/mcp/auth_callback. End an address with /* to allow any path under it.'

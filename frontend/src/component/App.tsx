@@ -31,6 +31,7 @@ import { IntroProvider } from './onboarding/intro/IntroProvider.tsx';
 import { useUiFlag } from 'hooks/useUiFlag';
 import { UxTweakWidgets } from './uxtweak/UxTweakWidgets.tsx';
 import { useUserSettingsStatus } from './userSettings/UserSettingsProvider.tsx';
+import { NavigationViewRecorder } from './layout/NavigationViewRecorder/NavigationViewRecorder.tsx';
 
 const FeedbackModule = lazy(
     () => import('./feedbackModule/delivery/FeedbackModule.tsx'),
@@ -141,6 +142,8 @@ export const App = () => {
                                                         </Suspense>
                                                     </ErrorBoundary>
                                                 ) : null}
+
+                                                <NavigationViewRecorder />
 
                                                 <SplashOverlay />
 

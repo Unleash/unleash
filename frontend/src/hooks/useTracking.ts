@@ -65,9 +65,10 @@ const createTracker = (
  *
  * Call the tracker from the handler for whatever the user did: a click, a key press, a form
  * submit. Call it before navigate() if you are navigating. Avoid calling it from an effect: an
- * effect re-runs on every dependency change and may send the event twice. Two events are the
+ * effect re-runs on every dependency change and may send the event twice. Three events are the
  * exception because no handler produces them: a dialog sends opened from an effect on its open
- * prop, and a search box sends succeeded from an effect on the settled query.
+ * prop, a search box sends succeeded from an effect on the settled query, and a view sends
+ * succeeded from an effect on what is shown.
  *
  * The declaration is read through a ref at call time, so the returned function stays stable
  * across renders and is safe in effect dependency lists.

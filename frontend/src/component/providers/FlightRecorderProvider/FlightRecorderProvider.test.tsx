@@ -4,22 +4,20 @@ import userEvent from '@testing-library/user-event';
 import { beforeEach, expect, it } from 'vitest';
 import { render } from 'utils/testRenderer';
 import { testServerRoute, testServerSetup } from 'utils/testServer';
-import type { FlightRecorder } from '@unleash/sdk-flight-recorder';
+import { fakeFlightRecorder } from 'utils/testTracking';
 import { FlightRecorderProvider } from './FlightRecorderProvider';
 
 const server = testServerSetup();
 
 const recorded: { eventName: string; path?: string }[] = [];
-const fakeRecorder = (): FlightRecorder =>
-    ({
-        record: (event) =>
-            recorded.push({
-                eventName: event.eventName,
-                path: (event.payload as { path?: string }).path,
-            }),
-        flush: async () => {},
-        close: async () => {},
-    }) as unknown as FlightRecorder;
+const fakeRecorder = () =>
+    fakeFlightRecorder((event) => {
+        const { eventName, payload } = event as {
+            eventName: string;
+            payload: { path?: string };
+        };
+        recorded.push({ eventName, path: payload.path });
+    });
 
 // The flag payload carries the recorder URL, and the identity opens the gate that
 // holds the first pageview until the userId is known.

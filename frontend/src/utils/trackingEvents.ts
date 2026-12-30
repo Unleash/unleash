@@ -109,7 +109,8 @@ export type CustomEvents =
     | 'list-filters'
     | 'event-log'
     | 'tags'
-    | 'flag-payload-schema';
+    | 'flag-payload-schema'
+    | 'navigation';
 
 /**
  * One verb per meaning. A new verb is only added when it is not a synonym of one already here:

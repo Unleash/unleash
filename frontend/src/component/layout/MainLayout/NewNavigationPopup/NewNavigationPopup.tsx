@@ -1,6 +1,9 @@
 import { Button, SvgIcon } from '@mui/material';
 import SideNavigationIcon from 'assets/icons/menu/side-navigation.svg?react';
 import { useNewNavigation } from 'hooks/useNewNavigation';
+import { useTracking } from 'hooks/useTracking';
+import { useTrackNavigationShown } from '../../useTrackNavigationShown.ts';
+import { toggleNewNavigationTracking } from '../../navigationTracking.ts';
 import { NavigationPopup } from '../../NavigationPopup/NavigationPopup.tsx';
 
 export const NewNavigationPopup = () => {
@@ -10,6 +13,13 @@ export const NewNavigationPopup = () => {
         dismissOptInPopup,
         setEnabled,
     } = useNewNavigation();
+    const trackToggle = useTracking(
+        toggleNewNavigationTracking('opt-in-popup'),
+    );
+
+    useTrackNavigationShown(showOptInPopup ? 'opt-in-popup' : undefined, () =>
+        trackToggle('opened'),
+    );
 
     if (!showOptInPopup) {
         return null;
@@ -26,21 +36,32 @@ export const NewNavigationPopup = () => {
                     <Button
                         variant='contained'
                         size='medium'
-                        onClick={() => setEnabled(true)}
+                        onClick={() => {
+                            trackToggle('succeeded', { newState: 'new' });
+                            setEnabled(true);
+                        }}
                     >
                         Try it now
                     </Button>
                     <Button
                         color='inherit'
                         size='medium'
-                        onClick={postponeOptInPopup}
+                        onClick={() => {
+                            trackToggle('dismissed', {
+                                method: 'cancel-button',
+                            });
+                            postponeOptInPopup();
+                        }}
                     >
                         Later
                     </Button>
                 </>
             }
             dismissLabel='Dismiss new navigation popup'
-            onDismiss={dismissOptInPopup}
+            onDismiss={() => {
+                trackToggle('dismissed', { method: 'close-icon' });
+                dismissOptInPopup();
+            }}
         />
     );
 };

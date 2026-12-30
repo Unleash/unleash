@@ -7,6 +7,7 @@ import { getLocalStorageItem } from 'utils/storage';
 import { enableNewNavigation } from 'utils/testNewNavigation';
 import { HEADER_USER_AVATAR } from 'utils/testIds';
 import { mockUserWithSplash } from 'component/onboarding/floatingChecklist/onboardingChecklistTestServer.ts';
+import { renderWithTracking } from 'utils/testTracking';
 import { LayoutPicker } from './LayoutPicker.tsx';
 
 const server = testServerSetup();
@@ -69,6 +70,18 @@ const setupNewNavigationAvailable = () => {
     mockUserWithSplash(server, {});
 };
 
+const renderLayoutWithTracking = () => {
+    const view = renderWithTracking(<LayoutPicker>content</LayoutPicker>);
+    const navigationEvents = () => view.trackedProps('navigation');
+    return { ...view, navigationEvents };
+};
+
+const toggled = (action: string, props: object) => ({
+    eventType: 'toggle-new-navigation',
+    action,
+    ...props,
+});
+
 const newNavigationToggle = () =>
     screen.findByRole('menuitemcheckbox', { name: /New navigation/ });
 
@@ -89,7 +102,7 @@ test('keeps the classic navigation until the user opts in', async () => {
 
 test('keeps the new navigation after a reload once opted in from the avatar menu', async () => {
     setupNewNavigationAvailable();
-    const { unmount } = render(<LayoutPicker>content</LayoutPicker>);
+    const { unmount, navigationEvents } = renderLayoutWithTracking();
     await userEvent.click(await screen.findByTestId(HEADER_USER_AVATAR));
     await userEvent.click(await newNavigationToggle());
 
@@ -99,12 +112,15 @@ test('keeps the new navigation after a reload once opted in from the avatar menu
     expect(
         await screen.findByRole('region', { name: 'Workspace' }),
     ).toBeInTheDocument();
+    expect(navigationEvents()).toContainEqual(
+        toggled('succeeded', { source: 'menu', newState: 'new' }),
+    );
 });
 
 test('switches back to the classic navigation from the settings menu', async () => {
     setupNewNavigationAvailable();
     enableNewNavigation();
-    render(<LayoutPicker>content</LayoutPicker>);
+    const { navigationEvents } = renderLayoutWithTracking();
 
     await userEvent.click(
         await screen.findByRole('button', { name: /Settings/ }),
@@ -119,6 +135,9 @@ test('switches back to the classic navigation from the settings menu', async () 
             screen.queryByRole('region', { name: 'Workspace' }),
         ).not.toBeInTheDocument(),
     );
+    expect(navigationEvents()).toContainEqual(
+        toggled('succeeded', { source: 'menu', newState: 'classic' }),
+    );
 });
 
 const newNavigationPopup = () =>
@@ -129,7 +148,7 @@ const switchBackPopup = () =>
 
 test('switches to the new navigation from the opt-in popup', async () => {
     setupNewNavigationAvailable();
-    render(<LayoutPicker>content</LayoutPicker>);
+    const { navigationEvents } = renderLayoutWithTracking();
 
     await userEvent.click(
         within(await newNavigationPopup()).getByRole('button', {
@@ -141,6 +160,11 @@ test('switches to the new navigation from the opt-in popup', async () => {
         await screen.findByRole('region', { name: 'Workspace' }),
     ).toBeInTheDocument();
     expect(await switchBackPopup()).toBeInTheDocument();
+    expect(navigationEvents()).toEqual([
+        toggled('opened', { source: 'opt-in-popup' }),
+        toggled('succeeded', { source: 'opt-in-popup', newState: 'new' }),
+        toggled('opened', { source: 'switch-back-popup' }),
+    ]);
 });
 
 test('stops showing the new navigation popup once the user has tried the new navigation', async () => {
@@ -163,7 +187,7 @@ test('stops showing the new navigation popup once the user has tried the new nav
 
 test('keeps the new navigation popup closed after a reload once dismissed', async () => {
     setupNewNavigationAvailable();
-    const { unmount } = render(<LayoutPicker>content</LayoutPicker>);
+    const { unmount, navigationEvents } = renderLayoutWithTracking();
     const popup = await newNavigationPopup();
     await userEvent.click(
         within(popup).getByRole('button', {
@@ -173,7 +197,7 @@ test('keeps the new navigation popup closed after a reload once dismissed', asyn
     expect(popup).not.toBeInTheDocument();
 
     unmount();
-    render(<LayoutPicker>content</LayoutPicker>);
+    const reloaded = renderLayoutWithTracking();
 
     await userEvent.click(await screen.findByTestId(HEADER_USER_AVATAR));
     await newNavigationToggle();
@@ -185,16 +209,28 @@ test('keeps the new navigation popup closed after a reload once dismissed', asyn
             hidden: true,
         }),
     ).not.toBeInTheDocument();
+    expect(navigationEvents()).toEqual([
+        toggled('opened', { source: 'opt-in-popup' }),
+        toggled('dismissed', { source: 'opt-in-popup', method: 'close-icon' }),
+    ]);
+    expect(reloaded.navigationEvents()).toEqual([]);
 });
 
 test('closes the new navigation popup when postponed', async () => {
     setupNewNavigationAvailable();
-    render(<LayoutPicker>content</LayoutPicker>);
+    const { navigationEvents } = renderLayoutWithTracking();
     const popup = await newNavigationPopup();
 
     await userEvent.click(within(popup).getByRole('button', { name: 'Later' }));
 
     expect(popup).not.toBeInTheDocument();
+    expect(navigationEvents()).toEqual([
+        toggled('opened', { source: 'opt-in-popup' }),
+        toggled('dismissed', {
+            source: 'opt-in-popup',
+            method: 'cancel-button',
+        }),
+    ]);
 });
 
 const menuHint = () =>
@@ -235,7 +271,7 @@ test('points to the settings menu after the switch back popup is dismissed', asy
 test('switches back to the classic navigation from the switch back popup', async () => {
     setupNewNavigationAvailable();
     enableNewNavigation();
-    render(<LayoutPicker>content</LayoutPicker>);
+    const { navigationEvents } = renderLayoutWithTracking();
 
     await userEvent.click(
         within(await switchBackPopup()).getByRole('button', {
@@ -249,12 +285,19 @@ test('switches back to the classic navigation from the switch back popup', async
         ).not.toBeInTheDocument(),
     );
     expect(menuHint()).toBeInTheDocument();
+    expect(navigationEvents()).toEqual([
+        toggled('opened', { source: 'switch-back-popup' }),
+        toggled('succeeded', {
+            source: 'switch-back-popup',
+            newState: 'classic',
+        }),
+    ]);
 });
 
 test('keeps the switch back popup closed after a reload once dismissed', async () => {
     setupNewNavigationAvailable();
     enableNewNavigation();
-    const { unmount } = render(<LayoutPicker>content</LayoutPicker>);
+    const { unmount, navigationEvents } = renderLayoutWithTracking();
     const popup = await switchBackPopup();
     await userEvent.click(
         within(popup).getByRole('button', {
@@ -264,7 +307,7 @@ test('keeps the switch back popup closed after a reload once dismissed', async (
     expect(popup).not.toBeInTheDocument();
 
     unmount();
-    render(<LayoutPicker>content</LayoutPicker>);
+    const reloaded = renderLayoutWithTracking();
 
     await screen.findByRole('region', { name: 'Workspace' });
     expect(
@@ -272,4 +315,12 @@ test('keeps the switch back popup closed after a reload once dismissed', async (
             name: 'You are using the new navigation',
         }),
     ).not.toBeInTheDocument();
+    expect(navigationEvents()).toEqual([
+        toggled('opened', { source: 'switch-back-popup' }),
+        toggled('dismissed', {
+            source: 'switch-back-popup',
+            method: 'close-icon',
+        }),
+    ]);
+    expect(reloaded.navigationEvents()).toEqual([]);
 });

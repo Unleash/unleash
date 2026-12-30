@@ -1,6 +1,6 @@
 import type { ReactNode } from 'react';
 import { beforeEach, describe, expect, it, onTestFinished } from 'vitest';
-import { screen, waitFor } from '@testing-library/react';
+import { act, screen, waitFor } from '@testing-library/react';
 import { HttpResponse, http } from 'msw';
 import { SWRConfig } from 'swr';
 import FlagProvider from '@unleash/proxy-client-react';
@@ -16,6 +16,7 @@ import { App } from './App';
 import { SignedInUserFlagsProvider } from './providers/SignedInUserFlagsProvider/SignedInUserFlagsProvider.tsx';
 import { UserSettingsProvider } from './userSettings/UserSettingsProvider.tsx';
 import { serverBackedKeys } from './userSettings/serverBackedKeys.ts';
+import { renderWithTracking } from 'utils/testTracking';
 import { USER_ENDPOINT_PATH } from 'hooks/api/getters/useAuth/useAuthEndpoint';
 // Preload the lazy uxtweak chunk so the anonymous test's absence assertion
 // can't pass by racing React.lazy — with the module already in the cache,
@@ -318,5 +319,70 @@ describe('App while user settings load', () => {
         expect(
             await screen.findByText('Sign in to your instance'),
         ).toBeInTheDocument();
+    });
+});
+
+describe('App navigation tracking', () => {
+    beforeEach(() => {
+        localStorage.clear();
+    });
+
+    const setupNavigationForUser = () => {
+        testServerRoute(server, '/api/admin/ui-config', {
+            flags: { userSettings: true, improvedSidebarNavigation: true },
+            unleashContext: { userId: String(SIGNED_IN_USER_ID) },
+        });
+        testServerRoute(server, '/api/admin/projects', { projects: [] });
+        setupLoggedIn();
+    };
+
+    const renderAppWithTracking = () => {
+        const { trackedProps } = renderWithTracking(appWithUserSettings(), {
+            route: '/projects',
+        });
+        return () => trackedProps('navigation');
+    };
+
+    it('records the navigation saved for the user once, across pages', async () => {
+        setupNavigationForUser();
+        testServerRoute(server, '/api/admin/user/settings', {
+            settings: { 'new-navigation:v1': { value: true } },
+        });
+        const navigationEvents = renderAppWithTracking();
+        const navigationViews = () =>
+            navigationEvents().filter(
+                (props) => props.eventType === 'view-navigation',
+            );
+        await waitFor(() => expect(navigationViews()).toHaveLength(1));
+
+        act(() => {
+            window.history.pushState({}, '', '/profile');
+            window.dispatchEvent(new PopStateEvent('popstate'));
+        });
+        await settleProviders();
+
+        expect(window.location.pathname).toBe('/profile');
+        expect(navigationViews()).toEqual([
+            {
+                eventType: 'view-navigation',
+                action: 'succeeded',
+                navigation: 'new',
+            },
+        ]);
+    });
+
+    it('records no view or popup opening from a load where the saved settings failed to load', async () => {
+        setupNavigationForUser();
+        testServerRoute(server, '/api/admin/user/settings', null, 'get', 403);
+
+        const navigationEvents = renderAppWithTracking();
+
+        expect(
+            await screen.findByRole('region', {
+                name: 'New navigation available',
+            }),
+        ).toBeInTheDocument();
+        await settleProviders();
+        expect(navigationEvents()).toEqual([]);
     });
 });

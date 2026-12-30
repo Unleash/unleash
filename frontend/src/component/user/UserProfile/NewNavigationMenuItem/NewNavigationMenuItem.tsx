@@ -3,6 +3,8 @@ import { ListItemIcon, MenuItem, Switch, styled } from '@mui/material';
 import type { SxProps, Theme } from '@mui/material';
 import { Badge } from 'component/common/Badge/Badge';
 import { useNewNavigation } from 'hooks/useNewNavigation';
+import { useTracking } from 'hooks/useTracking';
+import { toggleNewNavigationTracking } from 'component/layout/navigationTracking';
 
 const StyledLabel = styled('span')(({ theme }) => ({
     display: 'flex',
@@ -31,6 +33,7 @@ export const NewNavigationMenuItem = ({
     onClose: () => void;
 }) => {
     const { navigation, setEnabled } = useNewNavigation();
+    const trackToggle = useTracking(toggleNewNavigationTracking('menu'));
 
     if (navigation === 'unavailable') {
         return null;
@@ -44,6 +47,9 @@ export const NewNavigationMenuItem = ({
             aria-checked={enabled}
             onClick={() => {
                 onClose();
+                trackToggle('succeeded', {
+                    newState: enabled ? 'classic' : 'new',
+                });
                 setEnabled(!enabled);
             }}
             sx={itemSx}

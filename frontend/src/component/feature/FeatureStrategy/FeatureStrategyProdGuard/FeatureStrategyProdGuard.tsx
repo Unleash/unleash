@@ -1,12 +1,13 @@
-import { useState } from 'react';
 import { Dialogue } from 'component/common/Dialogue/Dialogue';
 import { Alert } from '@mui/material';
 import { Checkbox, FormControlLabel } from '@mui/material';
 import { PRODUCTION } from 'constants/environmentTypes';
 import type { IFeatureToggle } from 'interfaces/featureToggle';
-import { createLocalStorage } from 'utils/createLocalStorage';
+import { serverBackedSettings } from 'component/userSettings/serverBackedKeys';
+import { readUserSetting } from 'utils/readUserSetting';
 import type { Tracking } from 'utils/trackingEvents';
 import { useTracking } from 'hooks/useTracking';
+import { useUserSettingState } from 'hooks/useUserSettingState';
 import { toggleProdGuardTracking } from './prodGuardTracking';
 
 interface IFeatureStrategyProdGuardProps {
@@ -22,6 +23,34 @@ interface IFeatureStrategyProdGuardSettings {
     hide: boolean;
 }
 
+const { settings: guardSettings } = serverBackedSettings.productionGuard;
+
+const readProdGuardSettings = (): IFeatureStrategyProdGuardSettings =>
+    (readUserSetting(guardSettings) as
+        | IFeatureStrategyProdGuardSettings
+        | undefined) ?? guardSettings.defaultValue;
+
+const DontShowAgainCheckbox = () => {
+    const [{ hide }, setSettings] =
+        useUserSettingState<IFeatureStrategyProdGuardSettings>(
+            guardSettings,
+            guardSettings.defaultValue,
+        );
+    const trackToggleProdGuard = useTracking(toggleProdGuardTracking);
+
+    const toggleHideSetting = () => {
+        setSettings({ hide: !hide });
+        trackToggleProdGuard('succeeded', { hidden: !hide });
+    };
+
+    return (
+        <FormControlLabel
+            label="Don't show again"
+            control={<Checkbox checked={hide} onChange={toggleHideSetting} />}
+        />
+    );
+};
+
 export const FeatureStrategyProdGuard = ({
     open,
     onClose,
@@ -30,17 +59,6 @@ export const FeatureStrategyProdGuard = ({
     loading,
     tracking,
 }: IFeatureStrategyProdGuardProps) => {
-    const { value: settings, setValue: setSettings } =
-        getFeatureStrategyProdGuardSettings();
-    const [hide, setHide] = useState(settings.hide);
-    const trackToggleProdGuard = useTracking(toggleProdGuardTracking);
-
-    const toggleHideSetting = () => {
-        setSettings((prev) => ({ hide: !prev.hide }));
-        setHide((prev) => !prev);
-        trackToggleProdGuard('succeeded', { hidden: !hide });
-    };
-
     return (
         <Dialogue
             title='Changing production environment!'
@@ -59,12 +77,7 @@ export const FeatureStrategyProdGuard = ({
             <p style={{ marginTop: '1rem' }}>
                 Are you sure you want to proceed?
             </p>
-            <FormControlLabel
-                label="Don't show again"
-                control={
-                    <Checkbox checked={hide} onChange={toggleHideSetting} />
-                }
-            />
+            <DontShowAgainCheckbox />
         </Dialogue>
     );
 };
@@ -74,9 +87,7 @@ export const useFeatureStrategyProdGuard = (
     featureOrType: string | IFeatureToggle,
     environmentId?: string,
 ): boolean => {
-    const { value: settings } = getFeatureStrategyProdGuardSettings();
-
-    if (settings.hide) {
+    if (readProdGuardSettings().hide) {
         return false;
     }
 
@@ -91,15 +102,5 @@ export const useFeatureStrategyProdGuard = (
     );
 };
 
-// Store the "always hide" prod guard dialog setting in localStorage.
-const localStorageKey = 'useFeatureStrategyProdGuardSettings:v2';
-
-const getFeatureStrategyProdGuardSettings = () =>
-    createLocalStorage<IFeatureStrategyProdGuardSettings>(localStorageKey, {
-        hide: false,
-    });
-
-export const isProdGuardEnabled = (type: string) => {
-    const { value: settings } = getFeatureStrategyProdGuardSettings();
-    return type === PRODUCTION && !settings.hide;
-};
+export const isProdGuardEnabled = (type: string) =>
+    type === PRODUCTION && !readProdGuardSettings().hide;

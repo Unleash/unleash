@@ -58,6 +58,12 @@ export const serverBackedSettings = {
             defaultValue: false,
         },
     },
+    productionGuard: {
+        settings: {
+            key: 'useFeatureStrategyProdGuardSettings:v2',
+            defaultValue: { hide: false },
+        },
+    },
     cleanupReminders: {
         snoozedUntil: { key: 'flag-reminders:v1', defaultValue: {} },
     },

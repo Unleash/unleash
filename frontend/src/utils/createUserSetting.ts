@@ -1,4 +1,7 @@
-import { saveUserSetting } from 'component/userSettings/userSettingsClient';
+import {
+    saveUserSetting,
+    type UserSettingValue,
+} from 'component/userSettings/userSettingsClient';
 import { toLocalStorageName } from './localStorageName.js';
 import { readUserSetting, type StoredSetting } from './readUserSetting.js';
 import { removeLocalStorageItem, setLocalStorageItem } from './storage.js';
@@ -12,7 +15,7 @@ export type UserSettingOptions = {
 
 export type ServerBackedOption = Pick<UserSettingOptions, 'isServerBacked'>;
 
-export const createUserSetting = <T extends object | string | boolean>(
+export const createUserSetting = <T extends UserSettingValue>(
     setting: StoredSetting,
     defaultValue: T,
     { isServerBacked, timeToLive }: UserSettingOptions,

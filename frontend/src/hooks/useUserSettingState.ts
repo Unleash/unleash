@@ -1,11 +1,12 @@
 import { useCallback, useRef, useState } from 'react';
+import type { UserSettingValue } from 'component/userSettings/userSettingsClient';
 import { createUserSetting } from 'utils/createUserSetting';
 import { useUiFlag } from 'hooks/useUiFlag';
 import { readUserSetting, type StoredSetting } from 'utils/readUserSetting';
 
 type Update<T> = T | ((previousValue: T) => T);
 
-export const useUserSettingState = <T extends object | string>(
+export const useUserSettingState = <T extends UserSettingValue>(
     setting: StoredSetting,
     defaultValue: T,
     timeToLive?: number,

@@ -6,8 +6,11 @@ import {
 import type { UserSettingsSchema } from 'openapi';
 import { headers } from 'utils/apiUtils';
 import { formatApiPath } from 'utils/formatPath';
+import type { JsonValue } from 'utils/json';
 
 export type UserSettings = UserSettingsSchema['settings'];
+
+export type UserSettingValue = Exclude<JsonValue, null>;
 
 export type LoadSettingsResult =
     | { status: 'loaded'; settings: UserSettings }
@@ -133,9 +136,9 @@ const expiresAtAfter = (timeToLive: number | undefined) =>
         ? undefined
         : new Date(Date.now() + timeToLive).toISOString();
 
-export const saveUserSetting = <T>(
+export const saveUserSetting = (
     key: string,
-    value: T,
+    value: UserSettingValue,
     timeToLive: number | undefined,
 ): Promise<SaveSettingsResult> =>
     saveSettings({

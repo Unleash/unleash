@@ -190,4 +190,24 @@ describe('createUserSetting', () => {
 
         expect(storedValue()).toEqual(['first', 'second']);
     });
+
+    it('only accepts JSON values', () => {
+        const options = { isServerBacked: false };
+
+        // @ts-expect-error
+        createUserSetting<Date>(setting, new Date(), options);
+        // @ts-expect-error
+        createUserSetting<Map<string, string>>(setting, new Map(), options);
+        // @ts-expect-error
+        createUserSetting<Set<string>>(setting, new Set(), options);
+        // @ts-expect-error
+        createUserSetting<{ at: Date }>(setting, { at: new Date() }, options);
+    });
+
+    it('refuses null, which marks a setting as removed', () => {
+        const options = { isServerBacked: false };
+
+        // @ts-expect-error
+        createUserSetting<string | null>(setting, 'defaultValue', options);
+    });
 });

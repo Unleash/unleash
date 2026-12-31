@@ -19,20 +19,20 @@ interface IFeatureStrategyProdGuardProps {
     tracking?: Tracking;
 }
 
-interface IFeatureStrategyProdGuardSettings {
+type FeatureStrategyProdGuardSettings = {
     hide: boolean;
-}
+};
 
 const { settings: guardSettings } = serverBackedSettings.productionGuard;
 
-const readProdGuardSettings = (): IFeatureStrategyProdGuardSettings =>
+const readProdGuardSettings = (): FeatureStrategyProdGuardSettings =>
     (readUserSetting(guardSettings) as
-        | IFeatureStrategyProdGuardSettings
+        | FeatureStrategyProdGuardSettings
         | undefined) ?? guardSettings.defaultValue;
 
 const DontShowAgainCheckbox = () => {
     const [{ hide }, setSettings] =
-        useUserSettingState<IFeatureStrategyProdGuardSettings>(
+        useUserSettingState<FeatureStrategyProdGuardSettings>(
             guardSettings,
             guardSettings.defaultValue,
         );

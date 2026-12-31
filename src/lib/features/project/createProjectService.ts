@@ -250,5 +250,9 @@ export const createFakeProjectService = (config: IUnleashConfig) => {
         accessService,
         eventService,
         projectStore,
+        projectReadModel,
+        projectOwnersReadModel,
+        onboardingReadModel,
+        featureLifecycleReadModel,
     };
 };

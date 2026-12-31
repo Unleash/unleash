@@ -36,7 +36,10 @@ import {
     type ProjectApplicationsSchema,
 } from '../../openapi/spec/project-applications-schema.js';
 import { projectApplicationsQueryParameters } from '../../openapi/spec/project-applications-query-parameters.js';
-import { projectsViewQueryParameter } from '../../openapi/spec/projects-view-query-parameter.js';
+import {
+    projectsViewQueryParameter,
+    projectsProjectionsParameter,
+} from '../../openapi/spec/projects-view-query-parameter.js';
 import { normalizeQueryParams } from '../feature-search/search-utils.js';
 import ProjectInsightsController from '../project-insights/project-insights-controller.js';
 import FeatureLifecycleController from '../feature-lifecycle/feature-lifecycle-controller.js';
@@ -90,6 +93,7 @@ export default class ProjectController extends Controller {
                             },
                         },
                         projectsViewQueryParameter,
+                        projectsProjectionsParameter,
                     ],
                     responses: {
                         200: createResponseSchema('projectsSchema'),
@@ -240,30 +244,18 @@ export default class ProjectController extends Controller {
         const { view } = req.query;
         const query = { id: 'default' };
 
-        if (view === 'core') {
-            const projects = await this.projectService.getProjectsCore(
-                query,
-                user.id,
-            );
-            this.openApiService.respondWithValidation(
-                200,
-                res,
-                projectsSchema.$id,
-                { version: 1, projects: serializeDates(projects) },
-            );
-            return;
-        }
-
-        const projects = await this.projectService.getProjects(query, user.id);
-
-        const projectsWithOwners =
-            await this.projectService.addOwnersToProjects(projects);
+        const projects = await this.projectService.getProjectedProjects(
+            query,
+            user.id,
+            view,
+            req.query.projections,
+        );
 
         this.openApiService.respondWithValidation(
             200,
             res,
             projectsSchema.$id,
-            { version: 1, projects: serializeDates(projectsWithOwners) },
+            { version: 1, projects: serializeDates(projects) },
         );
     }
 

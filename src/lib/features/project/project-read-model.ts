@@ -3,44 +3,47 @@ import type { Knex } from 'knex';
 import type { Db } from '../../db/db.js';
 import type {
     IProjectReadModel,
-    ProjectCore,
+    ProjectListing,
     ProjectForInsights,
     ProjectForUi,
 } from './project-read-model-type.js';
 import type { IProjectQuery, IProjectsQuery } from './project-store-type.js';
 import metricsHelper from '../../util/metrics-helper.js';
 import type { IProjectMembersCount } from './project-store.js';
+import {
+    parseProjectProjections,
+    type ProjectProjections,
+} from './project-projections.js';
 type Raw<T = any> = Knex.Raw<T>;
 
 const TABLE = 'projects';
 const DB_TIME = 'db_time';
 
-const mapProjectForUi = (row): ProjectForUi => {
-    return {
-        name: row.name,
-        id: row.id,
-        description: row.description,
-        health: row.health,
-        technicalDebt: 100 - (row.health || 0),
-        favorite: row.favorite,
-        featureCount: Number(row.number_of_features) || 0,
-        memberCount: Number(row.number_of_users) || 0,
-        createdAt: row.created_at,
-        archivedAt: row.archived_at,
-        mode: row.project_mode || 'open',
-        lastReportedFlagUsage: row.last_usage,
-        lastUpdatedAt: row.last_updated,
-    };
-};
-
-const mapProjectCore = (row): ProjectCore => {
-    return {
+const mapProjectForUi = (
+    row,
+    projections: ProjectProjections,
+): ProjectListing => {
+    const project: ProjectListing = {
         id: row.id,
         name: row.name,
         description: row.description,
         createdAt: row.created_at,
         archivedAt: row.archived_at,
     };
+    if (projections.includes('health')) {
+        project.health = row.health;
+        project.technicalDebt = 100 - (row.health || 0);
+    }
+    if (projections.includes('settings'))
+        project.mode = row.project_mode || 'open';
+    if (projections.includes('favorites')) project.favorite = row.favorite;
+    if (projections.includes('features'))
+        project.featureCount = Number(row.number_of_features) || 0;
+    if (projections.includes('usage'))
+        project.lastReportedFlagUsage = row.last_usage;
+    if (projections.includes('activity'))
+        project.lastUpdatedAt = row.last_updated;
+    return project;
 };
 
 const mapProjectForInsights = (row): ProjectForInsights => {
@@ -96,99 +99,125 @@ export class ProjectReadModel implements IProjectReadModel {
     async getProjectsForAdminUi(
         query?: IProjectQuery & IProjectsQuery,
         userId?: number,
-    ): Promise<ProjectForUi[]> {
+    ): Promise<ProjectForUi[]>;
+    async getProjectsForAdminUi(
+        query: (IProjectQuery & IProjectsQuery) | undefined,
+        userId: number | undefined,
+        projections: ProjectProjections,
+    ): Promise<ProjectListing[]>;
+    async getProjectsForAdminUi(
+        query?: IProjectQuery & IProjectsQuery,
+        userId?: number,
+        projections = parseProjectProjections(undefined),
+    ): Promise<ProjectListing[]> {
         const projectTimer = this.timer('getProjectsForAdminUi');
-        let projects = this.db
-            .with('latest_events', (qb) => {
-                qb.select('project', 'feature_name')
-                    .max('created_at as last_updated')
-                    .whereNotNull('feature_name')
-                    .from('events')
-                    .groupBy('project', 'feature_name');
-            })
-            .leftJoin('features', 'features.project', 'projects.id')
-            .leftJoin(
-                'last_seen_at_metrics',
-                'features.name',
-                'last_seen_at_metrics.feature_name',
-            )
-            .leftJoin(
-                'project_settings',
-                'project_settings.project',
+        const projects = this.db(TABLE)
+            .select(
                 'projects.id',
+                'projects.name',
+                'projects.description',
+                'projects.created_at',
+                'projects.archived_at',
             )
-            .leftJoin('latest_events', (join) => {
-                join.on(
-                    'latest_events.feature_name',
-                    '=',
-                    'features.name',
-                ).andOn('latest_events.project', '=', 'projects.id');
-            })
-            .from(TABLE)
             .orderBy('projects.name', 'asc');
 
         if (query?.archived === true) {
-            projects = projects.whereNot(`${TABLE}.archived_at`, null);
+            projects.whereNot(`${TABLE}.archived_at`, null);
         } else {
-            projects = projects.where(`${TABLE}.archived_at`, null);
+            projects.where(`${TABLE}.archived_at`, null);
         }
 
         if (query?.id) {
-            projects = projects.where(`${TABLE}.id`, query.id);
+            projects.where(`${TABLE}.id`, query.id);
         }
         if (query?.ids) {
-            projects = projects.whereIn(`${TABLE}.id`, query.ids);
+            projects.whereIn(`${TABLE}.id`, query.ids);
         }
 
-        let selectColumns = [
-            this.db.raw(
-                'projects.id, projects.name, projects.description, projects.health, projects.created_at, ' +
-                    'count(DISTINCT features.name) FILTER (WHERE features.archived_at is null) AS number_of_features, ' +
-                    'MAX(last_seen_at_metrics.last_seen_at) AS last_usage, ' +
-                    'MAX(latest_events.last_updated) AS last_updated',
-            ),
-            'project_settings.project_mode',
-            'projects.archived_at',
-        ] as (string | Raw<any>)[];
-
-        let groupByColumns = ['projects.id', 'project_settings.project_mode'];
-
-        if (userId) {
-            projects = projects.leftJoin(`favorite_projects`, function () {
-                this.on('favorite_projects.project', 'projects.id').andOnVal(
-                    'favorite_projects.user_id',
-                    '=',
-                    userId,
-                );
-            });
-            selectColumns = [
-                ...selectColumns,
+        const groupByColumns = ['projects.id'];
+        const aggregate =
+            projections.includes('features') ||
+            projections.includes('usage') ||
+            projections.includes('activity');
+        if (aggregate) {
+            projects.leftJoin('features', 'features.project', 'projects.id');
+        }
+        if (projections.includes('features')) {
+            projects.select(
                 this.db.raw(
-                    'favorite_projects.project is not null as favorite',
+                    'count(DISTINCT features.name) FILTER (WHERE features.archived_at is null) AS number_of_features',
                 ),
-            ];
-            groupByColumns = [...groupByColumns, 'favorite_projects.project'];
+            );
         }
+        if (projections.includes('usage')) {
+            projects
+                .leftJoin(
+                    'last_seen_at_metrics',
+                    'features.name',
+                    'last_seen_at_metrics.feature_name',
+                )
+                .max('last_seen_at_metrics.last_seen_at as last_usage');
+        }
+        if (projections.includes('activity')) {
+            projects
+                .with('latest_events', (qb) => {
+                    qb.select('project', 'feature_name')
+                        .max('created_at as last_updated')
+                        .whereNotNull('feature_name')
+                        .from('events')
+                        .groupBy('project', 'feature_name');
+                })
+                .leftJoin('latest_events', (join) => {
+                    join.on(
+                        'latest_events.feature_name',
+                        '=',
+                        'features.name',
+                    ).andOn('latest_events.project', '=', 'projects.id');
+                })
+                .max('latest_events.last_updated as last_updated');
+        }
+        if (projections.includes('health')) projects.select('projects.health');
+        if (projections.includes('settings')) {
+            projects
+                .leftJoin(
+                    'project_settings',
+                    'project_settings.project',
+                    'projects.id',
+                )
+                .select('project_settings.project_mode');
+            groupByColumns.push('project_settings.project_mode');
+        }
+        if (userId && projections.includes('favorites')) {
+            projects
+                .leftJoin('favorite_projects', function () {
+                    this.on(
+                        'favorite_projects.project',
+                        'projects.id',
+                    ).andOnVal('favorite_projects.user_id', '=', userId);
+                })
+                .select(
+                    this.db.raw(
+                        'favorite_projects.project is not null as favorite',
+                    ),
+                );
+            groupByColumns.push('favorite_projects.project');
+        }
+        if (aggregate) projects.groupBy(groupByColumns);
 
-        const projectAndFeatureCount = await projects
-            .select(selectColumns)
-            .groupBy(groupByColumns);
-
-        const projectsWithFeatureCount =
-            projectAndFeatureCount.map(mapProjectForUi);
+        const rows = await projects;
+        const result = rows.map((row) => mapProjectForUi(row, projections));
         projectTimer();
 
-        const memberCount = await this.getMembersCount();
-        const memberMap = new Map<string, number>(
-            memberCount.map((c) => [c.project, Number(c.count)]),
-        );
-
-        return projectsWithFeatureCount.map((projectWithCount) => {
-            return {
-                ...projectWithCount,
-                memberCount: memberMap.get(projectWithCount.id) || 0,
-            };
-        });
+        if (projections.includes('members')) {
+            const memberCount = await this.getMembersCount();
+            const memberMap = new Map(
+                memberCount.map((c) => [c.project, Number(c.count)]),
+            );
+            for (const project of result) {
+                project.memberCount = memberMap.get(project.id) || 0;
+            }
+        }
+        return result;
     }
 
     async getProjectsForInsights(
@@ -246,32 +275,6 @@ export class ProjectReadModel implements IProjectReadModel {
                 memberCount: memberMap.get(projectWithCount.id) || 0,
             };
         });
-    }
-
-    async getProjectsCore(query?: IProjectQuery): Promise<ProjectCore[]> {
-        const projectTimer = this.timer('getProjectsCore');
-        let projects = this.db(TABLE).orderBy('name', 'asc');
-
-        if (query?.archived === true) {
-            projects = projects.whereNot('archived_at', null);
-        } else {
-            projects = projects.where('archived_at', null);
-        }
-
-        if (query?.id) {
-            projects = projects.where('id', query.id);
-        }
-
-        const rows = await projects.select(
-            'id',
-            'name',
-            'description',
-            'created_at',
-            'archived_at',
-        );
-        projectTimer();
-
-        return rows.map(mapProjectCore);
     }
 
     private async getMembersCount(): Promise<IProjectMembersCount[]> {

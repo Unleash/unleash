@@ -1,6 +1,7 @@
 import type { ProjectMode } from '../../types/index.js';
 import type { OnboardingStatus } from '../onboarding/onboarding-read-model-type.js';
 import type { IProjectQuery, IProjectsQuery } from './project-store-type.js';
+import type { ProjectProjections } from './project-projections.js';
 
 export type ProjectForUi = {
     id: string;
@@ -20,13 +21,11 @@ export type ProjectForUi = {
     cleanupCount?: number;
 };
 
-export type ProjectCore = {
-    id: string;
-    name: string;
-    description?: string;
-    createdAt: Date;
-    archivedAt?: Date;
-};
+export type ProjectCore = Pick<
+    ProjectForUi,
+    'id' | 'name' | 'description' | 'createdAt' | 'archivedAt'
+>;
+export type ProjectListing = ProjectCore & Partial<ProjectForUi>;
 
 export type ProjectForInsights = {
     id: string;
@@ -47,10 +46,14 @@ export interface IProjectReadModel {
         query?: IProjectQuery & IProjectsQuery,
         userId?: number,
     ): Promise<ProjectForUi[]>;
+    getProjectsForAdminUi(
+        query: (IProjectQuery & IProjectsQuery) | undefined,
+        userId: number | undefined,
+        projections: ProjectProjections,
+    ): Promise<ProjectListing[]>;
     getProjectsForInsights(
         query?: IProjectQuery,
     ): Promise<ProjectForInsights[]>;
-    getProjectsCore(query?: IProjectQuery): Promise<ProjectCore[]>;
     getFeatureProject(
         featureName: string,
     ): Promise<{ project: string; createdAt: Date } | null>;

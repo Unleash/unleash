@@ -729,6 +729,7 @@ export type {
     IPayloadSchemaStore,
 };
 export { includeCollaborators } from './features/feature-toggle/feature-projections.js';
+export { projectsProjectionsParameter } from './openapi/spec/projects-view-query-parameter.js';
 export * from './openapi/index.js';
 export * from './types/index.js';
 export * from './error/index.js';

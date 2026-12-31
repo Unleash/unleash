@@ -13,6 +13,7 @@ import type {
     IUserStore,
 } from '../../types/index.js';
 import { ProjectReadModel } from './project-read-model.js';
+import { parseProjectProjections } from './project-projections.js';
 import type EventEmitter from 'events';
 
 let db: ITestDb;
@@ -92,13 +93,49 @@ test('core listing honours the archived filter', async () => {
     await projectStore.create({ id: 'retired', name: 'Retired' });
     await projectStore.archive('retired');
 
-    const activeProjects = await projectReadModel.getProjectsCore();
-    const archivedProjects = await projectReadModel.getProjectsCore({
-        archived: true,
-    });
+    const core = parseProjectProjections(undefined, true);
+    const activeProjects = await projectReadModel.getProjectsForAdminUi(
+        {},
+        undefined,
+        core,
+    );
+    const archivedProjects = await projectReadModel.getProjectsForAdminUi(
+        { archived: true },
+        undefined,
+        core,
+    );
 
     expect(activeProjects).toMatchObject([{ id: 'active' }]);
     expect(archivedProjects).toMatchObject([{ id: 'retired' }]);
+});
+
+test('project projections skip unrelated joins and member queries', async () => {
+    const queries: string[] = [];
+    const capture = ({ sql }: { sql: string }) => queries.push(sql);
+    db.rawDatabase.on('query', capture);
+    try {
+        await projectReadModel.getProjectsForAdminUi(
+            {},
+            1,
+            parseProjectProjections('settings', true),
+        );
+        expect(queries).toHaveLength(1);
+        expect(queries[0]).toContain('project_settings');
+        expect(queries[0]).not.toMatch(
+            /features|events|last_seen_at_metrics|favorite_projects|group by/i,
+        );
+
+        queries.length = 0;
+        await projectReadModel.getProjectsForAdminUi(
+            {},
+            1,
+            parseProjectProjections('-activity,-usage'),
+        );
+        expect(queries.join(' ')).toContain('features');
+        expect(queries.join(' ')).not.toMatch(/events|last_seen_at_metrics/);
+    } finally {
+        db.rawDatabase.removeListener('query', capture);
+    }
 });
 
 test('it uses the last flag change for an flag in the project as lastUpdated', async () => {

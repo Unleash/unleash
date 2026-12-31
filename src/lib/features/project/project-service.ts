@@ -86,7 +86,14 @@ import type {
 import { throwExceedsLimitError } from '../../error/exceeds-limit-error.js';
 import type EventEmitter from 'events';
 import type { ApiTokenService } from '../../services/index.js';
-import type { ProjectCore, ProjectForUi } from './project-read-model-type.js';
+import type {
+    ProjectListing,
+    ProjectForUi,
+} from './project-read-model-type.js';
+import {
+    parseProjectProjections,
+    type ProjectProjections,
+} from './project-projections.js';
 import { canGrantProjectRole } from './can-grant-project-role.js';
 import { FOREIGN_KEY_VIOLATION } from '../../error/index.js';
 import metricsHelper from '../../util/metrics-helper.js';
@@ -253,39 +260,71 @@ export default class ProjectService {
             userId,
         );
 
-        const projectIds = projects.map((p) => p.id);
-        const [onboardingStatuses, cleanupByProject] = await Promise.all([
-            this.onboardingReadModel
-                .getOnboardingStatusesForProjects(projectIds)
-                .catch(() => new Map<string, OnboardingStatus>()),
-            this.featureLifecycleReadModel
-                .getStageCountByProject()
-                .then((rows) => {
-                    const map = new Map<string, number>();
-                    for (const row of rows) {
-                        if (row.stage === 'completed') {
-                            map.set(row.project, row.count);
-                        }
-                    }
-                    return map;
-                })
-                .catch(() => new Map<string, number>()),
-        ]);
-
-        for (const project of projects) {
-            project.onboardingStatus = onboardingStatuses.get(project.id);
-            project.cleanupCount = cleanupByProject.get(project.id);
-        }
-
-        return projects;
+        return await this.enrichProjects(
+            projects,
+            parseProjectProjections(undefined),
+        );
     }
 
-    async getProjectsCore(
-        query?: IProjectQuery,
-        userId?: number,
-    ): Promise<ProjectCore[]> {
-        const allProjects = await this.projectReadModel.getProjectsCore(query);
-        return this.filterAccessibleProjects(allProjects, userId);
+    async getProjectedProjects(
+        query: IProjectQuery,
+        userId: number,
+        view: unknown,
+        projections: unknown,
+    ) {
+        const selection = parseProjectProjections(projections, view === 'core');
+        const rows = await this.projectReadModel.getProjectsForAdminUi(
+            query,
+            userId,
+            selection,
+        );
+        const projects = await this.filterAccessibleProjects(rows, userId);
+        const enrichedProjects = await this.enrichProjects(projects, selection);
+        return selection.includes('owners')
+            ? this.projectOwnersReadModel.addOwners(enrichedProjects)
+            : enrichedProjects;
+    }
+
+    private async enrichProjects<T extends ProjectListing>(
+        projects: T[],
+        selection: ProjectProjections,
+    ) {
+        const [onboardingStatuses, cleanupByProject] = await Promise.all([
+            selection.includes('onboarding')
+                ? this.onboardingReadModel
+                      .getOnboardingStatusesForProjects(
+                          projects.map((p) => p.id),
+                      )
+                      .catch(() => new Map<string, OnboardingStatus>())
+                : undefined,
+            selection.includes('cleanup')
+                ? this.featureLifecycleReadModel
+                      .getStageCountByProject()
+                      .then((rows) => {
+                          const map = new Map<string, number>();
+                          for (const row of rows) {
+                              if (row.stage === 'completed') {
+                                  map.set(row.project, row.count);
+                              }
+                          }
+                          return map;
+                      })
+                      .catch(() => undefined)
+                : undefined,
+        ]);
+
+        if (!onboardingStatuses && !cleanupByProject) {
+            return projects;
+        }
+        return projects.map((project) => ({
+            ...project,
+            ...(onboardingStatuses && {
+                onboardingStatus: onboardingStatuses.get(project.id),
+            }),
+            ...(cleanupByProject && {
+                cleanupCount: cleanupByProject.get(project.id) ?? 0,
+            }),
+        }));
     }
 
     private async filterAccessibleProjects<T extends { id: string }>(
@@ -303,12 +342,6 @@ export default class ProjectService {
         return projects.filter((project) =>
             projectAccess.projects.includes(project.id),
         );
-    }
-
-    async addOwnersToProjects(
-        projects: ProjectForUi[],
-    ): Promise<ProjectForUi[]> {
-        return this.projectOwnersReadModel.addOwners(projects);
     }
 
     async getProject(id: string): Promise<IProject> {

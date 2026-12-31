@@ -10,6 +10,92 @@ import { createFakeProjectService } from './createProjectService.js';
 
 import { vi } from 'vitest';
 
+test('enrichment leaves the original project unchanged', async () => {
+    const { projectService, projectReadModel, featureLifecycleReadModel } =
+        createFakeProjectService(createTestConfig());
+    const project = Object.freeze({
+        id: 'a',
+        name: 'A',
+        createdAt: new Date(),
+    });
+    vi.spyOn(projectReadModel, 'getProjectsForAdminUi').mockResolvedValue([
+        project,
+    ]);
+    vi.spyOn(
+        featureLifecycleReadModel,
+        'getStageCountByProject',
+    ).mockResolvedValue([{ project: 'a', stage: 'completed', count: 2 }]);
+
+    const projects = await projectService.getProjectedProjects(
+        {},
+        1,
+        'core',
+        'cleanup',
+    );
+    expect(projects).toEqual([{ ...project, cleanupCount: 2 }]);
+    expect(project).not.toHaveProperty('cleanupCount');
+});
+
+test('cleanup distinguishes zero completed flags from an unavailable count', async () => {
+    const { projectService, projectReadModel, featureLifecycleReadModel } =
+        createFakeProjectService(createTestConfig());
+    const project = { id: 'a', name: 'A', createdAt: new Date() };
+    vi.spyOn(projectReadModel, 'getProjectsForAdminUi').mockResolvedValue([
+        project,
+    ]);
+    vi.spyOn(featureLifecycleReadModel, 'getStageCountByProject')
+        .mockResolvedValueOnce([])
+        .mockRejectedValueOnce(new Error('lookup failed'));
+
+    const list = () =>
+        projectService.getProjectedProjects({}, 1, 'core', 'cleanup');
+    expect(await list()).toEqual([{ ...project, cleanupCount: 0 }]);
+    expect((await list())[0]).not.toHaveProperty('cleanupCount');
+});
+
+test('project projections run only the selected lookups', async () => {
+    const {
+        projectService,
+        projectOwnersReadModel,
+        onboardingReadModel,
+        featureLifecycleReadModel,
+    } = createFakeProjectService(createTestConfig());
+    const owners = vi.spyOn(projectOwnersReadModel, 'addOwners');
+    const onboarding = vi.spyOn(
+        onboardingReadModel,
+        'getOnboardingStatusesForProjects',
+    );
+    const cleanup = vi.spyOn(
+        featureLifecycleReadModel,
+        'getStageCountByProject',
+    );
+
+    await projectService.getProjectedProjects({}, 1, 'core', 'settings');
+    expect(owners).not.toHaveBeenCalled();
+    expect(onboarding).not.toHaveBeenCalled();
+    expect(cleanup).not.toHaveBeenCalled();
+
+    await projectService.getProjectedProjects(
+        {},
+        1,
+        'core',
+        'onboarding,cleanup',
+    );
+    expect(owners).not.toHaveBeenCalled();
+    expect(onboarding).toHaveBeenCalledOnce();
+    expect(cleanup).toHaveBeenCalledOnce();
+
+    await projectService.getProjectedProjects(
+        {},
+        1,
+        undefined,
+        '-onboarding,-cleanup',
+    );
+    expect(owners).toHaveBeenCalledOnce();
+    expect(onboarding).toHaveBeenCalledOnce();
+    expect(cleanup).toHaveBeenCalledOnce();
+});
+
 describe('enterprise extension: enable change requests', () => {
     const createService = (mode: 'oss' | 'enterprise' = 'enterprise') => {
         const config = createTestConfig();

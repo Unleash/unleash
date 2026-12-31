@@ -8,7 +8,33 @@ import type { GetProjectsView } from './getProjectsView.ts';
 export type GetProjectsParams = {
     archived?: boolean;
     /**
-     * Experimental: which shape of project to return. `core` returns only the fields stored on the project itself (id, name, description, createdAt, archivedAt) and skips the derived fields such as feature counts, member counts, owners and health. Omit it to get the full projects listing. This parameter may change or be removed in a future release.
+     * Experimental: `core` returns id, name, description, createdAt and archivedAt. All projections default to off for this view. Omit view for the full listing with all projections on. Use projections to override either set of defaults.
      */
     view?: GetProjectsView;
+    /**
+     * The defaults below apply to the full listing. With view=core all projections default to off.
+     *
+     * Include a projection by name or prefix it with `-` to skip it. Separate overrides with commas. Base fields are always returned and unmentioned projections keep their defaults. Invalid or repeated selections use all endpoint defaults.
+     *
+     * - `settings` (default on) Project mode (mode).
+     *
+     * - `favorites` (default on) Whether the current user marked the project as a favorite (favorite).
+     *
+     * - `health` (default on) Project health and technicalDebt.
+     *
+     * - `features` (default on) Active flag count (featureCount).
+     *
+     * - `members` (default on) Project member count (memberCount).
+     *
+     * - `owners` (default on) Project owners.
+     *
+     * - `onboarding` (default on) Project onboardingStatus.
+     *
+     * - `cleanup` (default on) Completed flag count (cleanupCount).
+     *
+     * - `usage` (default on) Latest reported flag usage (lastReportedFlagUsage).
+     *
+     * - `activity` (default on) Latest flag change (lastUpdatedAt).
+     */
+    projections?: string | string[];
 };

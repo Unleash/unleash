@@ -66,6 +66,52 @@ test('core view omits derived project fields', async () => {
 
     expect(body.projects).toMatchObject([{ id: 'default' }]);
     expect(body.projects[0]).not.toHaveProperty('featureCount');
+    expect(body.projects[0]).not.toHaveProperty('mode');
+});
+
+test('full view skips only the excluded projections', async () => {
+    const { body } = await app.request
+        .get('/api/admin/projects?projections=-usage,-activity')
+        .expect(200);
+    expect(body.projects[0]).toMatchObject({
+        id: 'default',
+        mode: 'open',
+        featureCount: expect.any(Number),
+        memberCount: expect.any(Number),
+        owners: expect.any(Array),
+    });
+    expect(body.projects[0]).not.toHaveProperty('lastReportedFlagUsage');
+    expect(body.projects[0]).not.toHaveProperty('lastUpdatedAt');
+});
+
+test.each([
+    ['settings', ['mode']],
+    ['cleanup', ['cleanupCount']],
+    ['favorites', ['favorite']],
+    ['health', ['health', 'technicalDebt']],
+    ['features', ['featureCount']],
+    ['members', ['memberCount']],
+    ['owners', ['owners']],
+    ['usage', ['lastReportedFlagUsage']],
+    ['activity', ['lastUpdatedAt']],
+    ['settings,features', ['mode', 'featureCount']],
+    ['settings,unknown', []],
+    ['settings,-settings', []],
+    ['settings&projections=features', []],
+] as const)('core view with projections=%s', async (value, fields) => {
+    const { body } = await app.request
+        .get(`/api/admin/projects?view=core&projections=${value}`)
+        .expect(200);
+    expect(Object.keys(body.projects[0]).sort()).toEqual(
+        [
+            'id',
+            'name',
+            'createdAt',
+            'archivedAt',
+            'description',
+            ...fields,
+        ].sort(),
+    );
 });
 
 test('response should include created_at', async () => {

@@ -58,6 +58,18 @@ export const serverBackedSettings = {
             defaultValue: false,
         },
     },
+    helpButtonHints: {
+        getStarted: {
+            key: 'help-button-hint-seen:get-started:v1',
+            defaultValue: false,
+            legacyLocalStorageName: 'help-button-hint-seen:get-started:v1',
+        },
+        introClosed: {
+            key: 'help-button-hint-seen:intro-closed:v1',
+            defaultValue: false,
+            legacyLocalStorageName: 'help-button-hint-seen:intro-closed:v1',
+        },
+    },
     feedbackSurveys: {
         interactions: {
             key: 'feedback-module-survey-interactions:v1',

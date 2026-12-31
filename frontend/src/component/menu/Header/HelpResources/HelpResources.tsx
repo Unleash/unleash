@@ -226,7 +226,7 @@ export const HelpResources = (props: HelpResourcesProps) => {
 
     const handleOpen = (e: React.MouseEvent<HTMLElement>) => {
         setAnchorEl(e.currentTarget);
-        if (hintOpen) dismissHelpButtonHint();
+        if (activeHint) dismissHelpButtonHint(activeHint);
         trackOpenHelpMenu('succeeded');
     };
 
@@ -417,7 +417,7 @@ export const HelpResources = (props: HelpResourcesProps) => {
                 open={activeHint === 'get-started'}
                 anchorEl={buttonEl}
                 placement={placement}
-                onClose={dismissHelpButtonHint}
+                onClose={() => dismissHelpButtonHint('get-started')}
             >
                 You can reopen the Get started checklist from here anytime
             </MenuHint>
@@ -425,7 +425,7 @@ export const HelpResources = (props: HelpResourcesProps) => {
                 open={activeHint === 'intro-closed'}
                 anchorEl={buttonEl}
                 placement={placement}
-                onClose={dismissHelpButtonHint}
+                onClose={() => dismissHelpButtonHint('intro-closed')}
             >
                 You can restart the <IntroHintIcon /> Unleash Intro from here
                 anytime

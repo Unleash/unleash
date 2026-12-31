@@ -1,4 +1,5 @@
 import { type FC, useContext, useEffect } from 'react';
+import { flushSync } from 'react-dom';
 import { expect, test, vi } from 'vitest';
 import { render } from 'utils/testRenderer';
 import { screen, waitFor } from '@testing-library/react';
@@ -9,7 +10,12 @@ import {
     type HelpButtonHintKind,
     useHelpButtonHint,
 } from './HelpButtonHintContext.tsx';
-import { testServerRoute, testServerSetup } from 'utils/testServer';
+import {
+    recordSavedUserSettings,
+    testServerRoute,
+    testServerSetup,
+} from 'utils/testServer';
+import { useUiFlag } from 'hooks/useUiFlag';
 import {
     FloatingOnboardingChecklistContext,
     FloatingOnboardingChecklistProvider,
@@ -257,6 +263,9 @@ const HintSeeder: FC<{ kind: HelpButtonHintKind }> = ({ kind }) => {
     return null;
 };
 
+const HintOnceFlagsLoad: FC<{ kind: HelpButtonHintKind }> = ({ kind }) =>
+    useUiFlag('userSettings') ? <HintSeeder kind={kind} /> : null;
+
 const renderWithHint = (kind: HelpButtonHintKind) => {
     window.localStorage.clear();
     render(
@@ -285,18 +294,74 @@ test('renders only the intro-closed copy while the intro-closed hint is active',
     expect(screen.queryByText(HINT_TEXT)).not.toBeInTheDocument();
 });
 
-test('dismisses the help hint when the user opens the menu', async () => {
-    withLearningLab();
-
-    renderWithHint('get-started');
-    expect(await screen.findByText(HINT_TEXT)).toBeInTheDocument();
+test('saves the dismissal once when the user opens the menu', async () => {
+    window.localStorage.clear();
+    testServerRoute(server, '/api/admin/ui-config', {
+        flags: { userSettings: true },
+    });
+    const saved = recordSavedUserSettings(server);
+    render(
+        <HelpButtonHintProvider>
+            <HintOnceFlagsLoad kind='get-started' />
+            <HelpResources />
+        </HelpButtonHintProvider>,
+    );
+    await screen.findByText(HINT_TEXT);
 
     await userEvent.click(
-        await screen.findByRole('button', { name: 'Help and resources' }),
+        screen.getByRole('button', { name: 'Help and resources' }),
     );
 
     await waitFor(() =>
         expect(screen.queryByText(HINT_TEXT)).not.toBeInTheDocument(),
+    );
+    await waitFor(() =>
+        expect(saved).toEqual([
+            { 'help-button-hint-seen:get-started:v1': { value: true } },
+        ]),
+    );
+});
+
+test('dismisses only the replaced hint when one click shows another', async () => {
+    window.localStorage.clear();
+    testServerRoute(server, '/api/admin/ui-config', {
+        flags: { userSettings: true },
+    });
+    const saved = recordSavedUserSettings(server);
+    const CloseChecklistButton = () => {
+        const { activeHint, showHint } = useHelpButtonHint();
+        const showHintBeforeClickAway = () =>
+            flushSync(() => showHint('get-started'));
+        return (
+            <>
+                <button type='button' onClick={showHintBeforeClickAway}>
+                    Close checklist
+                </button>
+                <span data-testid='active'>{activeHint}</span>
+            </>
+        );
+    };
+    render(
+        <HelpButtonHintProvider>
+            <HintOnceFlagsLoad kind='intro-closed' />
+            <CloseChecklistButton />
+            <HelpResources />
+        </HelpButtonHintProvider>,
+    );
+    await screen.findByText(INTRO_HINT_TEXT);
+
+    await userEvent.click(
+        screen.getByRole('button', { name: 'Close checklist' }),
+    );
+
+    await waitFor(() =>
+        expect(screen.queryByText(INTRO_HINT_TEXT)).not.toBeInTheDocument(),
+    );
+    expect(screen.getByTestId('active')).toHaveTextContent('get-started');
+    await waitFor(() =>
+        expect(saved).toEqual([
+            { 'help-button-hint-seen:intro-closed:v1': { value: true } },
+        ]),
     );
 });
 

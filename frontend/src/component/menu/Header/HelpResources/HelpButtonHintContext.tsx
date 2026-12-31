@@ -8,18 +8,28 @@ import {
     useMemo,
     useState,
 } from 'react';
-import { getLocalStorageItem, setLocalStorageItem } from 'utils/storage.ts';
+import { useUiFlag } from 'hooks/useUiFlag';
+import { createUserSetting } from 'utils/createUserSetting';
+import { readUserSetting } from 'utils/readUserSetting';
+import { serverBackedSettings } from 'component/userSettings/serverBackedKeys';
 
 export type HelpButtonHintKind = 'get-started' | 'intro-closed';
 
 interface HelpButtonHintContextValue {
     activeHint: HelpButtonHintKind | null;
     showHint: (kind: HelpButtonHintKind) => void;
-    dismissHint: () => void;
+    dismissHint: (kind: HelpButtonHintKind) => void;
 }
 
-const storageKey = (kind: HelpButtonHintKind) =>
-    `help-button-hint-seen:${kind}:v1`;
+const { helpButtonHints } = serverBackedSettings;
+
+const hintSettings = {
+    'get-started': helpButtonHints.getStarted,
+    'intro-closed': helpButtonHints.introClosed,
+};
+
+const isHintDismissed = (kind: HelpButtonHintKind) =>
+    readUserSetting(hintSettings[kind]) === true;
 
 const NOOP_VALUE: HelpButtonHintContextValue = {
     activeHint: null,
@@ -33,21 +43,28 @@ const HelpButtonHintContext =
 export const HelpButtonHintProvider: FC<{ children: ReactNode }> = ({
     children,
 }) => {
+    const isServerBacked = Boolean(useUiFlag('userSettings'));
     const [activeHint, setActiveHint] = useState<HelpButtonHintKind | null>(
         null,
     );
 
     const showHint = useCallback((kind: HelpButtonHintKind) => {
-        if (getLocalStorageItem<boolean>(storageKey(kind))) return;
+        if (isHintDismissed(kind)) return;
         setActiveHint(kind);
     }, []);
 
-    const dismissHint = useCallback(() => {
-        setActiveHint((current) => {
-            if (current) setLocalStorageItem(storageKey(current), true);
-            return null;
-        });
-    }, []);
+    const dismissHint = useCallback(
+        (kind: HelpButtonHintKind) => {
+            if (!isHintDismissed(kind)) {
+                const setting = hintSettings[kind];
+                createUserSetting<boolean>(setting, setting.defaultValue, {
+                    isServerBacked,
+                }).setValue(true);
+            }
+            setActiveHint((current) => (current === kind ? null : current));
+        },
+        [isServerBacked],
+    );
 
     useEffect(() => {
         if (!activeHint) return;

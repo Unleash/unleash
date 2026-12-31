@@ -5,6 +5,7 @@ import { ConditionallyRender } from 'component/common/ConditionallyRender/Condit
 import {
     Alert,
     Box,
+    Button,
     styled,
     Tooltip as TooltipComponent,
     Typography,
@@ -26,6 +27,15 @@ import {
 import annotationPlugin from 'chartjs-plugin-annotation';
 import { useChartDataSelection } from './hooks/useChartDataSelection.ts';
 import HelpOutline from '@mui/icons-material/HelpOutlineOutlined';
+import DownloadOutlinedIcon from '@mui/icons-material/DownloadOutlined';
+import { useUiFlag } from 'hooks/useUiFlag';
+import { useUsageByProjectApi } from 'hooks/api/actions/useUsageByProjectApi/useUsageByProjectApi';
+import useToast from 'hooks/useToast';
+import { useTracking } from 'hooks/useTracking';
+import { formatUnknownError } from 'utils/formatUnknownError';
+import { toDateRange } from './chart-data-selection.ts';
+import { currentDate } from './dates.ts';
+import { exportUsageByProjectTracking } from './networkUsageTracking.ts';
 import { networkTrafficUsageHighlightPlugin } from './networkTrafficUsageHighlightPlugin.ts';
 
 const ConnectionExplanationBox = styled(Box)(({ theme }) => ({
@@ -34,16 +44,37 @@ const ConnectionExplanationBox = styled(Box)(({ theme }) => ({
     gap: theme.spacing(0.5),
 }));
 
+const UsageActions = styled(Box)(({ theme }) => ({
+    display: 'flex',
+    flexFlow: 'row wrap',
+    gap: theme.spacing(1),
+}));
+
 // TODO: consider renaming to Connection Consumption
 export const BackendConnections: FC = () => {
     usePageTitle('Network - Backend Connections');
 
     const { isOss } = useUiConfig();
+    const billingByProjectUIEnabled = useUiFlag('billingByProjectUI');
 
     const { chartDataSelection, setChartDataSelection, options } =
         useChartDataSelection();
 
     const { chartData } = useConsumptionStats(chartDataSelection);
+
+    const { downloadCSV, loading: downloading } = useUsageByProjectApi();
+    const { setToastApiError } = useToast();
+    const trackExportUsage = useTracking(exportUsageByProjectTracking);
+
+    const downloadUsage = async () => {
+        try {
+            await trackExportUsage.mutation(() =>
+                downloadCSV(toDateRange(chartDataSelection, currentDate)),
+            );
+        } catch (error: unknown) {
+            setToastApiError(formatUnknownError(error));
+        }
+    };
 
     return (
         <ConditionallyRender
@@ -66,10 +97,22 @@ export const BackendConnections: FC = () => {
                                     </ConnectionExplanationBox>
                                 </Alert>
                             </Box>
-                            <PeriodSelector
-                                selectedPeriod={chartDataSelection}
-                                setPeriod={setChartDataSelection}
-                            />
+                            <UsageActions>
+                                {billingByProjectUIEnabled ? (
+                                    <Button
+                                        variant='outlined'
+                                        startIcon={<DownloadOutlinedIcon />}
+                                        onClick={downloadUsage}
+                                        disabled={downloading}
+                                    >
+                                        Download CSV
+                                    </Button>
+                                ) : null}
+                                <PeriodSelector
+                                    selectedPeriod={chartDataSelection}
+                                    setPeriod={setChartDataSelection}
+                                />
+                            </UsageActions>
                         </TopRow>
                         <Bar
                             data={chartData}

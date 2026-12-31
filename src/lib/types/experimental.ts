@@ -91,6 +91,7 @@ export type IFlagKey =
     | 'restrictMcpToken'
     | 'sectionedIntegrationForm'
     | 'billingByProject'
+    | 'billingByProjectUI'
     | 'dynamicConfiguration'
     | 'sdkCompatibilityWarnings'
     | 'recordClientSdkUsage'
@@ -413,6 +414,10 @@ const flags: IFlags = {
     ),
     billingByProject: parseEnvVarBoolean(
         process.env.UNLEASH_EXPERIMENTAL_BILLING_BY_PROJECT,
+        false,
+    ),
+    billingByProjectUI: parseEnvVarBoolean(
+        process.env.UNLEASH_EXPERIMENTAL_BILLING_BY_PROJECT_UI,
         false,
     ),
     dynamicConfiguration: parseEnvVarBoolean(

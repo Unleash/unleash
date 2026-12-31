@@ -119,6 +119,7 @@ export type UiFlags = {
     accountTokenType?: boolean;
     dynamicConfiguration?: boolean;
     sdkCompatibilityWarnings?: boolean;
+    billingByProjectUI?: boolean;
 };
 
 export interface IVersionInfo {

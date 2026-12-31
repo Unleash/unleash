@@ -17,13 +17,17 @@ import {
     useReactTable,
 } from '@tanstack/react-table';
 import LinkOutlined from '@mui/icons-material/LinkOutlined';
-import WarningIcon from '@mui/icons-material/Warning';
+import InfoOutlinedIcon from '@mui/icons-material/InfoOutlined';
 import { Link as RouterLink } from 'react-router';
 import { ScreenReaderOnly } from 'component/common/ScreenReaderOnly/ScreenReaderOnly';
 import { prettifyLargeNumber } from 'component/common/PrettifyLargeNumber/formatLargeNumber';
 import { TimeAgo } from 'component/common/TimeAgo/TimeAgo';
 import { capitalizeFirst } from 'utils/capitalizeFirst';
-import { UNLINKED_TOKEN_COST } from '../../unlinkedToken.ts';
+import {
+    LINKED_TOKEN_UNUSED,
+    UNLINKED_TOKEN_COST,
+} from '../../unlinkedToken.ts';
+import { isTokenExpired } from '../../isTokenExpired.ts';
 import { CreateApplicationTokenButton } from '../../ApplicationApiTokens/CreateApplicationTokenButton/CreateApplicationTokenButton.tsx';
 import { pluralize } from '../../pluralize.ts';
 import { useProjectName } from '../../useProjectName.ts';
@@ -63,7 +67,7 @@ const StyledCell = styled(TableCell)(({ theme }) => ({
     },
 }));
 
-const StyledWarning = styled('span')(({ theme }) => ({
+const StyledTokenNotice = styled('span')(({ theme }) => ({
     display: 'inline-flex',
     borderRadius: theme.shape.borderRadius,
     '&:focus-visible': {
@@ -197,12 +201,22 @@ const ProjectNames = ({ ids }: { ids: string[] }) => {
     return <Names names={ids.map(projectName)} />;
 };
 
-const runsUnlinked = ({
+const tokenNotice = ({
     enabled,
     instanceCount,
     tokens,
-}: Pick<IApplicationEnvironment, 'enabled' | 'instanceCount' | 'tokens'>) =>
-    enabled && instanceCount > 0 && tokens.length === 0;
+}: Pick<IApplicationEnvironment, 'enabled' | 'instanceCount' | 'tokens'>) => {
+    if (!enabled || instanceCount === 0) {
+        return undefined;
+    }
+    if (tokens.length === 0) {
+        return `Runs on a token that is not directly linked to this application. ${UNLINKED_TOKEN_COST}`;
+    }
+    const working = tokens.filter((token) => !isTokenExpired(token));
+    return working.length > 0 && working.every((token) => !token.seenAt)
+        ? LINKED_TOKEN_UNUSED
+        : undefined;
+};
 
 const columnHelper = createColumnHelper<IApplicationEnvironment>();
 
@@ -237,31 +251,33 @@ export const ApplicationEnvironments = ({
         () => [
             columnHelper.accessor('name', {
                 header: 'Environment',
-                cell: ({ getValue, row: { original: environment } }) => (
-                    <StyledName>
-                        <StyledDot
-                            aria-hidden
-                            position={environments.findIndex(
-                                (e) => e.name === getValue(),
-                            )}
-                        />
-                        {capitalizeFirst(getValue())}
-                        {allTokensVisible && runsUnlinked(environment) ? (
-                            <Tooltip
-                                arrow
-                                title={`Runs on a token that is not directly linked to this application. ${UNLINKED_TOKEN_COST}`}
-                            >
-                                <StyledWarning tabIndex={0} role='img'>
-                                    <WarningIcon
-                                        aria-hidden
-                                        color='warning'
-                                        fontSize='small'
-                                    />
-                                </StyledWarning>
-                            </Tooltip>
-                        ) : null}
-                    </StyledName>
-                ),
+                cell: ({ getValue, row: { original: environment } }) => {
+                    const notice = allTokensVisible
+                        ? tokenNotice(environment)
+                        : undefined;
+                    return (
+                        <StyledName>
+                            <StyledDot
+                                aria-hidden
+                                position={environments.findIndex(
+                                    (e) => e.name === getValue(),
+                                )}
+                            />
+                            {capitalizeFirst(getValue())}
+                            {notice ? (
+                                <Tooltip arrow title={notice}>
+                                    <StyledTokenNotice tabIndex={0} role='img'>
+                                        <InfoOutlinedIcon
+                                            aria-hidden
+                                            color='info'
+                                            fontSize='small'
+                                        />
+                                    </StyledTokenNotice>
+                                </Tooltip>
+                            ) : null}
+                        </StyledName>
+                    );
+                },
             }),
             columnHelper.accessor('instanceCount', {
                 header: 'Instances (24 h)',

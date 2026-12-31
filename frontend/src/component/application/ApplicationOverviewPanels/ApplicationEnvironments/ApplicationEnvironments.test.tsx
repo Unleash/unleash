@@ -140,6 +140,57 @@ test('offers a token where an environment reports without one', async () => {
     expect(onCreateToken).toHaveBeenCalledWith('development');
 });
 
+test('tips that a linked token has not been used yet while instances still report', () => {
+    renderEnvironments([
+        environment('development', {
+            instanceCount: 3,
+            tokens: [token('new')],
+            linked: true,
+        }),
+        environment('production', {
+            instanceCount: 3,
+            tokens: [
+                token('new'),
+                token('used', { seenAt: '2026-12-30T10:00:00.000Z' }),
+            ],
+            linked: true,
+        }),
+        environment('staging', { tokens: [token('new')], linked: true }),
+    ]);
+
+    const development = row('Development');
+    within(development).getByRole('img', {
+        name: /^A linked token exists here but has not been used yet/,
+    });
+    expect(within(row('Production')).queryByRole('img')).toBeNull();
+    expect(within(row('Staging')).queryByRole('img')).toBeNull();
+});
+
+test('ignores an expired token when telling whether a linked token is in use', () => {
+    renderEnvironments([
+        environment('development', {
+            instanceCount: 3,
+            tokens: [
+                token('old', {
+                    seenAt: '2026-11-30T10:00:00.000Z',
+                    expiresAt: '2026-12-01T10:00:00.000Z',
+                }),
+                token('new'),
+            ],
+            linked: true,
+        }),
+        environment('production', {
+            instanceCount: 3,
+            tokens: [token('old', { expiresAt: '2026-12-01T10:00:00.000Z' })],
+        }),
+    ]);
+
+    within(row('Development')).getByRole('img', {
+        name: /^A linked token exists here but has not been used yet/,
+    });
+    expect(within(row('Production')).queryByRole('img')).toBeNull();
+});
+
 test('names the projects seen in use where no linked token names any', async () => {
     renderEnvironments([environment('development', { instanceCount: 3 })], {
         observedProjects: new Map([['development', ['dx', 'eg']]]),

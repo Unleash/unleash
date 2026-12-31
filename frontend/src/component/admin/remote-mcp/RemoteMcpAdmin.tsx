@@ -80,7 +80,7 @@ export const RemoteMcpAdmin = () => {
                         <PageContent
                             header={
                                 <PageHeader
-                                    heading='Apps allowed to connect'
+                                    heading='Apps allowed to use browser login'
                                     variant='h2'
                                 />
                             }

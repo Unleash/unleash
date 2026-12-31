@@ -231,7 +231,7 @@ describe('RemoteMcpAdmin', () => {
         );
         await userEvent.click(
             screen.getByRole('switch', {
-                name: 'Allow apps on the user’s own computer',
+                name: 'Allow browser login for apps on the user’s own computer',
             }),
         );
         testServerRoute(
@@ -265,7 +265,7 @@ describe('RemoteMcpAdmin', () => {
             name: 'Redirect URIs',
         });
         const localApps = screen.getByRole('switch', {
-            name: 'Allow apps on the user’s own computer',
+            name: 'Allow browser login for apps on the user’s own computer',
         });
         await userEvent.type(redirectUris, '\nhttps://app.example.com/oauth/*');
         expect(screen.queryByText(signOutWarning)).not.toBeInTheDocument();

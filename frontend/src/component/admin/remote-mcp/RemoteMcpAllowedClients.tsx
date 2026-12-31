@@ -87,12 +87,13 @@ const AllowedClientsForm = ({ saved, onSaved }: IAllowedClientsFormProps) => {
 
     return (
         <StyledSection>
-            {noClientsAllowed ? (
-                <Alert severity='info'>
-                    No apps can connect yet. Add an app’s redirect URIs, or
-                    allow apps on the user’s own computer, then save.
-                </Alert>
-            ) : null}
+            <Alert severity='info'>
+                {noClientsAllowed
+                    ? 'No apps can use browser login yet. Add an app’s redirect URIs, or allow apps on the user’s own computer, then save.'
+                    : 'Only these apps can connect with browser login.'}{' '}
+                This list doesn’t block apps that connect with a token, such as
+                a personal access token or a service account token.
+            </Alert>
             <Input
                 label='Redirect URIs'
                 description='The addresses an app sends the user back to after they sign in, one per line, such as https://claude.ai/api/mcp/auth_callback. End an address with /* to allow any path under it.'
@@ -105,15 +106,15 @@ const AllowedClientsForm = ({ saved, onSaved }: IAllowedClientsFormProps) => {
                 maxRows={20}
             />
             <ToggleCard
-                title='Allow apps on the user’s own computer'
+                title='Allow browser login for apps on the user’s own computer'
                 checked={allowLocalClients}
                 onChange={setAllowLocalClients}
                 disabled={saving}
             >
                 <ToggleCardDescription>
-                    Lets apps such as Claude Code or Cursor connect. They send
-                    the user back to localhost, so they can't be listed by
-                    address.
+                    Lets apps such as Claude Code or Cursor use browser login.
+                    They send the user back to localhost, so they can't be
+                    listed by address.
                 </ToggleCardDescription>
             </ToggleCard>
             {removesClient ? (

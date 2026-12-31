@@ -58,6 +58,9 @@ export const serverBackedSettings = {
             defaultValue: false,
         },
     },
+    cleanupReminders: {
+        snoozedUntil: { key: 'flag-reminders:v1', defaultValue: {} },
+    },
     helpButtonHints: {
         getStarted: {
             key: 'help-button-hint-seen:get-started:v1',

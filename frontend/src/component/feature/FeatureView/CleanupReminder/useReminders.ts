@@ -1,9 +1,11 @@
 import { isAfter, addDays } from 'date-fns';
-import { useLocalStorageState } from 'hooks/useLocalStorageState';
+import { serverBackedSettings } from 'component/userSettings/serverBackedKeys';
+import { useUserSettingState } from 'hooks/useUserSettingState';
 
 type FlagReminderMap = Record<string, number>; // timestamp in ms
 
-const REMINDER_KEY = 'flag-reminders:v1';
+const { snoozedUntil: remindersSetting } =
+    serverBackedSettings.cleanupReminders;
 const MAX_REMINDERS = 50;
 const DAYS = 7;
 
@@ -14,9 +16,9 @@ export const useReminders = ({
     days?: number;
     maxReminders?: number;
 } = {}) => {
-    const [reminders, setReminders] = useLocalStorageState<FlagReminderMap>(
-        REMINDER_KEY,
-        {},
+    const [reminders, setReminders] = useUserSettingState<FlagReminderMap>(
+        remindersSetting,
+        remindersSetting.defaultValue,
     );
 
     const shouldShowReminder = (key: string): boolean => {
@@ -28,21 +30,18 @@ export const useReminders = ({
         const snoozedUntil = addDays(new Date(), snoozeDays).getTime();
 
         setReminders((prev) => {
-            const updated = { ...prev, [key]: snoozedUntil };
+            const { [key]: _previousSnooze, ...others } = prev;
+            const othersByEndTime = Object.entries(others).sort(
+                (a, b) => a[1] - b[1],
+            );
 
-            const entries = Object.entries(updated);
+            const entries: [string, number][] = [
+                ...othersByEndTime,
+                [key, snoozedUntil],
+            ];
 
-            if (entries.length > maxReminders) {
-                // Sort by timestamp (oldest first)
-                entries.sort((a, b) => a[1] - b[1]);
-
-                // Keep only the newest maxReminders
-                const trimmed = entries.slice(entries.length - maxReminders);
-
-                return Object.fromEntries(trimmed);
-            }
-
-            return updated;
+            // Drop the snoozes that end first, but never the one just made
+            return Object.fromEntries(entries.slice(-maxReminders));
         });
     };
 

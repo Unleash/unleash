@@ -14,6 +14,7 @@ import { useUserSettingState } from './useUserSettingState.ts';
 const server = testServerSetup();
 
 const KEY = 'testKey';
+const setting = { key: KEY };
 
 const storedValue = () => getLocalStorageItem(toLocalStorageName(KEY));
 
@@ -27,7 +28,7 @@ const UserSettingsFlagProbe = () =>
 
 const TestComponent = ({ timeToLive }: { timeToLive?: number }) => {
     const [value, setValue] = useUserSettingState<string>(
-        KEY,
+        setting,
         'defaultValue',
         timeToLive,
     );
@@ -43,7 +44,7 @@ const TestComponent = ({ timeToLive }: { timeToLive?: number }) => {
 };
 
 const AppendingComponent = () => {
-    const [items, setItems] = useUserSettingState<string[]>(KEY, []);
+    const [items, setItems] = useUserSettingState<string[]>(setting, []);
 
     return (
         <button
@@ -66,6 +67,7 @@ describe('useUserSettingState', () => {
 
     afterEach(() => {
         vi.useRealTimers();
+        vi.restoreAllMocks();
     });
 
     it('keeps the default value in memory without storing it', async () => {
@@ -86,6 +88,21 @@ describe('useUserSettingState', () => {
         render(<TestComponent />);
 
         expect(screen.getByText('storedValue')).toBeInTheDocument();
+    });
+
+    it('starts from the value stored under the legacy name when there is no newer one', () => {
+        const legacySetting = {
+            ...setting,
+            legacyLocalStorageName: 'legacy-setting',
+        };
+        setLocalStorageItem(legacySetting.legacyLocalStorageName, 'legacy');
+
+        const { result } = renderHook(() =>
+            useUserSettingState<string>(legacySetting, 'defaultValue'),
+        );
+
+        const [value] = result.current;
+        expect(value).toBe('legacy');
     });
 
     it('stores a set value only in local storage when the userSettings flag is off', async () => {
@@ -159,9 +176,34 @@ describe('useUserSettingState', () => {
         expect(storedValue()).toEqual(['first', 'second']);
     });
 
+    it('applies an updater function to a value stored by another tab', async () => {
+        render(<AppendingComponent />);
+        setLocalStorageItem(toLocalStorageName(KEY), ['another tab']);
+
+        screen.getByRole('button').click();
+
+        expect(
+            await screen.findByText('another tab,first,second'),
+        ).toBeInTheDocument();
+        expect(storedValue()).toEqual(['another tab', 'first', 'second']);
+    });
+
+    it('keeps earlier updates when the browser denies access to local storage', async () => {
+        const denyAccess = () => {
+            throw new Error('Access denied');
+        };
+        render(<AppendingComponent />);
+        vi.spyOn(Storage.prototype, 'getItem').mockImplementation(denyAccess);
+        vi.spyOn(Storage.prototype, 'setItem').mockImplementation(denyAccess);
+
+        screen.getByRole('button').click();
+
+        expect(await screen.findByText('first,second')).toBeInTheDocument();
+    });
+
     it('keeps the setter stable across re-renders', () => {
         const { result, rerender } = renderHook(() =>
-            useUserSettingState(KEY, 'defaultValue'),
+            useUserSettingState(setting, 'defaultValue'),
         );
         const [, setterFromFirstRender] = result.current;
 

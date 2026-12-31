@@ -12,6 +12,15 @@ const UNLEASH_API = process.env.UNLEASH_API || 'http://localhost:4242';
 const UNLEASH_BASE_PATH = process.env.UNLEASH_BASE_PATH || '/';
 const UNLEASH_FRONTEND_TOKEN = process.env.UNLEASH_FRONTEND_TOKEN || '';
 
+// The Unleash server replaces ::fontLinks:: when it serves index.html. The dev
+// server always uses the Google Fonts links.
+const GOOGLE_FONT_LINKS = [
+    '<link rel="preconnect" href="https://fonts.googleapis.com" />',
+    '<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />',
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Sen:wght@400;500;600;700;800&display=swap" />',
+    '<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Material+Symbols+Outlined:opsz,wght,FILL,GRAD@24,400,0,0" />',
+].join('\n        ');
+
 if (!UNLEASH_BASE_PATH.startsWith('/') || !UNLEASH_BASE_PATH.endsWith('/')) {
     console.error('UNLEASH_BASE_PATH must both start and end with /');
     process.exit(1);
@@ -123,10 +132,13 @@ export default defineConfig(({ mode }) => {
                     name: 'html-rewrite',
                     apply: 'serve',
                     transformIndexHtml(html) {
-                        return html.replace(
-                            /::unleashToken::/gi,
-                            UNLEASH_FRONTEND_TOKEN,
-                        );
+                        return html
+                            .replace(
+                                /::unleashToken::/gi,
+                                UNLEASH_FRONTEND_TOKEN,
+                            )
+                            .replace('::baseUriPath::', '')
+                            .replace('::fontLinks::', () => GOOGLE_FONT_LINKS);
                     },
                 },
                 {

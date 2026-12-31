@@ -2,6 +2,10 @@
 
 import Chainable = Cypress.Chainable;
 import AddStrategyOptions = Cypress.AddFlexibleRolloutStrategyOptions;
+import { serverBackedSettings } from '../../src/component/userSettings/serverBackedKeys.js';
+import { toLocalStorageName } from '../../src/utils/localStorageName.js';
+import { setLocalStorageItem } from '../../src/utils/storage.js';
+
 const AUTH_USER = Cypress.env('AUTH_USER');
 const AUTH_PASSWORD = Cypress.env('AUTH_PASSWORD');
 const ENTERPRISE = Boolean(Cypress.env('ENTERPRISE'));
@@ -27,10 +31,14 @@ export const disableActiveSplashScreens = () => {
 };
 
 const disableFeatureStrategiesProdGuard = () => {
-    localStorage.setItem(
-        'useFeatureStrategyProdGuardSettings:v2',
-        JSON.stringify({ hide: true }),
-    );
+    Cypress.on('window:before:load', () => {
+        setLocalStorageItem(
+            toLocalStorageName(
+                serverBackedSettings.productionGuard.settings.key,
+            ),
+            { hide: true },
+        );
+    });
 };
 
 export const runBefore = () => {
